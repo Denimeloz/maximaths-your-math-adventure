@@ -16,7 +16,12 @@ verify_jwt = false
 [functions.inscription-classe]
 verify_jwt = false
 
+<<<<<<< HEAD
 # Quiz d'automatismes : public (visiteurs sans compte), les réponses restent dans la fonction ;
 # le compte d'un élève connecté est vérifié dans la fonction
 [functions.quiz]
+=======
+# Suppression de son propre compte : personne connectée, vérifiée dans la fonction
+[functions.supprimer-mon-compte]
+>>>>>>> e4e4d6d (Application iPhone : base Capacitor, documents et liens natifs, suppression de son compte)
 verify_jwt = false
