@@ -9,6 +9,7 @@ import Question from "@/components/quiz/Question";
 import Resultats from "@/components/quiz/Resultats";
 import Signaler from "@/components/quiz/Signaler";
 import Masquer from "@/components/quiz/Masquer";
+import Reglages, { SECONDES_PAR_QUESTION, type Temps } from "@/components/quiz/Reglages";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   corrigerReponse,
@@ -24,35 +25,13 @@ import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
 import { levelLabel } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
-type Temps = "question" | "total" | "aucun";
-const SECONDES_PAR_QUESTION = 60;
 // En 1re, les calculs sont longs : pas de chrono d'office
 const tempsParDefaut = (level: string): Temps => (level === "premiere" ? "aucun" : "question");
-const CHOIX_TEMPS: { id: Temps; label: string }[] = [
-  { id: "question", label: "1 min par question" },
-  { id: "total", label: "Temps total" },
-  { id: "aucun", label: "Sans chrono" },
-];
-
 interface Resultat {
   question: QuestionPublique;
   juste: boolean;
   enregistree: boolean;
 }
-
-const Choix = ({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) => (
-  <button
-    type="button"
-    aria-pressed={actif}
-    onClick={onClick}
-    className={cn(
-      "rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors",
-      actif ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
-    )}
-  >
-    {children}
-  </button>
-);
 
 const duree = (secondes: number) => {
   const s = Math.max(0, Math.ceil(secondes));
@@ -207,6 +186,11 @@ const Quiz = () => {
   }, [correction]);
 
   const niveau = niveaux?.find((n) => n.level === level);
+  // un ou deux petits chapitres peuvent avoir moins de questions que demandé
+  const disponibles = Math.min(
+    nombre,
+    niveau?.themes.filter((t) => !themes.length || themes.includes(t.theme)).reduce((n, t) => n + t.nombre, 0) ?? 0,
+  );
   const restants = limite === null || user ? null : Math.max(0, limite - faits);
   const bloque = restants === 0;
   const justes = resultats.filter((r) => r.juste).length;
@@ -228,8 +212,8 @@ const Quiz = () => {
           <ArrowLeft className="mr-2 h-4 w-4" /> {questions.length ? "Quitter le quiz" : "Automatismes"}
         </Button>
         <div className="mb-6 flex items-center gap-3">
-          <ListChecks className="h-8 w-8 text-rainbow-purple" />
-          <h1 className="font-display text-3xl text-foreground">
+          <ListChecks className="h-8 w-8 shrink-0 text-rainbow-purple" />
+          <h1 className="font-display text-2xl text-foreground sm:text-3xl">
             Quiz {questions.length ? `· ${levelLabel(level)}` : "d'automatismes"}
           </h1>
         </div>
@@ -246,49 +230,17 @@ const Quiz = () => {
             {niveaux?.length === 0 && !message && <p className="text-muted-foreground">Aucune question pour le moment.</p>}
             {niveau && (
               <>
-                {niveaux.length > 1 && (
-                  <fieldset>
-                    <legend className="mb-2 font-display">Classe</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {niveaux.map((n) => (
-                        <Choix key={n.level} actif={n.level === level} onClick={() => { choisie.current = true; setLevel(n.level); setThemes([]); }}>
-                          {levelLabel(n.level)}
-                        </Choix>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                <fieldset>
-                  <legend className="mb-2 font-display">Chapitres</legend>
-                  <div className="flex flex-wrap gap-2">
-                    <Choix actif={!themes.length} onClick={() => setThemes([])}>Tout</Choix>
-                    {niveau.themes.map((t) => (
-                      <Choix
-                        key={t.theme}
-                        actif={themes.includes(t.theme)}
-                        onClick={() => setThemes((s) => (s.includes(t.theme) ? s.filter((x) => x !== t.theme) : [...s, t.theme]))}
-                      >
-                        {t.theme}
-                      </Choix>
-                    ))}
-                  </div>
-                </fieldset>
-                <fieldset>
-                  <legend className="mb-2 font-display">Nombre de questions</legend>
-                  <div className="flex gap-2">
-                    {[5, 10].map((n) => (
-                      <Choix key={n} actif={n === nombre} onClick={() => setNombre(n)}>{n}</Choix>
-                    ))}
-                  </div>
-                </fieldset>
-                <fieldset>
-                  <legend className="mb-2 font-display">Temps</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {CHOIX_TEMPS.map((c) => (
-                      <Choix key={c.id} actif={c.id === temps} onClick={() => setTemps(c.id)}>{c.label}</Choix>
-                    ))}
-                  </div>
-                </fieldset>
+                <Reglages
+                  niveaux={niveaux}
+                  niveau={niveau}
+                  themes={themes}
+                  nombre={nombre}
+                  temps={temps}
+                  onClasse={(l) => { choisie.current = true; setLevel(l); setThemes([]); }}
+                  onThemes={setThemes}
+                  onNombre={setNombre}
+                  onTemps={setTemps}
+                />
                 {bloque && !isLoading ? (
                   <div className="space-y-3 rounded-xl border-2 border-border bg-muted/40 p-4 text-center">
                     <p className="font-semibold">
@@ -315,9 +267,15 @@ const Quiz = () => {
                     </p>
                   </div>
                 ) : (
-                  <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
-                    {attente ? "Préparation..." : "Commencer"}
-                  </Button>
+                  <div className="space-y-2">
+                    <p className="text-center text-sm text-muted-foreground" aria-live="polite">
+                      {levelLabel(level)} · {themes.length ? `${themes.length} chapitre${themes.length > 1 ? "s" : ""}` : "tous les chapitres"} ·{" "}
+                      {disponibles} question{disponibles > 1 ? "s" : ""}
+                    </p>
+                    <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
+                      {attente ? "Préparation..." : "Commencer"}
+                    </Button>
+                  </div>
                 )}
                 {!isLoading && restants !== null && restants > 0 && (
                   <p className="text-center text-sm font-semibold text-muted-foreground">
