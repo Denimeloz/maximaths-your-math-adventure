@@ -1,16 +1,32 @@
 import { Delete } from "lucide-react";
 
 interface Props {
-  /** Lettres de la question (x, y...). */
+  /** Lettres de la question (x, y, π...). */
   variables: string[];
+  /** Forme attendue : ajoute les touches qui lui sont propres. */
+  type?: string;
   onTouche: (texte: string) => void;
   onEffacer: () => void;
 }
 
 /** Les signes absents du clavier d'un téléphone. */
-const Clavier = ({ variables, onTouche, onEffacer }: Props) => {
-  const lettre = variables[0] ?? "□";
+const PROPRES: Record<string, { texte: string; affiche: string; nom: string }[]> = {
+  scientifique: [{ texte: "×10^", affiche: "×10ⁿ", nom: "fois dix puissance" }],
+  ensemble: [{ texte: " ; ", affiche: ";", nom: "point-virgule" }],
+  inequation: [
+    { texte: "<", affiche: "<", nom: "strictement inférieur" },
+    { texte: ">", affiche: ">", nom: "strictement supérieur" },
+    { texte: "≤", affiche: "≤", nom: "inférieur ou égal" },
+    { texte: "≥", affiche: "≥", nom: "supérieur ou égal" },
+  ],
+};
+
+const Clavier = ({ variables, type, onTouche, onEffacer }: Props) => {
+  const lettre = variables.find((v) => v !== "π") ?? "□";
+  // les inéquations portent toujours sur x
+  if (type === "inequation" && !variables.length) variables = ["x"];
   const touches: { texte: string; affiche: string; nom: string }[] = [
+    ...(PROPRES[type ?? ""] ?? []),
     ...variables.map((v) => ({ texte: v, affiche: v, nom: v })),
     { texte: "²", affiche: `${lettre}²`, nom: "au carré" },
     { texte: "^", affiche: `${lettre}ⁿ`, nom: "puissance" },

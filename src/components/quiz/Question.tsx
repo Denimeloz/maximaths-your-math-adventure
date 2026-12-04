@@ -89,7 +89,7 @@ const Question = ({ question, saisies, verrouille, onSaisies, onValider }: Props
       })}
 
       {!verrouille && champActif.type !== "texte" && (
-        <Clavier variables={champActif.variables} onTouche={(t) => inserer(t)} onEffacer={() => inserer("", true)} />
+        <Clavier variables={champActif.variables} type={champActif.type} onTouche={(t) => inserer(t)} onEffacer={() => inserer("", true)} />
       )}
       {/* bouton caché : la touche Entrée valide */}
       <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />

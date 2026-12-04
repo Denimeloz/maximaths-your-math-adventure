@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock, ListChecks, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -59,14 +59,18 @@ const duree = (secondes: number) => {
 
 const Quiz = () => {
   const navigate = useNavigate();
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, profile, isAdmin, isLoading } = useAuth();
+  // classe demandée par la page d'où l'on vient (/quiz?classe=seconde)
+  const [params] = useSearchParams();
+  const classeVoulue = params.get("classe");
+  const choisie = useRef(false);
   const [partie, setPartie] = useState<string>();
   const [reprise, setReprise] = useState(false);
   // null : quiz libre ; sinon nombre de quiz d'essai d'un visiteur (interrupteur de l'administration)
   const [limite, setLimite] = useState<number | null>(null);
   const [faits, setFaits] = useState(lireEssais);
   const [niveaux, setNiveaux] = useState<Niveau[] | null>(null);
-  const [level, setLevel] = useState("3eme");
+  const [level, setLevel] = useState(classeVoulue ?? "3eme");
   const [themes, setThemes] = useState<string[]>([]);
   const [nombre, setNombre] = useState(10);
   const [temps, setTemps] = useState<Temps>("question");
@@ -91,13 +95,20 @@ const Quiz = () => {
       .then(({ niveaux: n, essais }) => {
         setLimite(essais ?? null);
         setNiveaux(n);
-        if (n.length && !n.some((x) => x.level === "3eme")) setLevel(n[0].level);
       })
       .catch((e) => {
         setNiveaux([]);
         setMessage(e.message);
       });
   }, []);
+
+  // Classe de départ : celle demandée, sinon celle de l'élève, sinon la 3e. Un choix à la main reste.
+  useEffect(() => {
+    if (!niveaux?.length || choisie.current) return;
+    const dispo = (id?: string | null) => !!id && niveaux.some((n) => n.level === id);
+    const depart = [classeVoulue, profile?.classes?.[0], profile?.level, "3eme"].find(dispo) ?? niveaux[0].level;
+    setLevel(depart);
+  }, [niveaux, profile, classeVoulue]);
 
   const lancer = (liste: QuestionPublique[], quiz?: string, deReprise = false) => {
     setPartie(quiz);
@@ -236,7 +247,7 @@ const Quiz = () => {
                     <legend className="mb-2 font-display">Classe</legend>
                     <div className="flex flex-wrap gap-2">
                       {niveaux.map((n) => (
-                        <Choix key={n.level} actif={n.level === level} onClick={() => { setLevel(n.level); setThemes([]); }}>
+                        <Choix key={n.level} actif={n.level === level} onClick={() => { choisie.current = true; setLevel(n.level); setThemes([]); }}>
                           {levelLabel(n.level)}
                         </Choix>
                       ))}

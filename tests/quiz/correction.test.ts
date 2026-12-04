@@ -75,3 +75,46 @@ test("question à deux champs", () => {
 test("produit tapé avec la lettre x", () => {
   cas("texte", ["b*b*b"], ["b×b×b", "b x b x b", "bxbxb", "b*b*b", "B X B X B."], ["bxb", "3b", "b+b+b"]);
 });
+
+test("π : valeur exacte, terminée", () => {
+  cas("developpee", "12*π", ["12π", "12 π", "π×12", "12π cm"], ["37,7", "2×6×π", "6²π", "12"], "cm");
+  cas("developpee", "7*π+4", ["7π+4", "4 + 7π"], ["7π", "11π"]);
+});
+
+test("écriture scientifique", () => {
+  cas("scientifique", "3.6*10^5", ["3,6×10^5", "3.6*10^5", "3,6 x 10^5"], ["360000", "36×10^4", "3,6×10^4"]);
+  cas("scientifique", "8.1*10^-2", ["8,1×10^-2", "8,1×10^(−2)"], ["0,081", "81×10^-3"]);
+});
+
+test("puissance d'un nombre donné", () => {
+  cas("puissance", "7^6", ["7^6"], ["117649", "49^3", "7^3×7^3", "7^5"]);
+  cas("puissance", "7^-2", ["7^-2", "7^(-2)"], ["1/49", "7^2"]);
+});
+
+test("a√b", () => {
+  cas("radical", "4*sqrt(5)", ["4√5", "4×√5", "√5×4"], ["√80", "2√20", "8,94", "12√5/3", "4√3"]);
+});
+
+test("racine dans une expression réduite", () => {
+  cas("developpee", "7+4*sqrt(5)", ["7+4√5", "4√5+7"], ["7+2√20", "(2+√5)²", "7+4√3"]);
+});
+
+test("une seule fraction", () => {
+  cas("fraction", "(5+4*t)/t", ["(5+4t)/t", "(4t+5)/t"], ["5/t+4", "4+5/t", "(5+4t)"]);
+  cas("fraction", "1/b", ["1/b"], ["(b^3×b^-1)/b^3", "b^-1", "2/(2b)×1"]);
+});
+
+test("plusieurs solutions, dans n'importe quel ordre", () => {
+  const sol = ["8", "-3"];
+  cas("ensemble", sol, ["8 ; -3", "-3;8", "x = -3 ou x = 8", "-3 et 8", "S = {-3 ; 8}"], ["8", "8 ; 3", "-3 ; -3", "8 ; -3 ; 0", "10-2 ; -3"]);
+});
+
+test("inéquation", () => {
+  cas("inequation", "x>7", ["x>7", "x > 7", "7<x"], ["x<7", "x≥7", "x>8", "7", "x=7"]);
+  cas("inequation", "x<=-5", ["x≤-5", "x<=−5", "-5≥x", "x ⩽ -5"], ["x<-5", "x≥-5"]);
+});
+
+test("« AB = » et « f(x) = » devant la réponse", () => {
+  cas("nombre", "6", ["AB = 6", "AB=6 cm"], ["AB=7"], "cm");
+  cas("developpee", "5*x-9", ["f(x) = 5x-9", "y=5x−9"], ["f(x)=5x"]);
+});

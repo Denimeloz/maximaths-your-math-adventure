@@ -12,7 +12,7 @@ function ecrire(n: Noeud, mini = 0): string {
       case "n":
         return n.src.replace(".", "{,}");
       case "var":
-        return n.nom;
+        return n.nom === "π" ? "\\pi " : n.nom;
       case "neg":
         return `-${ecrire(n.a, 2)}`;
       case "rac":
@@ -35,11 +35,25 @@ function ecrire(n: Noeud, mini = 0): string {
   return priorite(n) < mini ? `\\left(${latex}\\right)` : latex;
 }
 
+const SIGNES: Record<string, string> = {
+  ";": "\\;;\\;",
+  "<": "<",
+  ">": ">",
+  "<=": "\\leqslant ",
+  "≤": "\\leqslant ",
+  ">=": "\\geqslant ",
+  "≥": "\\geqslant ",
+};
+
 /** LaTeX de la saisie, ou null tant qu'elle n'est pas lisible. */
 export function apercu(saisie: string, unite?: string): string | null {
   if (!saisie.trim()) return null;
   try {
-    return ecrire(analyser(depouiller(saisie, unite)));
+    // solutions séparées par « ; », ou inéquation : chaque morceau est lu à part
+    return saisie
+      .split(/(;|<=|>=|<|>|≤|≥)/)
+      .map((morceau, i) => (i % 2 ? SIGNES[morceau] : ecrire(analyser(depouiller(morceau, unite)))))
+      .join("");
   } catch {
     return null;
   }
