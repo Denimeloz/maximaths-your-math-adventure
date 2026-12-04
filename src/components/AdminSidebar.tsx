@@ -42,12 +42,14 @@ import {
   Route,
   Presentation,
   ListChecks,
+  Flag,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useState, useEffect } from 'react';
 import { useAcademicYears } from '@/contexts/AcademicYearContext';
+import { compterSignalements } from '@/lib/quiz/signalements';
 
 export type AdminCourseLevel =
   | '6eme' | '5eme' | '4eme' | '3eme'
@@ -155,6 +157,11 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
     if (isMobile) setOpenMobile(false);
   };
   const { profile, signOut } = useAuth();
+  // Erreurs du quiz en attente : le compteur se met à jour à chaque changement de rubrique
+  const [signalements, setSignalements] = useState(0);
+  useEffect(() => {
+    compterSignalements().then(setSignalements).catch(() => setSignalements(0));
+  }, [activeTab]);
   const { years, classes, selectedYearId } = useAcademicYears();
 
   const [openYears, setOpenYears] = useState<Record<string, boolean>>({});
@@ -229,6 +236,20 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <ListChecks className="w-4 h-4 mr-2" />
                   <span>Résultats des quiz</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('quiz-signalements', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'quiz-signalements' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <Flag className="w-4 h-4 mr-2" />
+                  <span>Erreurs du quiz</span>
+                  {signalements > 0 && (
+                    <span className="ml-auto rounded-full bg-destructive px-2 text-xs font-semibold text-destructive-foreground">
+                      {signalements}
+                    </span>
+                  )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

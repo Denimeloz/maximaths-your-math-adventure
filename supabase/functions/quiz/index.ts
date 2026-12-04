@@ -4,6 +4,7 @@
 // - { action: "tirer", level, nombre, themes?, historique? } : des questions, sans leurs réponses
 // - { action: "corriger", id, saisies, partie? } : juste ou faux, la solution et « À retenir »
 // - { action: "reprendre", ids } : « Refaire mes erreurs »
+// - { action: "signaler", id, saisies, message? } : erreur dans une question (anonyme, en nombre limité)
 // Pour un élève connecté (jeton vérifié ici), le quiz et ses réponses sont gardés dans son compte.
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 import { traiter, type Ligne, type Membre, type Resume, type Source } from "../_shared/quiz/service.ts";
@@ -24,6 +25,9 @@ const json = (corps: unknown, statut = 200) =>
 
 const PAGE = 1000; // limite d'une lecture
 const UUID = /^[0-9a-f-]{36}$/i;
+// La fonction est publique : ces limites empêchent de remplir la base de signalements
+const MAX_OUVERTS_PAR_QUESTION = 10;
+const MAX_SIGNALEMENTS_PAR_JOUR = 100;
 
 const source: Source = {
   async resumer() {
@@ -49,6 +53,18 @@ const source: Source = {
       .in("id", valides);
     if (error) throw new Error(error.message);
     return (data ?? []) as Ligne[];
+  },
+  async signaler(question, saisies, message) {
+    const compter = () => supabaseAdmin.from("quiz_signalements").select("id", { count: "exact", head: true });
+    const ouverts = await compter().eq("question_id", question).eq("traite", false);
+    if (ouverts.error) throw new Error(ouverts.error.message);
+    if ((ouverts.count ?? 0) >= MAX_OUVERTS_PAR_QUESTION) return "deja";
+    const jour = await compter().gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+    if (jour.error) throw new Error(jour.error.message);
+    if ((jour.count ?? 0) >= MAX_SIGNALEMENTS_PAR_JOUR) return "plein";
+    const { error } = await supabaseAdmin.from("quiz_signalements").insert({ question_id: question, saisies, message });
+    if (error) throw new Error(error.message);
+    return "garde";
   },
 };
 
