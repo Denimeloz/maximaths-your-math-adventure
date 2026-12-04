@@ -1,0 +1,132 @@
+// Les choix avant de commencer : la classe, les chapitres, puis le nombre de questions et le temps.
+import { Check, Hourglass, Infinity as SansLimite, Timer, type LucideIcon } from "lucide-react";
+import type { Niveau } from "@/lib/quiz/api";
+import { levelLabel } from "@/lib/levels";
+import { cn } from "@/lib/utils";
+
+export type Temps = "question" | "total" | "aucun";
+export const SECONDES_PAR_QUESTION = 60;
+
+const CHOIX_TEMPS: { id: Temps; label: string; detail: (nombre: number) => string; icone: LucideIcon }[] = [
+  { id: "question", label: "Chrono", detail: () => "1 min par question", icone: Timer },
+  { id: "total", label: "Temps total", detail: (n) => `${n} min en tout`, icone: Hourglass },
+  { id: "aucun", label: "Sans chrono", detail: () => "À ton rythme", icone: SansLimite },
+];
+
+const CASE =
+  "rounded-2xl border-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const CHOISIE = "border-primary bg-primary text-primary-foreground";
+const LIBRE = "border-border bg-card text-foreground hover:border-primary/60";
+
+const Etape = ({ numero, titre, children }: { numero: number; titre: string; children: React.ReactNode }) => (
+  <fieldset className="min-w-0">
+    <legend className="mb-3 flex items-center gap-2.5 font-display text-lg text-foreground">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-sm font-bold text-secondary-foreground" aria-hidden="true">
+        {numero}
+      </span>
+      {titre}
+    </legend>
+    {children}
+  </fieldset>
+);
+
+interface Props {
+  niveaux: Niveau[];
+  niveau: Niveau;
+  themes: string[];
+  nombre: number;
+  temps: Temps;
+  onClasse: (level: string) => void;
+  onThemes: (themes: string[]) => void;
+  onNombre: (nombre: number) => void;
+  onTemps: (temps: Temps) => void;
+}
+
+const Reglages = ({ niveaux, niveau, themes, nombre, temps, onClasse, onThemes, onNombre, onTemps }: Props) => {
+  const plusieursClasses = niveaux.length > 1;
+  const decalage = plusieursClasses ? 1 : 0;
+  const basculer = (theme: string) =>
+    onThemes(themes.includes(theme) ? themes.filter((t) => t !== theme) : [...themes, theme]);
+
+  return (
+    <div className="space-y-7">
+      {plusieursClasses && (
+        <Etape numero={1} titre="Ta classe">
+          <div className="grid grid-cols-3 gap-2">
+            {niveaux.map((n) => {
+              const actif = n.level === niveau.level;
+              return (
+                <button key={n.level} type="button" aria-pressed={actif} onClick={() => onClasse(n.level)}
+                  className={cn(CASE, "px-1 py-3 text-center", actif ? cn(CHOISIE, "shadow-md") : LIBRE)}>
+                  <span className="block font-display text-base font-semibold sm:text-lg">{levelLabel(n.level)}</span>
+                  <span className={cn("block text-xs", actif ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                    {n.total} questions
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Etape>
+      )}
+
+      <Etape numero={1 + decalage} titre="Les chapitres">
+        <button type="button" aria-pressed={!themes.length} onClick={() => onThemes([])}
+          className={cn(CASE, "mb-2 flex w-full items-center justify-between gap-3 px-4 py-3 text-left", !themes.length ? CHOISIE : LIBRE)}>
+          <span className="font-semibold">Tous les chapitres</span>
+          {!themes.length && <Check className="h-5 w-5 shrink-0" aria-hidden="true" />}
+        </button>
+        <div className="grid grid-cols-2 gap-2">
+          {niveau.themes.map((t) => {
+            const actif = themes.includes(t.theme);
+            return (
+              <button key={t.theme} type="button" aria-pressed={actif} onClick={() => basculer(t.theme)}
+                className={cn(CASE, "flex min-w-0 flex-col justify-between gap-1.5 px-3 py-2.5 text-left",
+                  actif ? "border-primary bg-primary/10 text-foreground" : LIBRE)}>
+                <span className="block text-sm font-semibold leading-snug">{t.theme}</span>
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">{t.nombre} question{t.nombre > 1 ? "s" : ""}</span>
+                  <span aria-hidden="true"
+                    className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2",
+                      actif ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
+                    {actif && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Etape>
+
+      <Etape numero={2 + decalage} titre="Ton quiz">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-muted-foreground">Nombre de questions</span>
+          <div className="flex gap-1 rounded-full bg-muted p-1">
+            {[5, 10].map((n) => (
+              <button key={n} type="button" aria-pressed={n === nombre} onClick={() => onNombre(n)}
+                className={cn("min-w-14 rounded-full px-4 py-1.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  n === nombre ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-card")}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {CHOIX_TEMPS.map(({ id, label, detail, icone: Icone }) => {
+            const actif = id === temps;
+            return (
+              <button key={id} type="button" aria-pressed={actif} onClick={() => onTemps(id)}
+                className={cn(CASE, "flex flex-col items-center gap-1 px-1 py-3 text-center",
+                  actif ? "border-secondary bg-secondary/20 text-foreground" : LIBRE)}>
+                <Icone className="h-6 w-6 text-primary" aria-hidden="true" />
+                <span className="text-sm font-semibold leading-tight">{label}</span>
+                <span className="text-xs leading-tight text-muted-foreground">{detail(nombre)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Etape>
+    </div>
+  );
+};
+
+export default Reglages;
