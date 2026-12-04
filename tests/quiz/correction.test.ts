@@ -71,3 +71,7 @@ test("question à deux champs", () => {
   assert.equal(corrigerQuestion(champs, ["4", "-2"]).juste, true);
   assert.equal(corrigerQuestion(champs, ["4", "2"]).juste, false);
 });
+
+test("produit tapé avec la lettre x", () => {
+  cas("texte", ["b*b*b"], ["b×b×b", "b x b x b", "bxbxb", "b*b*b", "B X B X B."], ["bxb", "3b", "b+b+b"]);
+});

@@ -15,3 +15,7 @@ verify_jwt = false
 # Inscription par classe (QR code ou lien) : publique, le lien est vérifié dans la fonction
 [functions.inscription-classe]
 verify_jwt = false
+
+# Quiz d'automatismes : public (visiteurs sans compte), les réponses restent dans la fonction
+[functions.quiz]
+verify_jwt = false

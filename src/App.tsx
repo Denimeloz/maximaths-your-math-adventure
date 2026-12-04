@@ -22,6 +22,7 @@ const ClubMaths = lazy(() => import("./pages/ClubMaths"));
 const DnbRevisionResources = lazy(() => import("./pages/DnbRevisionResources"));
 const ProgressionSpiralee = lazy(() => import("./pages/ProgressionSpiralee"));
 const Automatismes = lazy(() => import("./pages/Automatismes"));
+const Quiz = lazy(() => import("./pages/Quiz"));
 const ProjetsEleves = lazy(() => import("./pages/ProjetsEleves"));
 const VideosConseils = lazy(() => import("./pages/VideosConseils"));
 const ParcoursRevision = lazy(() => import("./pages/ParcoursRevision"));
@@ -70,6 +71,7 @@ const App = () => (
                 <Route path="/ressources-dnb" element={<DnbRevisionResources />} />
                 <Route path="/progression-spiralee" element={<ProgressionSpiralee />} />
                 <Route path="/automatismes" element={<Automatismes />} />
+                <Route path="/quiz" element={<Quiz />} />
                 <Route path="/videos-et-conseils-pour-progresser" element={<VideosConseils />} />
                 <Route path="/projets-eleves" element={<ProjetsEleves />} />
                 <Route path="/parcours-revision" element={<ParcoursRevision />} />

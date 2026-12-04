@@ -24,7 +24,7 @@ export interface Verdict {
   message?: string;
 }
 
-type Noeud =
+export type Noeud =
   | { t: "n"; v: number; src: string }
   | { t: "var"; nom: string }
   | { t: "neg"; a: Noeud }
@@ -46,7 +46,7 @@ function nettoyer(saisie: string): string {
 }
 
 /** Retire l'unité écrite après la réponse (« 10 cm »), et le « x = » ou « E = » écrit devant. */
-function depouiller(saisie: string, unite?: string): string {
+export function depouiller(saisie: string, unite?: string): string {
   let s = saisie.trim();
   s = s.replace(/^[A-Za-z](\([a-z]\))?\s*=\s*/, "");
   if (unite) {
@@ -298,16 +298,23 @@ function estValeur(n: Noeud, entierAttendu: boolean): boolean {
   return racine(n) || (n.t === "op" && n.op === "/" && simple(n.a) && simple(n.b));
 }
 
+/** Un produit tapé avec la lettre x (« a x a x a ») : le x du milieu est un signe « fois ». */
+function produitAvecX(texte: string): string {
+  const t = texte.trim();
+  if (!/^[a-z0-9](\s*[x*]\s*[a-z0-9])+$/.test(t)) return texte;
+  return t.replace(/\s*[x*]\s*(?=[a-z0-9])/g, "*").replace(/\s+/g, "");
+}
+
 function normaliserTexte(texte: string): string {
-  return texte
+  const base = texte
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[×·⋅]/g, "*")
-    .replace(/(\d|[a-z])\s*x\s*(?=a\b)/g, "$1*")
     .replace(/[’']/g, "'")
     .replace(/^\s*(l'|un |une |le |la |son |c'est )+/, "")
-    .replace(/[\s.!]+/g, "");
+    .replace(/[.!\s]+$/, "");
+  return produitAvecX(base).replace(/[\s.!]+/g, "");
 }
 
 // ---------------------------------------------------------------- correction
