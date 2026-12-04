@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import Question from "@/components/quiz/Question";
 import Resultats from "@/components/quiz/Resultats";
+import Signaler from "@/components/quiz/Signaler";
+import Masquer from "@/components/quiz/Masquer";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   corrigerReponse,
@@ -329,6 +331,8 @@ const Quiz = () => {
                     <Maths texte={correction.aRetenir} />
                   </p>
                 )}
+                <Signaler key={question.id} questionId={question.id} saisies={question.champs.map((_, i) => saisies[i] ?? "")} />
+                {isAdmin && <Masquer key={`masquer-${question.id}`} questionId={question.id} />}
                 <Button ref={suivantRef} size="lg" className="w-full" onClick={suivant}>
                   {index + 1 < questions.length ? "Question suivante" : "Voir ma note"}
                 </Button>

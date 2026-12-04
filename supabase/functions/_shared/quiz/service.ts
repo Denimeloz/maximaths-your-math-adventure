@@ -22,6 +22,8 @@ export interface Ligne extends Resume {
 export interface Source {
   resumer(): Promise<Resume[]>;
   lire(ids: string[]): Promise<Ligne[]>;
+  /** Garde une erreur signalée. « deja » : la question l'a assez été ; « plein » : trop de signalements ce jour. */
+  signaler(question: string, saisies: string[], message: string): Promise<"garde" | "deja" | "plein">;
 }
 
 /**
@@ -60,6 +62,7 @@ export interface Reponse {
 export const NOMBRES_DE_QUESTIONS = [5, 10];
 const MAX_HISTORIQUE = 3000;
 const MAX_SAISIE = 120;
+const MAX_MESSAGE = 300;
 
 /** Un ennui d'enregistrement ne doit jamais empêcher de jouer. */
 async function sansBloquer<T>(action: () => Promise<T>, secours: T): Promise<T> {
@@ -153,6 +156,21 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre)
     if (!lignes.length) return erreur("Ces questions ne sont plus disponibles.", 404);
     const partie = await sansBloquer(() => membre.ouvrir(lignes[0].level, lignes.map((l) => l.id), true), undefined);
     return ok({ partie });
+  }
+
+  // Erreur signalée par n'importe qui, sans nom ni compte
+  if (d.action === "signaler") {
+    if (typeof d.id !== "string" || !d.id) return erreur("Question inconnue.", 404);
+    if (!Array.isArray(d.saisies) || d.saisies.length > 10) return erreur("Réponse illisible.");
+    const [ligne] = await source.lire([d.id]);
+    if (!ligne) return erreur("Cette question n’est plus disponible.", 404);
+    const etat = await source.signaler(
+      ligne.id,
+      d.saisies.map((x) => String(x ?? "").slice(0, MAX_SAISIE)),
+      String(d.message ?? "").trim().slice(0, MAX_MESSAGE),
+    );
+    if (etat === "plein") return erreur("Trop de signalements pour le moment. Réessaie demain.", 429);
+    return ok({ recu: true });
   }
 
   if (d.action === "corriger") {

@@ -34,6 +34,7 @@ const Confidentialite: React.FC = () => (
 
         <Bloc titre="Sans compte">
           <p>On peut consulter les cours et les documents publics sans créer de compte. Dans ce cas, le site n’enregistre aucune information personnelle.</p>
+          <p>Si vous signalez une erreur dans un quiz, nous gardons la question, la réponse tapée, votre message et la date, sans votre nom : n’y écrivez pas d’informations personnelles.</p>
           <p>Nous suivons le nombre de visites grâce aux statistiques de notre hébergeur (Cloudflare), sous forme de totaux : elles ne servent pas à identifier les visiteurs.</p>
         </Bloc>
 

@@ -16,9 +16,15 @@ const LIGNES: Ligne[] = Array.from({ length: 20 }, (_, i) => ({
   a_retenir: "retenir secret",
 }));
 
+const signales: { question: string; saisies: string[]; message: string }[] = [];
 const source: Source = {
   resumer: async () => LIGNES.map(({ id, level, theme }) => ({ id, level, theme })),
   lire: async (ids) => LIGNES.filter((l) => ids.includes(l.id)),
+  signaler: async (question, saisies, message) => {
+    if (message === "trop") return "plein";
+    signales.push({ question, saisies, message });
+    return "garde";
+  },
 };
 
 const ids = LIGNES.map((l) => l.id);
@@ -140,6 +146,19 @@ test("base en panne : le quiz continue sans enregistrer", async () => {
   assert.equal((r.corps as Tirage).questions.length, 5);
   const c = await traiter(source, { action: "corriger", id: "q1", saisies: ["7t+2"], partie: "p1" }, membre);
   assert.equal((c.corps as { juste: boolean }).juste, true);
+});
+
+test("signaler une erreur : gardée, raccourcie, limitée", async () => {
+  const r = await traiter(source, { action: "signaler", id: "q3", saisies: ["x".repeat(500)], message: "  " + "a".repeat(900) });
+  assert.deepEqual([r.statut, r.corps], [200, { recu: true }]);
+  assert.deepEqual(
+    [signales[0].question, signales[0].saisies[0].length, signales[0].message.length],
+    ["q3", 120, 300],
+  );
+  assert.equal((await traiter(source, { action: "signaler", id: "inconnue", saisies: [] })).statut, 404);
+  assert.equal((await traiter(source, { action: "signaler", id: "q3", saisies: "x" })).statut, 400);
+  assert.equal((await traiter(source, { action: "signaler", id: "q3", saisies: [], message: "trop" })).statut, 429);
+  assert.equal(signales.length, 1);
 });
 
 test("demandes refusées", async () => {

@@ -53,5 +53,9 @@ export const tirerQuestions = async (
 export const corrigerReponse = (id: string, saisies: string[], partie?: string) =>
   appeler<Correction>({ action: "corriger", id, saisies, partie });
 
+export const signalerErreur = async (id: string, saisies: string[], message: string) => {
+  await appeler({ action: "signaler", id, saisies, message });
+};
+
 export const reprendreQuestions = async (ids: string[]) =>
   (await appeler<{ partie?: string }>({ action: "reprendre", ids })).partie;
