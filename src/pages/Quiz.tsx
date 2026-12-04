@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock, ListChecks, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import Question from "@/components/quiz/Question";
-import { corrigerReponse, lireNiveaux, tirerQuestions, type Correction, type Niveau, type QuestionPublique } from "@/lib/quiz/api";
+import Resultats from "@/components/quiz/Resultats";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  corrigerReponse,
+  lireNiveaux,
+  reprendreQuestions,
+  tirerQuestions,
+  type Correction,
+  type Niveau,
+  type QuestionPublique,
+} from "@/lib/quiz/api";
 import { lireHistorique, noterPassage } from "@/lib/quiz/historique";
 import { levelLabel } from "@/lib/levels";
 import { cn } from "@/lib/utils";
@@ -22,6 +32,7 @@ const CHOIX_TEMPS: { id: Temps; label: string }[] = [
 interface Resultat {
   question: QuestionPublique;
   juste: boolean;
+  enregistree: boolean;
 }
 
 const Choix = ({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -45,6 +56,9 @@ const duree = (secondes: number) => {
 
 const Quiz = () => {
   const navigate = useNavigate();
+  const { user, isAdmin, isLoading } = useAuth();
+  const [partie, setPartie] = useState<string>();
+  const [reprise, setReprise] = useState(false);
   const [niveaux, setNiveaux] = useState<Niveau[] | null>(null);
   const [level, setLevel] = useState("3eme");
   const [themes, setThemes] = useState<string[]>([]);
@@ -78,7 +92,9 @@ const Quiz = () => {
       });
   }, []);
 
-  const lancer = (liste: QuestionPublique[]) => {
+  const lancer = (liste: QuestionPublique[], quiz?: string, deReprise = false) => {
+    setPartie(quiz);
+    setReprise(deReprise);
     setQuestions(liste);
     setIndex(0);
     setSaisies([]);
@@ -93,12 +109,20 @@ const Quiz = () => {
     setAttente(true);
     setMessage("");
     try {
-      const liste = await tirerQuestions(level, nombre, themes, lireHistorique());
-      if (liste.length) lancer(liste);
+      const tirage = await tirerQuestions(level, nombre, themes, lireHistorique());
+      if (tirage.questions.length) lancer(tirage.questions, tirage.partie);
     } catch (e) {
       setMessage((e as Error).message);
     }
     setAttente(false);
+  };
+
+  const refaire = async (liste: QuestionPublique[]) => {
+    setAttente(true);
+    // sans réponse du serveur, on refait quand même les questions, sans les garder
+    const quiz = await reprendreQuestions(liste.map((q) => q.id)).catch(() => undefined);
+    setAttente(false);
+    lancer(liste, quiz, true);
   };
 
   const valider = useCallback(async () => {
@@ -107,9 +131,9 @@ const Quiz = () => {
     setAttente(true);
     setMessage("");
     try {
-      const reponse = await corrigerReponse(question.id, question.champs.map((_, i) => saisies[i] ?? ""));
+      const reponse = await corrigerReponse(question.id, question.champs.map((_, i) => saisies[i] ?? ""), partie);
       setCorrection(reponse);
-      setResultats((r) => [...r, { question, juste: reponse.juste }]);
+      setResultats((r) => [...r, { question, juste: reponse.juste, enregistree: !!reponse.enregistree }]);
       noterPassage(question.id, reponse.juste);
     } catch (e) {
       setMessage((e as Error).message);
@@ -118,7 +142,7 @@ const Quiz = () => {
     }
     envoi.current = false;
     setAttente(false);
-  }, [question, correction, saisies]);
+  }, [question, correction, saisies, partie]);
 
   const suivant = () => {
     if (index + 1 >= questions.length) return setFini(true);
@@ -162,6 +186,8 @@ const Quiz = () => {
     if (resultats.some((r) => r.question.id === q.id && r.juste)) t.justes++;
     return acc;
   }, {});
+  const gardee = !!partie && resultats.length > 0 && resultats.every((r) => r.enregistree);
+  const eleve = !!user && !isAdmin;
   const aRefaire = questions.filter((q) => !resultats.some((r) => r.question.id === q.id && r.juste));
 
   return (
@@ -233,11 +259,29 @@ const Quiz = () => {
                     ))}
                   </div>
                 </fieldset>
-                <Button size="lg" className="w-full" onClick={commencer} disabled={attente}>
+                <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
                   {attente ? "Préparation..." : "Commencer"}
                 </Button>
+                {!isLoading && !user && (
+                  <p className="text-center text-sm text-muted-foreground">
+                    <Link to="/auth" className="font-semibold text-primary underline underline-offset-4">Connecte-toi</Link> pour
+                    garder tes notes.
+                  </p>
+                )}
+                {isAdmin && (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Compte administrateur : tes quiz ne sont pas enregistrés.
+                  </p>
+                )}
               </>
             )}
+          </section>
+        )}
+
+        {!questions.length && eleve && (
+          <section className="card-sticker mt-6 space-y-3 border-rainbow-purple/30 bg-card p-5">
+            <h2 className="font-display text-xl">Mes notes</h2>
+            <Resultats userId={user.id} vide="Ton premier quiz apparaîtra ici." />
           </section>
         )}
 
@@ -299,6 +343,11 @@ const Quiz = () => {
             <p className="text-muted-foreground">
               {justes} bonne{justes > 1 ? "s" : ""} réponse{justes > 1 ? "s" : ""} sur {questions.length}
             </p>
+            {eleve && !reprise && (
+              <p className="text-sm text-muted-foreground">
+                {gardee ? "Note enregistrée dans ton compte." : "Cette note n'a pas pu être enregistrée en entier."}
+              </p>
+            )}
             <div className="text-left">
               <h2 className="mb-2 font-display">Mes chapitres</h2>
               <ul className="space-y-1">
@@ -312,7 +361,7 @@ const Quiz = () => {
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               {aRefaire.length > 0 && (
-                <Button variant="outline" size="lg" className="flex-1" onClick={() => lancer(aRefaire)}>
+                <Button variant="outline" size="lg" className="flex-1" onClick={() => refaire(aRefaire)} disabled={attente}>
                   Refaire mes erreurs
                 </Button>
               )}

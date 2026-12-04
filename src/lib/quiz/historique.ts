@@ -1,4 +1,4 @@
-// Les questions déjà posées, gardées sur l'appareil (le compte viendra ensuite). Sans stockage
+// Les questions déjà posées, gardées sur l'appareil (pour un visiteur ; un élève connecté a aussi son compte). Sans stockage
 // (navigation privée par exemple), le quiz marche quand même, il ne se souvient simplement de rien.
 import type { Historique } from "./api";
 

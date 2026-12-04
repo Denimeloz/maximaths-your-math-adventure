@@ -16,6 +16,7 @@ verify_jwt = false
 [functions.inscription-classe]
 verify_jwt = false
 
-# Quiz d'automatismes : public (visiteurs sans compte), les réponses restent dans la fonction
+# Quiz d'automatismes : public (visiteurs sans compte), les réponses restent dans la fonction ;
+# le compte d'un élève connecté est vérifié dans la fonction
 [functions.quiz]
 verify_jwt = false

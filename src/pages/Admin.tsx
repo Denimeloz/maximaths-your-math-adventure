@@ -26,6 +26,7 @@ import { DnbRevisionResourcesManager } from '@/components/admin/DnbRevisionResou
 import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
 import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
 import { NotificationsManager } from '@/components/admin/NotificationsManager';
+import { QuizResultats } from '@/components/admin/QuizResultats';
 import { UsersManager } from '@/components/admin/UsersManager';
 import { AutomatismsManager } from '@/components/admin/AutomatismsManager';
 import { StudentProjectsManager } from '@/components/admin/StudentProjectsManager';
@@ -636,6 +637,9 @@ const AdminInner = () => {
 
           {/* Contrôle des notifications (24/10/2026) */}
           {activeTab === 'notifications' && !activeLevel && <NotificationsManager />}
+
+          {/* Résultats des quiz des élèves connectés (04/12/2026) */}
+          {activeTab === 'quiz-resultats' && !activeLevel && <QuizResultats />}
 
           {/* Class Info Section */}
           {activeTab === 'infos' && activeLevel && activeLevel !== 'club-maths' && activeLevel !== 'spiral-progression' && (

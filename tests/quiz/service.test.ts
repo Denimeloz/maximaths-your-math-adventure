@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tirer, type Historique } from "../../supabase/functions/_shared/quiz/tirage.ts";
-import { traiter, type Ligne, type Source } from "../../supabase/functions/_shared/quiz/service.ts";
+import { traiter, type Ligne, type Membre, type Source } from "../../supabase/functions/_shared/quiz/service.ts";
 
 // Questions inventées pour les tests : aucune question du quiz n'est recopiée ici (dépôt public).
 const LIGNES: Ligne[] = Array.from({ length: 20 }, (_, i) => ({
@@ -75,6 +75,71 @@ test("correction", async () => {
   assert.equal(bonne.solution, "solution secrète");
   const vide = (await traiter(source, { action: "corriger", id: "q1", saisies: [""] })).corps as { juste: boolean };
   assert.equal(vide.juste, false);
+});
+
+function faux(deja: Historique = {}) {
+  const gardees: { partie: string; id: string; juste: boolean }[] = [];
+  const ouvertes: { ids: string[]; reprise: boolean }[] = [];
+  const membre: Membre = {
+    historique: async () => deja,
+    ouvrir: async (_level, ids, reprise) => `p${ouvertes.push({ ids, reprise })}`,
+    noter: async (partie, question, juste) => {
+      if (!ouvertes[Number(partie.slice(1)) - 1]?.ids.includes(question.id)) return false;
+      gardees.push({ partie, id: question.id, juste });
+      return true;
+    },
+  };
+  return { membre, gardees, ouvertes };
+}
+
+type Tirage = { questions: { id: string }[]; partie?: string };
+
+test("élève connecté : quiz ouvert, réponses gardées", async () => {
+  const { membre, gardees, ouvertes } = faux();
+  const r = (await traiter(source, { action: "tirer", level: "3eme", nombre: 5 }, membre)).corps as Tirage;
+  assert.equal(r.partie, "p1");
+  assert.deepEqual(ouvertes[0], { ids: r.questions.map((q) => q.id), reprise: false });
+  const c = (await traiter(source, { action: "corriger", id: r.questions[0].id, saisies: ["7t+2"], partie: "p1" }, membre))
+    .corps as { juste: boolean; enregistree: boolean };
+  assert.deepEqual([c.juste, c.enregistree], [true, true]);
+  assert.deepEqual(gardees, [{ partie: "p1", id: r.questions[0].id, juste: true }]);
+});
+
+test("élève connecté : l'historique du compte passe avant celui de l'appareil", async () => {
+  const { membre } = faux(passes(ids.slice(0, 10), true));
+  const r = (
+    await traiter(source, { action: "tirer", level: "3eme", nombre: 10, historique: passes(ids.slice(0, 10), false) }, membre)
+  ).corps as Tirage;
+  assert.deepEqual(r.questions.map((q) => q.id).sort(), ids.slice(10).sort());
+});
+
+test("visiteur : rien n'est gardé", async () => {
+  const r = (await traiter(source, { action: "tirer", level: "3eme", nombre: 5 })).corps as Tirage;
+  assert.equal(r.partie, undefined);
+  const c = (await traiter(source, { action: "corriger", id: "q1", saisies: ["1"], partie: "p1" })).corps as {
+    enregistree: boolean;
+  };
+  assert.equal(c.enregistree, false);
+});
+
+test("reprise des erreurs : quiz marqué, sans note", async () => {
+  const { membre, ouvertes } = faux();
+  const r = (await traiter(source, { action: "reprendre", ids: ["q1", "q2"] }, membre)).corps as Tirage;
+  assert.equal(r.partie, "p1");
+  assert.equal(ouvertes[0].reprise, true);
+  assert.equal((await traiter(source, { action: "reprendre", ids: [] }, membre)).statut, 400);
+  assert.equal((await traiter(source, { action: "reprendre", ids }, membre)).statut, 400);
+});
+
+test("base en panne : le quiz continue sans enregistrer", async () => {
+  const panne = async () => {
+    throw new Error("panne simulée");
+  };
+  const membre: Membre = { historique: panne, ouvrir: panne, noter: panne };
+  const r = await traiter(source, { action: "tirer", level: "3eme", nombre: 5 }, membre);
+  assert.equal((r.corps as Tirage).questions.length, 5);
+  const c = await traiter(source, { action: "corriger", id: "q1", saisies: ["7t+2"], partie: "p1" }, membre);
+  assert.equal((c.corps as { juste: boolean }).juste, true);
 });
 
 test("demandes refusées", async () => {

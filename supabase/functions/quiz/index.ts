@@ -2,9 +2,12 @@
 // avec la clé serveur ; la table des questions n'est lisible par personne d'autre que les administrateurs.
 // - { action: "infos" } : classes et chapitres qui ont des questions
 // - { action: "tirer", level, nombre, themes?, historique? } : des questions, sans leurs réponses
-// - { action: "corriger", id, saisies } : juste ou faux, la solution et « À retenir »
+// - { action: "corriger", id, saisies, partie? } : juste ou faux, la solution et « À retenir »
+// - { action: "reprendre", ids } : « Refaire mes erreurs »
+// Pour un élève connecté (jeton vérifié ici), le quiz et ses réponses sont gardés dans son compte.
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
-import { traiter, type Ligne, type Resume, type Source } from "../_shared/quiz/service.ts";
+import { traiter, type Ligne, type Membre, type Resume, type Source } from "../_shared/quiz/service.ts";
+import type { Historique } from "../_shared/quiz/tirage.ts";
 
 const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -20,6 +23,7 @@ const json = (corps: unknown, statut = 200) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const PAGE = 1000; // limite d'une lecture
+const UUID = /^[0-9a-f-]{36}$/i;
 
 const source: Source = {
   async resumer() {
@@ -37,7 +41,7 @@ const source: Source = {
   },
   async lire(ids) {
     // un identifiant mal formé ferait échouer la requête
-    const valides = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    const valides = ids.filter((id) => UUID.test(id));
     if (!valides.length) return [];
     const { data, error } = await supabaseAdmin
       .from("quiz_questions_publiees")
@@ -48,11 +52,60 @@ const source: Source = {
   },
 };
 
+/** L'élève connecté qui appelle, s'il y en a un. Les administrateurs ne sont pas enregistrés. */
+async function membreDe(req: Request): Promise<Membre | undefined> {
+  const jeton = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (jeton.split(".").length !== 3) return undefined; // visiteur : clé publique, pas un jeton de session
+  const { data } = await supabaseAdmin.auth.getUser(jeton);
+  const userId = data?.user?.id;
+  if (!userId) return undefined;
+  const { data: admin, error } = await supabaseAdmin
+    .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  if (admin || error) return undefined;
+
+  return {
+    async historique() {
+      const historique: Historique = {};
+      for (let debut = 0; ; debut += PAGE) {
+        const { data, error } = await supabaseAdmin
+          .from("quiz_etat_questions")
+          .select("question_id, juste, created_at")
+          .eq("user_id", userId)
+          .order("question_id")
+          .range(debut, debut + PAGE - 1);
+        if (error) throw new Error(error.message);
+        for (const l of data ?? []) historique[l.question_id] = { juste: l.juste, quand: Date.parse(l.created_at) };
+        if (!data || data.length < PAGE) return historique;
+      }
+    },
+    async ouvrir(level, ids, reprise) {
+      const { data, error } = await supabaseAdmin
+        .from("quiz_parties")
+        .insert({ user_id: userId, level, question_ids: ids, reprise })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return data.id as string;
+    },
+    async noter(partie, question, juste, saisies) {
+      if (!UUID.test(partie)) return false;
+      const { data: quiz } = await supabaseAdmin
+        .from("quiz_parties").select("question_ids").eq("id", partie).eq("user_id", userId).maybeSingle();
+      if (!quiz?.question_ids.includes(question.id)) return false;
+      const { error } = await supabaseAdmin
+        .from("quiz_reponses")
+        .insert({ partie_id: partie, question_id: question.id, user_id: userId, theme: question.theme, juste, saisies });
+      if (error && error.code !== "23505") throw new Error(error.message); // 23505 : déjà répondue
+      return !error;
+    },
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const demande = await req.json().catch(() => ({}));
   try {
-    const { statut, corps } = await traiter(source, demande);
+    const { statut, corps } = await traiter(source, demande, await membreDe(req).catch(() => undefined));
     return json(corps, statut);
   } catch (e) {
     console.error("quiz", (demande as { action?: string })?.action, (e as Error).message);
