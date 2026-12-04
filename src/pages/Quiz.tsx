@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 
 type Temps = "question" | "total" | "aucun";
 const SECONDES_PAR_QUESTION = 60;
+// En 1re, les calculs sont longs : pas de chrono d'office
+const tempsParDefaut = (level: string): Temps => (level === "premiere" ? "aucun" : "question");
 const CHOIX_TEMPS: { id: Temps; label: string }[] = [
   { id: "question", label: "1 min par question" },
   { id: "total", label: "Temps total" },
@@ -73,7 +75,9 @@ const Quiz = () => {
   const [level, setLevel] = useState(classeVoulue ?? "3eme");
   const [themes, setThemes] = useState<string[]>([]);
   const [nombre, setNombre] = useState(10);
-  const [temps, setTemps] = useState<Temps>("question");
+  // null : pas de choix à la main, le temps suit la classe
+  const [tempsChoisi, setTemps] = useState<Temps | null>(null);
+  const temps = tempsChoisi ?? tempsParDefaut(level);
 
   const [questions, setQuestions] = useState<QuestionPublique[]>([]);
   const [index, setIndex] = useState(0);
