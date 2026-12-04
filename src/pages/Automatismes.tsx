@@ -5,7 +5,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap, ArrowLeft, Download } from 'lucide-react';
+import { Zap, ArrowLeft, Download, ListChecks } from 'lucide-react';
 import { levelLabel } from '@/lib/levels';
 import FilePreview from '@/components/FilePreview';
 
@@ -67,7 +67,10 @@ const Automatismes = () => {
           <Zap className="w-8 h-8 text-rainbow-yellow" />
           <h1 className="text-3xl font-display text-foreground">Automatismes</h1>
         </div>
-        <p className="text-muted-foreground mb-8">Supports d'entraînement aux automatismes par classe et par année scolaire.</p>
+        <p className="text-muted-foreground mb-4">Supports d'entraînement aux automatismes par classe et par année scolaire.</p>
+        <Button onClick={() => navigate('/quiz')} className="mb-8">
+          <ListChecks className="w-4 h-4 mr-2" /> Faire un quiz (3ème)
+        </Button>
 
         <div className="flex flex-wrap gap-3 mb-8">
           <Select value={yearId || ''} onValueChange={v => setParams({ year: v, ...(level ? { level } : {}) })}>
