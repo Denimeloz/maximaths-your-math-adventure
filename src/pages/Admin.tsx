@@ -28,6 +28,7 @@ import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
 import { NotificationsManager } from '@/components/admin/NotificationsManager';
 import { QuizResultats } from '@/components/admin/QuizResultats';
 import { QuizSignalements } from '@/components/admin/QuizSignalements';
+import { QuizReglages } from '@/components/admin/QuizReglages';
 import { UsersManager } from '@/components/admin/UsersManager';
 import { AutomatismsManager } from '@/components/admin/AutomatismsManager';
 import { StudentProjectsManager } from '@/components/admin/StudentProjectsManager';
@@ -640,7 +641,12 @@ const AdminInner = () => {
           {activeTab === 'notifications' && !activeLevel && <NotificationsManager />}
 
           {/* Résultats des quiz des élèves connectés (04/12/2026) */}
-          {activeTab === 'quiz-resultats' && !activeLevel && <QuizResultats />}
+          {activeTab === 'quiz-resultats' && !activeLevel && (
+            <>
+              <QuizReglages />
+              <QuizResultats />
+            </>
+          )}
           {activeTab === 'quiz-signalements' && !activeLevel && <QuizSignalements />}
 
           {/* Class Info Section */}

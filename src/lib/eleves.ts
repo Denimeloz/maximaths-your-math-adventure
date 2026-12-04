@@ -39,3 +39,10 @@ export const lienOubli = (identifiant: string) => {
 /** Même demande par e-mail (pour qui n'a pas WhatsApp) : ouvre la messagerie avec le message déjà écrit */
 export const lienOubliMail = (identifiant: string) =>
   `mailto:${EMAIL_ASSISTANCE}?subject=${encodeURIComponent('MAXIMATHS : code oublié')}&body=${encodeURIComponent(texteOubli(identifiant))}`;
+
+const TEXTE_DEMANDE = 'Bonjour, je voudrais un compte MAXIMATHS pour continuer les quiz. Mon prénom, mon nom et ma classe : ';
+
+/** Demander un compte (l'inscription publique est fermée) : par WhatsApp ou par e-mail */
+export const lienDemandeCompte = () => `https://wa.me/${WHATSAPP_ASSISTANCE}?text=${encodeURIComponent(TEXTE_DEMANDE)}`;
+export const lienDemandeCompteMail = () =>
+  `mailto:${EMAIL_ASSISTANCE}?subject=${encodeURIComponent('MAXIMATHS : demande de compte')}&body=${encodeURIComponent(TEXTE_DEMANDE)}`;

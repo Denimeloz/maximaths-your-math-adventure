@@ -17,7 +17,9 @@ const LIGNES: Ligne[] = Array.from({ length: 20 }, (_, i) => ({
 }));
 
 const signales: { question: string; saisies: string[]; message: string }[] = [];
+let essaisPermis: number | null = null;
 const source: Source = {
+  essais: async () => essaisPermis,
   resumer: async () => LIGNES.map(({ id, level, theme }) => ({ id, level, theme })),
   lire: async (ids) => LIGNES.filter((l) => ids.includes(l.id)),
   signaler: async (question, saisies, message) => {
@@ -159,6 +161,23 @@ test("signaler une erreur : gardée, raccourcie, limitée", async () => {
   assert.equal((await traiter(source, { action: "signaler", id: "q3", saisies: "x" })).statut, 400);
   assert.equal((await traiter(source, { action: "signaler", id: "q3", saisies: [], message: "trop" })).statut, 429);
   assert.equal(signales.length, 1);
+});
+
+test("interrupteur : éteint rien ne change, allumé le visiteur est limité", async () => {
+  const demande = (essais: number) => ({ action: "tirer", level: "3eme", nombre: 5, essais });
+  assert.equal((await traiter(source, demande(99))).statut, 200);
+  essaisPermis = 5;
+  try {
+    assert.equal((await traiter(source, demande(4))).statut, 200);
+    assert.equal((await traiter(source, demande(5))).statut, 403);
+    // un compte n'est jamais limité, administrateur compris (connecté sans être « membre »)
+    assert.equal((await traiter(source, demande(99), undefined, true)).statut, 200);
+    assert.equal((await traiter(source, demande(99), faux().membre)).statut, 200);
+    const infos = (await traiter(source, { action: "infos" })).corps as { essais: number | null };
+    assert.equal(infos.essais, 5);
+  } finally {
+    essaisPermis = null;
+  }
 });
 
 test("demandes refusées", async () => {

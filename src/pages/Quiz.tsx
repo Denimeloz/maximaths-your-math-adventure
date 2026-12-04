@@ -12,14 +12,15 @@ import Masquer from "@/components/quiz/Masquer";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   corrigerReponse,
-  lireNiveaux,
+  lireInfos,
   reprendreQuestions,
   tirerQuestions,
   type Correction,
   type Niveau,
   type QuestionPublique,
 } from "@/lib/quiz/api";
-import { lireHistorique, noterPassage } from "@/lib/quiz/historique";
+import { lireEssais, lireHistorique, noterEssai, noterPassage } from "@/lib/quiz/historique";
+import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
 import { levelLabel } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,9 @@ const Quiz = () => {
   const { user, isAdmin, isLoading } = useAuth();
   const [partie, setPartie] = useState<string>();
   const [reprise, setReprise] = useState(false);
+  // null : quiz libre ; sinon nombre de quiz d'essai d'un visiteur (interrupteur de l'administration)
+  const [limite, setLimite] = useState<number | null>(null);
+  const [faits, setFaits] = useState(lireEssais);
   const [niveaux, setNiveaux] = useState<Niveau[] | null>(null);
   const [level, setLevel] = useState("3eme");
   const [themes, setThemes] = useState<string[]>([]);
@@ -83,8 +87,9 @@ const Quiz = () => {
   const enJeu = !fini && !!question;
 
   useEffect(() => {
-    lireNiveaux()
-      .then((n) => {
+    lireInfos()
+      .then(({ niveaux: n, essais }) => {
+        setLimite(essais ?? null);
         setNiveaux(n);
         if (n.length && !n.some((x) => x.level === "3eme")) setLevel(n[0].level);
       })
@@ -111,8 +116,14 @@ const Quiz = () => {
     setAttente(true);
     setMessage("");
     try {
-      const tirage = await tirerQuestions(level, nombre, themes, lireHistorique());
-      if (tirage.questions.length) lancer(tirage.questions, tirage.partie);
+      const tirage = await tirerQuestions(level, nombre, themes, lireHistorique(), faits);
+      if (tirage.questions.length) {
+        if (restants !== null) {
+          noterEssai();
+          setFaits((n) => n + 1);
+        }
+        lancer(tirage.questions, tirage.partie);
+      }
     } catch (e) {
       setMessage((e as Error).message);
     }
@@ -181,6 +192,8 @@ const Quiz = () => {
   }, [correction]);
 
   const niveau = niveaux?.find((n) => n.level === level);
+  const restants = limite === null || user ? null : Math.max(0, limite - faits);
+  const bloque = restants === 0;
   const justes = resultats.filter((r) => r.juste).length;
   const parTheme = questions.reduce<Record<string, { justes: number; total: number }>>((acc, q) => {
     const t = (acc[q.theme] ??= { justes: 0, total: 0 });
@@ -261,10 +274,42 @@ const Quiz = () => {
                     ))}
                   </div>
                 </fieldset>
-                <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
-                  {attente ? "Préparation..." : "Commencer"}
-                </Button>
-                {!isLoading && !user && (
+                {bloque && !isLoading ? (
+                  <div className="space-y-3 rounded-xl border-2 border-border bg-muted/40 p-4 text-center">
+                    <p className="font-semibold">
+                      {!limite
+                        ? "Le quiz demande un compte."
+                        : limite === 1
+                          ? "Tu as fait ton quiz d'essai."
+                          : `Tu as fait tes ${limite} quiz d'essai.`}{" "}
+                      Connecte-toi pour continuer.
+                    </p>
+                    <Button asChild size="lg" className="w-full">
+                      <Link to="/auth">Se connecter</Link>
+                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                      Pas encore de compte ? Demande-le{" "}
+                      <a href={lienDemandeCompte()} target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-4">
+                        sur WhatsApp
+                      </a>{" "}
+                      ou{" "}
+                      <a href={lienDemandeCompteMail()} className="font-semibold text-primary underline underline-offset-4">
+                        par e-mail
+                      </a>
+                      .
+                    </p>
+                  </div>
+                ) : (
+                  <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
+                    {attente ? "Préparation..." : "Commencer"}
+                  </Button>
+                )}
+                {!isLoading && restants !== null && restants > 0 && (
+                  <p className="text-center text-sm font-semibold text-muted-foreground">
+                    Il te reste {restants} quiz d'essai.
+                  </p>
+                )}
+                {!isLoading && !user && !bloque && (
                   <p className="text-center text-sm text-muted-foreground">
                     <Link to="/auth" className="font-semibold text-primary underline underline-offset-4">Connecte-toi</Link> pour
                     garder tes notes.

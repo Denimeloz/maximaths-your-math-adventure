@@ -54,6 +54,13 @@ const source: Source = {
     if (error) throw new Error(error.message);
     return (data ?? []) as Ligne[];
   },
+  async essais() {
+    const { data, error } = await supabaseAdmin
+      .from("quiz_reglages").select("connexion_obligatoire, essais").maybeSingle();
+    // en cas d'ennui, le quiz reste libre : on ne bloque jamais par erreur
+    if (error) console.error("quiz, réglages", error.message);
+    return data?.connexion_obligatoire ? (data.essais as number) : null;
+  },
   async signaler(question, saisies, message) {
     const compter = () => supabaseAdmin.from("quiz_signalements").select("id", { count: "exact", head: true });
     const ouverts = await compter().eq("question_id", question).eq("traite", false);
@@ -68,13 +75,16 @@ const source: Source = {
   },
 };
 
-/** L'élève connecté qui appelle, s'il y en a un. Les administrateurs ne sont pas enregistrés. */
-async function membreDe(req: Request): Promise<Membre | undefined> {
+/** Le compte qui appelle, s'il y en a un (jeton vérifié). */
+async function compteDe(req: Request): Promise<string | undefined> {
   const jeton = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (jeton.split(".").length !== 3) return undefined; // visiteur : clé publique, pas un jeton de session
   const { data } = await supabaseAdmin.auth.getUser(jeton);
-  const userId = data?.user?.id;
-  if (!userId) return undefined;
+  return data?.user?.id;
+}
+
+/** De quoi garder les quiz d'un élève connecté. Les administrateurs ne sont pas enregistrés. */
+async function membreDe(userId: string): Promise<Membre | undefined> {
   const { data: admin, error } = await supabaseAdmin
     .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
   if (admin || error) return undefined;
@@ -121,7 +131,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const demande = await req.json().catch(() => ({}));
   try {
-    const { statut, corps } = await traiter(source, demande, await membreDe(req).catch(() => undefined));
+    const compte = await compteDe(req).catch(() => undefined);
+    const membre = compte ? await membreDe(compte).catch(() => undefined) : undefined;
+    const { statut, corps } = await traiter(source, demande, membre, !!compte);
     return json(corps, statut);
   } catch (e) {
     console.error("quiz", (demande as { action?: string })?.action, (e as Error).message);
