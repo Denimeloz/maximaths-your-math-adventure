@@ -41,6 +41,7 @@ import {
   LifeBuoy,
   Route,
   Presentation,
+  ListChecks,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -219,6 +220,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <BellRing className="w-4 h-4 mr-2" />
                   <span>Notifications</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('quiz-resultats', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'quiz-resultats' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <ListChecks className="w-4 h-4 mr-2" />
+                  <span>Résultats des quiz</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

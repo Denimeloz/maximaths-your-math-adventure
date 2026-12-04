@@ -15,6 +15,8 @@ export interface Correction {
   champs: { juste: boolean; message?: string }[];
   solution: string;
   aRetenir: string;
+  /** Vrai si la réponse est gardée dans le compte. */
+  enregistree?: boolean;
 }
 
 // En développement seulement : un serveur d'essai local à la place de la fonction en ligne.
@@ -44,7 +46,12 @@ export const tirerQuestions = async (
   nombre: number,
   themes: string[],
   historique: Historique,
-) => (await appeler<{ questions: QuestionPublique[] }>({ action: "tirer", level, nombre, themes, historique })).questions;
+) =>
+  // `partie` n'est renvoyé qu'à un élève connecté
+  appeler<{ questions: QuestionPublique[]; partie?: string }>({ action: "tirer", level, nombre, themes, historique });
 
-export const corrigerReponse = (id: string, saisies: string[]) =>
-  appeler<Correction>({ action: "corriger", id, saisies });
+export const corrigerReponse = (id: string, saisies: string[], partie?: string) =>
+  appeler<Correction>({ action: "corriger", id, saisies, partie });
+
+export const reprendreQuestions = async (ids: string[]) =>
+  (await appeler<{ partie?: string }>({ action: "reprendre", ids })).partie;

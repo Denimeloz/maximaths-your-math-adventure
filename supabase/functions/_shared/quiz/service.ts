@@ -24,6 +24,18 @@ export interface Source {
   lire(ids: string[]): Promise<Ligne[]>;
 }
 
+/**
+ * Un élève connecté : ses quiz sont gardés. Absent pour un visiteur ou un administrateur.
+ */
+export interface Membre {
+  /** Sa dernière réponse à chaque question déjà vue. */
+  historique(): Promise<Historique>;
+  /** Ouvre un quiz et renvoie son identifiant. */
+  ouvrir(level: string, ids: string[], reprise: boolean): Promise<string>;
+  /** Garde la réponse. Faux si le quiz n'est pas à lui, ou la question absente ou déjà répondue. */
+  noter(partie: string, question: Resume, juste: boolean, saisies: string[]): Promise<boolean>;
+}
+
 export interface ChampPublic {
   type: string;
   etiquette?: string;
@@ -48,6 +60,16 @@ export interface Reponse {
 export const NOMBRES_DE_QUESTIONS = [5, 10];
 const MAX_HISTORIQUE = 3000;
 const MAX_SAISIE = 120;
+
+/** Un ennui d'enregistrement ne doit jamais empêcher de jouer. */
+async function sansBloquer<T>(action: () => Promise<T>, secours: T): Promise<T> {
+  try {
+    return await action();
+  } catch (e) {
+    console.error("quiz, enregistrement", (e as Error).message);
+    return secours;
+  }
+}
 
 const erreur = (message: string, statut = 400): Reponse => ({ statut, corps: { erreur: message } });
 const ok = (corps: unknown): Reponse => ({ statut: 200, corps });
@@ -83,7 +105,7 @@ function lireHistorique(brut: unknown): Historique {
   return historique;
 }
 
-export async function traiter(source: Source, demande: unknown): Promise<Reponse> {
+export async function traiter(source: Source, demande: unknown, membre?: Membre): Promise<Reponse> {
   const d = (demande ?? {}) as Record<string, unknown>;
 
   if (d.action === "infos") {
@@ -110,9 +132,27 @@ export async function traiter(source: Source, demande: unknown): Promise<Reponse
       (q) => q.level === d.level && (!themes.length || themes.includes(q.theme)),
     );
     if (!possibles.length) return erreur("Aucune question disponible pour ce choix.", 404);
-    const ids = tirer(possibles.map((q) => q.id), lireHistorique(d.historique), nombre);
+    // pour un élève connecté, ce que dit son compte l'emporte sur ce que dit l'appareil
+    const deja = membre ? await sansBloquer(() => membre.historique(), {} as Historique) : {};
+    const ids = tirer(possibles.map((q) => q.id), { ...lireHistorique(d.historique), ...deja }, nombre);
     const lignes = new Map((await source.lire(ids)).map((l) => [l.id, l]));
-    return ok({ questions: ids.flatMap((id) => (lignes.has(id) ? [sansReponses(lignes.get(id))] : [])) });
+    const questions = ids.flatMap((id) => (lignes.has(id) ? [sansReponses(lignes.get(id))] : []));
+    const partie =
+      membre && questions.length
+        ? await sansBloquer(() => membre.ouvrir(String(d.level), questions.map((q) => q.id), false), undefined)
+        : undefined;
+    return ok({ questions, partie });
+  }
+
+  // « Refaire mes erreurs » : un nouveau quiz sur des questions déjà posées, sans note
+  if (d.action === "reprendre") {
+    const ids = Array.isArray(d.ids) ? d.ids.filter((i): i is string => typeof i === "string") : [];
+    if (!ids.length || ids.length > Math.max(...NOMBRES_DE_QUESTIONS)) return erreur("Rien à reprendre.");
+    if (!membre) return ok({});
+    const lignes = await source.lire(ids);
+    if (!lignes.length) return erreur("Ces questions ne sont plus disponibles.", 404);
+    const partie = await sansBloquer(() => membre.ouvrir(lignes[0].level, lignes.map((l) => l.id), true), undefined);
+    return ok({ partie });
   }
 
   if (d.action === "corriger") {
@@ -122,7 +162,11 @@ export async function traiter(source: Source, demande: unknown): Promise<Reponse
     const [ligne] = await source.lire([d.id]);
     if (!ligne) return erreur("Cette question n’est plus disponible.", 404);
     const verdict = corrigerQuestion(ligne.champs, saisies);
-    return ok({ ...verdict, solution: ligne.solution, aRetenir: ligne.a_retenir });
+    const enregistree =
+      membre && typeof d.partie === "string"
+        ? await sansBloquer(() => membre.noter(d.partie as string, ligne, verdict.juste, saisies), false)
+        : false;
+    return ok({ ...verdict, solution: ligne.solution, aRetenir: ligne.a_retenir, enregistree });
   }
 
   return erreur("Action inconnue");
