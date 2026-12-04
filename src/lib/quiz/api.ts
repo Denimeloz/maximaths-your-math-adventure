@@ -39,16 +39,18 @@ async function appeler<T>(demande: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export const lireNiveaux = async () => (await appeler<{ niveaux: Niveau[] }>({ action: "infos" })).niveaux;
+/** Les classes et chapitres, et le nombre de quiz d'essai quand la connexion est obligatoire (sinon null). */
+export const lireInfos = () => appeler<{ niveaux: Niveau[]; essais?: number | null }>({ action: "infos" });
 
 export const tirerQuestions = async (
   level: string,
   nombre: number,
   themes: string[],
   historique: Historique,
+  essais: number,
 ) =>
   // `partie` n'est renvoyé qu'à un élève connecté
-  appeler<{ questions: QuestionPublique[]; partie?: string }>({ action: "tirer", level, nombre, themes, historique });
+  appeler<{ questions: QuestionPublique[]; partie?: string }>({ action: "tirer", level, nombre, themes, historique, essais });
 
 export const corrigerReponse = (id: string, saisies: string[], partie?: string) =>
   appeler<Correction>({ action: "corriger", id, saisies, partie });

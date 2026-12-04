@@ -24,6 +24,8 @@ export interface Source {
   lire(ids: string[]): Promise<Ligne[]>;
   /** Garde une erreur signalée. « deja » : la question l'a assez été ; « plein » : trop de signalements ce jour. */
   signaler(question: string, saisies: string[], message: string): Promise<"garde" | "deja" | "plein">;
+  /** Quiz d'essai laissés à un visiteur, ou null quand le quiz est libre (interrupteur éteint). */
+  essais(): Promise<number | null>;
 }
 
 /**
@@ -108,7 +110,10 @@ function lireHistorique(brut: unknown): Historique {
   return historique;
 }
 
-export async function traiter(source: Source, demande: unknown, membre?: Membre): Promise<Reponse> {
+/**
+ * `connecte` : la personne a un compte, administrateurs compris. `membre` : ses quiz sont en plus gardés.
+ */
+export async function traiter(source: Source, demande: unknown, membre?: Membre, connecte = !!membre): Promise<Reponse> {
   const d = (demande ?? {}) as Record<string, unknown>;
 
   if (d.action === "infos") {
@@ -119,6 +124,7 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre)
       niveaux.set(q.level, themes);
     }
     return ok({
+      essais: await source.essais(),
       niveaux: [...niveaux].map(([level, themes]) => ({
         level,
         total: [...themes.values()].reduce((a, b) => a + b, 0),
@@ -130,6 +136,13 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre)
   if (d.action === "tirer") {
     const nombre = Number(d.nombre);
     if (!NOMBRES_DE_QUESTIONS.includes(nombre)) return erreur("Choisis 5 ou 10 questions.");
+    // interrupteur allumé : un visiteur n'a que ses quiz d'essai, comptés sur son appareil
+    if (!connecte) {
+      const limite = await source.essais();
+      if (limite !== null && (Number(d.essais) || 0) >= limite) {
+        return erreur("Connecte-toi pour continuer les quiz.", 403);
+      }
+    }
     const themes = Array.isArray(d.themes) ? d.themes.filter((t): t is string => typeof t === "string") : [];
     const possibles = (await source.resumer()).filter(
       (q) => q.level === d.level && (!themes.length || themes.includes(q.theme)),
