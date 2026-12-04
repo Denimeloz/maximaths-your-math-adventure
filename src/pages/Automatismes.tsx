@@ -68,8 +68,8 @@ const Automatismes = () => {
           <h1 className="text-3xl font-display text-foreground">Automatismes</h1>
         </div>
         <p className="text-muted-foreground mb-4">Supports d'entraînement aux automatismes par classe et par année scolaire.</p>
-        <Button onClick={() => navigate('/quiz')} className="mb-8">
-          <ListChecks className="w-4 h-4 mr-2" /> Faire un quiz (3ème)
+        <Button onClick={() => navigate(level ? `/quiz?classe=${level}` : '/quiz')} className="mb-8">
+          <ListChecks className="w-4 h-4 mr-2" /> Faire un quiz
         </Button>
 
         <div className="flex flex-wrap gap-3 mb-8">

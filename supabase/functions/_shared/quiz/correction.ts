@@ -9,7 +9,13 @@ export type TypeChamp =
   | "developpee"
   | "factorisee"
   | "texte"
-  | "parmi";
+  | "parmi"
+  | "scientifique"
+  | "puissance"
+  | "radical"
+  | "fraction"
+  | "ensemble"
+  | "inequation";
 
 export interface Champ {
   type: TypeChamp;
@@ -45,10 +51,10 @@ function nettoyer(saisie: string): string {
     .replace(/\s+/g, "");
 }
 
-/** Retire l'unité écrite après la réponse (« 10 cm »), et le « x = » ou « E = » écrit devant. */
+/** Retire l'unité écrite après la réponse (« 10 cm »), et le « x = », « AB = » ou « f(x) = » écrit devant. */
 export function depouiller(saisie: string, unite?: string): string {
   let s = saisie.trim();
-  s = s.replace(/^[A-Za-z](\([a-z]\))?\s*=\s*/, "");
+  s = s.replace(/^([A-Za-z]{1,2}|[A-Za-z]['’′]?\([^()=]{1,4}\))\s*=\s*/, "");
   if (unite) {
     const u = unite.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     s = s.replace(new RegExp(`\\s*${u}\\s*$`, "i"), "");
@@ -75,7 +81,7 @@ export function analyser(texte: string): Noeud {
       if (s[i] === "*" || s[i] === "/") {
         const op = s[i++] as "*" | "/";
         n = { t: "op", op, a: n, b: signe() };
-      } else if (i < s.length && /[a-zA-Z(√]/.test(s[i])) {
+      } else if (i < s.length && /[a-zA-Zπ(√]/.test(s[i])) {
         n = { t: "op", op: "*", a: n, b: puissance() }; // 2x, x(x+4), (x+1)(x-2)
       } else return n;
     }
@@ -115,7 +121,7 @@ export function analyser(texte: string): Noeud {
     } else if (s[i] === "√") {
       i++;
       n = { t: "rac", a: atome() };
-    } else if (i < s.length && /[a-zA-Z]/.test(s[i])) {
+    } else if (i < s.length && /[a-zA-Zπ]/.test(s[i])) {
       n = { t: "var", nom: s[i++] };
     } else throw erreur();
     if (s[i] === "%") {
@@ -192,6 +198,13 @@ function termes(n: Noeud, sortie: Noeud[] = []): Noeud[] {
   return sortie;
 }
 
+/** √r déjà simplifiée au maximum (r entier sans facteur carré) : renvoie r, sinon null. */
+function radicande(n: Noeud): number | null {
+  if (n.t !== "rac" || n.a.t !== "n" || !Number.isInteger(n.a.v) || n.a.v < 2) return null;
+  for (let k = 2; k * k <= n.a.v; k++) if (n.a.v % (k * k) === 0) return null;
+  return n.a.v;
+}
+
 /** Degrés d'un monôme (« 6x² » → {x: 2}), ou null si ce n'en est pas un. */
 function monome(n: Noeud, degres: Record<string, number> = {}, nombres = { n: 0 }): Record<string, number> | null {
   if (n.t === "n") {
@@ -204,6 +217,11 @@ function monome(n: Noeud, degres: Record<string, number> = {}, nombres = { n: 0 
     return degres;
   }
   if (n.t === "neg") return monome(n.a, degres, nombres);
+  if (n.t === "rac") {
+    if (radicande(n) === null || Object.keys(degres).some((k) => k.startsWith("√"))) return null;
+    degres[`√${radicande(n)}`] = 1;
+    return degres;
+  }
   if (n.t === "op" && n.op === "*") return monome(n.a, degres, nombres) && monome(n.b, degres, nombres);
   if (n.t === "op" && n.op === "^" && n.a.t === "var" && n.b.t === "n" && !degres[n.a.nom]) {
     degres[n.a.nom] = n.b.v;
@@ -298,6 +316,103 @@ function estValeur(n: Noeud, entierAttendu: boolean): boolean {
   return racine(n) || (n.t === "op" && n.op === "/" && simple(n.a) && simple(n.b));
 }
 
+const sansSigne = (n: Noeud): Noeud => (n.t === "neg" ? sansSigne(n.a) : n);
+
+const estEntierEcrit = (n: Noeud): boolean => {
+  const m = sansSigne(n);
+  return m.t === "n" && Number.isInteger(m.v);
+};
+
+/** a × 10ⁿ avec 1 ≤ a < 10. */
+function estScientifique(n: Noeud): boolean {
+  const m = sansSigne(n);
+  if (m.t !== "op" || m.op !== "*") return false;
+  const { a, b } = m;
+  return a.t === "n" && a.v >= 1 && a.v < 10 && b.t === "op" && b.op === "^" && b.a.t === "n" && b.a.v === 10 &&
+    estEntierEcrit(b.b);
+}
+
+const estPuissanceDe = (n: Noeud, base: number): boolean =>
+  n.t === "op" && n.op === "^" && n.a.t === "n" && n.a.v === base && estEntierEcrit(n.b);
+
+/** a√r, avec le radicande demandé. */
+function estRadical(n: Noeud, r: number): boolean {
+  const m = sansSigne(n);
+  const racine = (x: Noeud) => radicande(sansSigne(x)) === r;
+  if (racine(m)) return true;
+  if (m.t !== "op" || m.op !== "*") return false;
+  return (estEntierEcrit(m.a) && racine(m.b)) || (estEntierEcrit(m.b) && racine(m.a));
+}
+
+const contientDivision = (n: Noeud): boolean => {
+  if (n.t === "op") return n.op === "/" || contientDivision(n.a) || contientDivision(n.b);
+  return n.t === "neg" || n.t === "rac" || n.t === "pct" ? contientDivision(n.a) : false;
+};
+
+/** Une seule barre de fraction ; si on attend un nombre au numérateur, c'est un nombre qu'on écrit. */
+function estUneFraction(donne: Noeud, attendu: Noeud): boolean {
+  const d = sansSigne(donne);
+  const a = sansSigne(attendu);
+  if (d.t !== "op" || d.op !== "/" || contientDivision(d.a) || contientDivision(d.b)) return false;
+  return !(a.t === "op" && a.op === "/" && estEntierEcrit(a.a)) || estEntierEcrit(d.a);
+}
+
+const ILLISIBLE = "Je n’arrive pas à lire cette réponse. Utilise le clavier de maths.";
+
+/** Plusieurs solutions, dans n'importe quel ordre : « -2 ; 5 », « x = -2 ou x = 5 ». */
+function corrigerEnsemble(attendu: string[], saisie: string): Verdict {
+  const morceaux = saisie
+    .replace(/^\s*S\s*=/i, "")
+    .replace(/[{}]/g, "")
+    .split(/;|ou|et/i)
+    .filter((m) => m.trim());
+  let donnes: Noeud[];
+  try {
+    donnes = morceaux.map((m) => analyser(depouiller(m)));
+  } catch {
+    return { juste: false, message: "Sépare les solutions par un point-virgule (;)." };
+  }
+  if (donnes.length !== attendu.length) {
+    return { juste: false, message: "Donne toutes les solutions, séparées par un point-virgule (;)." };
+  }
+  const restants = attendu.map((a) => analyser(a));
+  for (const donne of donnes) {
+    const k = restants.findIndex((a) => equivalentes(donne, a));
+    if (k < 0) return { juste: false };
+    if (!estValeur(donne, Number.isInteger(evaluer(restants[k], {})))) {
+      return { juste: false, message: "Termine le calcul." };
+    }
+    restants.splice(k, 1);
+  }
+  return { juste: true };
+}
+
+const INVERSE: Record<string, string> = { "<": ">", ">": "<", "<=": ">=", ">=": "<=" };
+
+/** « x > 3 », « 3 < x », « x ≤ 2 ». */
+function corrigerInequation(attendu: string, saisie: string): Verdict {
+  const lire = (texte: string) => {
+    const t = texte.replace(/≤|⩽|=</g, "<=").replace(/≥|⩾|=>/g, ">=").replace(/\s+/g, "");
+    const m = /^([^<>=]+)(<=|>=|<|>)([^<>=]+)$/.exec(t);
+    if (!m) return null;
+    if (m[1] === "x") return { signe: m[2], valeur: m[3] };
+    return m[3] === "x" ? { signe: INVERSE[m[2]], valeur: m[1] } : null;
+  };
+  const donne = lire(saisie);
+  const voulu = lire(attendu);
+  if (!donne) return { juste: false, message: "Réponds par une inéquation sur x, avec le signe <, >, ≤ ou ≥." };
+  try {
+    const valeur = analyser(donne.valeur);
+    const bonne = analyser(voulu.valeur);
+    if (donne.signe !== voulu.signe || !equivalentes(valeur, bonne)) return { juste: false };
+    return estValeur(valeur, Number.isInteger(evaluer(bonne, {})))
+      ? { juste: true }
+      : { juste: false, message: "Termine le calcul." };
+  } catch {
+    return { juste: false, message: ILLISIBLE };
+  }
+}
+
 /** Un produit tapé avec la lettre x (« a x a x a ») : le x du milieu est un signe « fois ». */
 function produitAvecX(texte: string): string {
   const t = texte.trim();
@@ -327,12 +442,17 @@ export function corrigerChamp(champ: Champ, saisie: string): Verdict {
     return { juste: acceptes.some((a) => normaliserTexte(a) === normaliserTexte(saisie)) };
   }
 
+  if (champ.type === "ensemble") return corrigerEnsemble(champ.attendu as string[], saisie);
+  if (champ.type === "inequation") return corrigerInequation(champ.attendu as string, saisie);
+
   let donne: Noeud;
-  const texte = depouiller(saisie, champ.unite);
+  let texte = depouiller(saisie, champ.unite);
+  // « 4,5 x 10^3 » tapé avec la lettre x
+  if (champ.type === "scientifique") texte = texte.replace(/(\d)[xX](?=10)/g, "$1*");
   try {
     donne = analyser(texte);
   } catch {
-    return { juste: false, message: "Je n’arrive pas à lire cette réponse. Utilise le clavier de maths." };
+    return { juste: false, message: ILLISIBLE };
   }
 
   if (champ.type === "parmi") {
@@ -355,7 +475,28 @@ export function corrigerChamp(champ: Champ, saisie: string): Verdict {
     case "irreductible":
       return estIrreductible(donne) ? { juste: true } : { juste: false, message: "Simplifie la fraction." };
     case "developpee":
-      return estDeveloppee(donne) ? { juste: true } : { juste: false, message: "Développe et réduis complètement." };
+      return estDeveloppee(donne)
+        ? { juste: true }
+        : { juste: false, message: variables(attendu).has("π") ? "Termine le calcul." : "Développe et réduis complètement." };
+    case "scientifique":
+      return estScientifique(donne)
+        ? { juste: true }
+        : { juste: false, message: "On demande l’écriture scientifique : a × 10ⁿ, avec a entre 1 et 10." };
+    case "puissance": {
+      const base = (attendu as { a: { v: number } }).a.v;
+      return estPuissanceDe(donne, base)
+        ? { juste: true }
+        : { juste: false, message: `Écris la réponse comme une puissance de ${base}.` };
+    }
+    case "radical": {
+      const m = sansSigne(attendu) as { b: { a: { v: number } } };
+      const r = m.b.a.v;
+      return estRadical(donne, r) ? { juste: true } : { juste: false, message: `Écris la réponse sous la forme a√${r}.` };
+    }
+    case "fraction":
+      return estUneFraction(donne, attendu)
+        ? { juste: true }
+        : { juste: false, message: "Écris une seule fraction, simplifiée." };
     case "factorisee": {
       const forme = formeFactorisee(donne);
       if (forme === "ok") return { juste: true };

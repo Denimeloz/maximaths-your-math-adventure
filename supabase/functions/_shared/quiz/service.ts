@@ -81,7 +81,7 @@ const ok = (corps: unknown): Reponse => ({ statut: 200, corps });
 
 function lettres(champ: Champ): string[] {
   if (champ.type === "texte" || Array.isArray(champ.attendu)) return [];
-  const trouvees = champ.attendu.replace(/sqrt/g, "").match(/[a-zA-Z]/g) ?? [];
+  const trouvees = champ.attendu.replace(/sqrt/g, "").match(/[a-zA-Zπ]/g) ?? [];
   return [...new Set(trouvees)].sort();
 }
 
