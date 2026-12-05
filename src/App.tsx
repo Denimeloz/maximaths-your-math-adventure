@@ -23,6 +23,7 @@ const DnbRevisionResources = lazy(() => import("./pages/DnbRevisionResources"));
 const ProgressionSpiralee = lazy(() => import("./pages/ProgressionSpiralee"));
 const Automatismes = lazy(() => import("./pages/Automatismes"));
 const Quiz = lazy(() => import("./pages/Quiz"));
+const QuizDirect = lazy(() => import("./pages/QuizDirect"));
 const ProjetsEleves = lazy(() => import("./pages/ProjetsEleves"));
 const VideosConseils = lazy(() => import("./pages/VideosConseils"));
 const ParcoursRevision = lazy(() => import("./pages/ParcoursRevision"));
@@ -48,10 +49,10 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <InstallAppBanner />
           <BrowserRouter>
             <ScrollManager />
             <NotificationInvite />
+            <InstallAppBanner />
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<Index />} />
@@ -72,6 +73,8 @@ const App = () => (
                 <Route path="/progression-spiralee" element={<ProgressionSpiralee />} />
                 <Route path="/automatismes" element={<Automatismes />} />
                 <Route path="/quiz" element={<Quiz />} />
+                <Route path="/quiz/direct" element={<QuizDirect />} />
+                <Route path="/quiz/direct/:code" element={<QuizDirect />} />
                 <Route path="/videos-et-conseils-pour-progresser" element={<VideosConseils />} />
                 <Route path="/projets-eleves" element={<ProjetsEleves />} />
                 <Route path="/parcours-revision" element={<ParcoursRevision />} />

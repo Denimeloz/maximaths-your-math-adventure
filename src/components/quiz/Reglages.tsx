@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 export type Temps = "question" | "total" | "aucun";
 export const SECONDES_PAR_QUESTION = 60;
+// durées d’une question en direct
+const DUREES = [30, 60, 90];
 
 const CHOIX_TEMPS: { id: Temps; label: string; detail: (nombre: number) => string; icone: LucideIcon }[] = [
   { id: "question", label: "Chrono", detail: () => "1 min par question", icone: Timer },
@@ -35,14 +37,18 @@ interface Props {
   niveau: Niveau;
   themes: string[];
   nombre: number;
-  temps: Temps;
+  /** Quiz seul : le chrono. */
+  temps?: Temps;
+  /** Quiz en direct : la durée de chaque question. */
+  secondes?: number;
   onClasse: (level: string) => void;
   onThemes: (themes: string[]) => void;
   onNombre: (nombre: number) => void;
-  onTemps: (temps: Temps) => void;
+  onTemps?: (temps: Temps) => void;
+  onSecondes?: (secondes: number) => void;
 }
 
-const Reglages = ({ niveaux, niveau, themes, nombre, temps, onClasse, onThemes, onNombre, onTemps }: Props) => {
+const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, onThemes, onNombre, onTemps, onSecondes }: Props) => {
   const plusieursClasses = niveaux.length > 1;
   const decalage = plusieursClasses ? 1 : 0;
   const basculer = (theme: string) =>
@@ -104,11 +110,24 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, onClasse, onThemes, 
             ))}
           </div>
         </div>
+        {secondes !== undefined ? (
+          <div className="grid grid-cols-3 gap-2">
+            {DUREES.map((s) => (
+              <button key={s} type="button" aria-pressed={s === secondes} onClick={() => onSecondes?.(s)}
+                className={cn(CASE, "flex flex-col items-center gap-1 px-1 py-3 text-center",
+                  s === secondes ? "border-secondary bg-secondary/20 text-foreground" : LIBRE)}>
+                <Timer className="h-6 w-6 text-primary" aria-hidden="true" />
+                <span className="text-sm font-semibold leading-tight">{s} s</span>
+                <span className="text-xs leading-tight text-muted-foreground">par question</span>
+              </button>
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-3 gap-2">
           {CHOIX_TEMPS.map(({ id, label, detail, icone: Icone }) => {
             const actif = id === temps;
             return (
-              <button key={id} type="button" aria-pressed={actif} onClick={() => onTemps(id)}
+              <button key={id} type="button" aria-pressed={actif} onClick={() => onTemps?.(id)}
                 className={cn(CASE, "flex flex-col items-center gap-1 px-1 py-3 text-center",
                   actif ? "border-secondary bg-secondary/20 text-foreground" : LIBRE)}>
                 <Icone className="h-6 w-6 text-primary" aria-hidden="true" />
@@ -118,6 +137,7 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, onClasse, onThemes, 
             );
           })}
         </div>
+        )}
       </Etape>
     </div>
   );

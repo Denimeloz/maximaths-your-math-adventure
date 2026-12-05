@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Download, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { getInstallMode, PLAY_STORE_URL, promptInstall, subscribeInstall, type InstallMode } from '@/lib/install';
@@ -59,8 +60,10 @@ const bannerDismissed = () => {
 export const InstallAppBanner = () => {
   const mode = useInstallMode();
   const [hidden, setHidden] = useState(bannerDismissed);
+  const { pathname } = useLocation();
 
-  if (mode === 'none' || hidden) return null;
+  // pas pendant un quiz : le bandeau cacherait la question alors que le temps tourne
+  if (mode === 'none' || hidden || pathname.startsWith('/quiz')) return null;
 
   const close = () => {
     try {
