@@ -8,6 +8,7 @@ export type Phase = "attente" | "decompte" | "question" | "resultat" | "fini";
 
 export interface JoueurVu {
   pseudo: string;
+  avatar: string;
   moi: boolean;
   /** Donné au créateur seulement, pour retirer un joueur. */
   id?: string;
@@ -69,6 +70,7 @@ export async function creerDirect(reglages: {
   nombre: number;
   secondes: number;
   pseudo: string;
+  avatar: string;
   mode: "joue" | "anime";
 }) {
   const r = await appeler<{ code: string; jeton: string }>({ action: "direct-creer", ...reglages });
@@ -76,8 +78,8 @@ export async function creerDirect(reglages: {
   return r.code;
 }
 
-export async function rejoindreDirect(code: string, pseudo: string) {
-  const r = await appeler<{ code: string; jeton: string }>({ action: "direct-rejoindre", code, pseudo });
+export async function rejoindreDirect(code: string, pseudo: string, avatar: string) {
+  const r = await appeler<{ code: string; jeton: string }>({ action: "direct-rejoindre", code, pseudo, avatar });
   garderJeton(r.code, r.jeton);
   return r.jeton;
 }

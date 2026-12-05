@@ -4,13 +4,14 @@
 import { corrigerQuestion } from "./correction.ts";
 import { sansReponses, NOMBRES_DE_QUESTIONS, type QuestionPublique, type Reponse, type Source } from "./service.ts";
 import { tirer } from "./tirage.ts";
+import { lireAvatar } from "./avatars.ts";
 
 export const DUREES = [30, 60, 90]; // secondes par question
 export const MAX_JOUEURS = 40;
 export const MAX_PARTIES_PAR_JOUR = 150;
 export const DECOMPTE_MS = 4_000; // avant la première question
 export const TRANSITION_MS = 2_000; // avant les suivantes
-export const PAUSE_MS = 12_000; // lecture de la correction quand le créateur joue
+export const PAUSE_MS = 15_000; // lecture de la correction quand le créateur joue
 export const PAUSE_ANIMEE_MS = 5 * 60_000; // l'animateur décide ; au-delà, la partie reprend seule
 export const VIE_MS = 3 * 3600_000;
 const TOLERANCE_MS = 2_000; // réponse partie à temps, arrivée un peu tard
@@ -42,6 +43,8 @@ export interface Joueur {
   id: string;
   partie: string;
   pseudo: string;
+  /** « animal.accessoire », voir avatars.ts. */
+  avatar: string;
   /** Empreinte du jeton de son appareil. */
   jeton: string;
   retire: boolean;
@@ -205,6 +208,7 @@ async function etat(outils: Outils, partie: Partie, jeton: string, maintenant: n
     createur,
     moi: moi && {
       pseudo: moi.pseudo,
+      avatar: moi.avatar,
       aRepondu: !!mienne,
       ...(scores && {
         score: moi.score,
@@ -215,6 +219,7 @@ async function etat(outils: Outils, partie: Partie, jeton: string, maintenant: n
     },
     joueurs: rangs.map((j) => ({
       pseudo: j.pseudo,
+      avatar: j.avatar,
       moi: j.id === moi?.id,
       ...(createur && { id: j.id }),
       ...(scores && { score: j.score, rang: j.rang }),
@@ -265,7 +270,7 @@ export async function traiterDirect(outils: Outils, demande: unknown, qui: Qui):
     }
     if (!partie) return erreur("Impossible de créer la partie. Réessaie.", 503);
     if (pseudo) {
-      await depot.ajouter({ partie: partie.id, pseudo, jeton: trace, retire: false, score: 0, serie: 0, serieIndex: -1 });
+      await depot.ajouter({ partie: partie.id, pseudo, avatar: lireAvatar(d.avatar), jeton: trace, retire: false, score: 0, serie: 0, serieIndex: -1 });
     }
     return ok({ code: partie.code, jeton: secret });
   }
@@ -285,7 +290,7 @@ export async function traiterDirect(outils: Outils, demande: unknown, qui: Qui):
     if (joueurs.filter((j) => !j.retire).length >= MAX_JOUEURS) return erreur("La partie est complète.", 409);
     const secret = nouveauJeton();
     const ajoute = await depot.ajouter({
-      partie: partie.id, pseudo, jeton: await empreinte(secret), retire: false, score: 0, serie: 0, serieIndex: -1,
+      partie: partie.id, pseudo, avatar: lireAvatar(d.avatar), jeton: await empreinte(secret), retire: false, score: 0, serie: 0, serieIndex: -1,
     });
     if (!ajoute) return erreur("Ce pseudo est déjà pris dans la partie.", 409);
     await outils.prevenir(partie.code);

@@ -35,7 +35,7 @@ const Confidentialite: React.FC = () => (
         <Bloc titre="Sans compte">
           <p>On peut consulter les cours et les documents publics sans créer de compte. Dans ce cas, le site n’enregistre aucune information personnelle.</p>
           <p>Si vous signalez une erreur dans un quiz, nous gardons la question, la réponse tapée, votre message et la date, sans votre nom : n’y écrivez pas d’informations personnelles.</p>
-          <p>Un quiz en direct à plusieurs ne demande pas de compte : nous gardons le pseudo choisi, les réponses justes ou fausses, les points et l’heure de la partie, effacés à partir du lendemain. Choisissez un pseudo qui n’est pas votre nom complet.</p>
+          <p>Un quiz en direct à plusieurs ne demande pas de compte : nous gardons le pseudo et le personnage choisis, les réponses justes ou fausses, les points et l’heure de la partie, effacés à partir du lendemain. Choisissez un pseudo qui n’est pas votre nom complet. Si vous utilisez le bouton « Scanner », l’image de la caméra est lue sur votre appareil pour trouver le code : elle n’est ni enregistrée ni envoyée.</p>
           <p>Nous suivons le nombre de visites grâce aux statistiques de notre hébergeur (Cloudflare), sous forme de totaux : elles ne servent pas à identifier les visiteurs.</p>
         </Bloc>
 

@@ -13,7 +13,7 @@ const partie = (l: Ligne): Partie => ({
 });
 
 const joueur = (l: Ligne): Joueur => ({
-  id: l.id, partie: l.direct_id, pseudo: l.pseudo, jeton: l.jeton, retire: l.retire, score: l.score,
+  id: l.id, partie: l.direct_id, pseudo: l.pseudo, avatar: l.avatar, jeton: l.jeton, retire: l.retire, score: l.score,
   serie: l.serie, serieIndex: l.serie_index,
 });
 
@@ -54,7 +54,7 @@ export function depotSupabase(db: SupabaseClient): Depot {
     },
     async ajouter(j) {
       const { data, error } = await db.from("quiz_direct_joueurs").insert({
-        direct_id: j.partie, pseudo: j.pseudo, jeton: j.jeton, retire: j.retire, score: j.score,
+        direct_id: j.partie, pseudo: j.pseudo, avatar: j.avatar, jeton: j.jeton, retire: j.retire, score: j.score,
         serie: j.serie, serie_index: j.serieIndex,
       }).select("*").single();
       if (error?.code === DEJA) return null;

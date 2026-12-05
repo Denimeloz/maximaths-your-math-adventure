@@ -6,6 +6,7 @@ import {
   type Outils, type Qui,
 } from "../../supabase/functions/_shared/quiz/direct.ts";
 import { depotEnMemoire } from "../../supabase/functions/_shared/quiz/direct-memoire.ts";
+import { decouperAvatar } from "../../supabase/functions/_shared/quiz/avatars.ts";
 import type { Ligne, Source } from "../../supabase/functions/_shared/quiz/service.ts";
 
 // Questions inventées : aucune question du quiz n'est recopiée ici (dépôt public).
@@ -226,4 +227,16 @@ test("limites : salle complète, connexion obligatoire, partie expirée, code in
   m.attendre(VIE_MS + 1);
   assert.equal((await p.etat(p.hote)).statut, 404);
   assert.ok(m.appels() > 0);
+});
+
+test("chaque joueur garde son personnage ; un texte inconnu est remplacé", async () => {
+  const m = monde();
+  const hote = await m.demander({ ...REGLAGES, avatar: "lion.infini" });
+  await m.demander({ action: "direct-rejoindre", code: hote.code, pseudo: "Bakary", avatar: "<script>.rien" });
+  const vu: {
+    joueurs: { pseudo: string; avatar: string }[];
+  } = await m.demander({ action: "direct-etat", code: hote.code, jeton: hote.jeton });
+  const autre = vu.joueurs.find((j) => j.pseudo === "Bakary")!.avatar;
+  assert.equal(vu.joueurs.find((j) => j.pseudo !== "Bakary")!.avatar, "lion.infini");
+  assert.ok(decouperAvatar(autre), autre);
 });

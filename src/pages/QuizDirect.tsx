@@ -1,7 +1,7 @@
 // Quiz à plusieurs, en direct : /quiz/direct (créer ou rejoindre) et /quiz/direct/<code> (la partie).
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Users } from "lucide-react";
+import { ArrowLeft, QrCode, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,10 @@ import { Input } from "@/components/ui/input";
 import Reglages from "@/components/quiz/Reglages";
 import Salle from "@/components/quiz/direct/Salle";
 import Jeu from "@/components/quiz/direct/Jeu";
-import { Classement, Podium } from "@/components/quiz/direct/Classement";
+import Final from "@/components/quiz/direct/Final";
+import Scanner from "@/components/quiz/direct/Scanner";
+import { ChoixAvatar } from "@/components/quiz/direct/Avatar";
+import { avatarAuHasard, decouperAvatar } from "../../supabase/functions/_shared/quiz/avatars.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { lireInfos, type Niveau } from "@/lib/quiz/api";
 import { agirDirect, creerDirect, rejoindreDirect, useDirect, useReste, type EtatDirect } from "@/lib/quiz/direct";
@@ -31,6 +34,28 @@ const garderPseudo = (pseudo: string) => {
   } catch {
     // stockage refusé : on le retapera
   }
+};
+
+/** Le personnage de la dernière fois, gardé sur l'appareil ; au hasard la première fois. */
+const useAvatar = () => {
+  const [avatar, setAvatar] = useState(() => {
+    try {
+      const garde = localStorage.getItem("quiz-direct:avatar");
+      if (garde && decouperAvatar(garde)) return garde;
+    } catch {
+      // stockage refusé
+    }
+    return avatarAuHasard();
+  });
+  const choisir = (v: string) => {
+    setAvatar(v);
+    try {
+      localStorage.setItem("quiz-direct:avatar", v);
+    } catch {
+      // stockage refusé : on le rechoisira
+    }
+  };
+  return [avatar, choisir] as const;
 };
 
 const Cadre = ({ titre, retour, children }: { titre: string; retour: { vers: string; texte: string }; children: ReactNode }) => (
@@ -75,7 +100,10 @@ const Accueil = () => {
   const [dureeChoisie, setDuree] = useState<number | null>(null);
   const secondes = dureeChoisie ?? (level === "premiere" ? 90 : 60);
   const [pseudo, setPseudo] = useState(lirePseudoGarde);
-  const [anime, setAnime] = useState(false);
+  const [avatar, setAvatar] = useAvatar();
+  // le bouton de l'administration arrive avec ?role=anime
+  const [anime, setAnime] = useState(params.get("role") === "anime");
+  const [scan, setScan] = useState(false);
   const [attente, setAttente] = useState(false);
   const [message, setMessage] = useState("");
   const mode = isAdmin && anime ? "anime" : "joue";
@@ -101,7 +129,7 @@ const Accueil = () => {
     setMessage("");
     try {
       garderPseudo(pseudo.trim());
-      const nouveau = await creerDirect({ level: niveau.level, themes, nombre, secondes, pseudo, mode });
+      const nouveau = await creerDirect({ level: niveau.level, themes, nombre, secondes, pseudo, avatar, mode });
       navigate(`/quiz/direct/${nouveau}`);
     } catch (e) {
       setMessage((e as Error).message);
@@ -112,13 +140,19 @@ const Accueil = () => {
   return (
     <Cadre titre="Quiz en direct" retour={{ vers: "/quiz", texte: "Quiz seul" }}>
       <form onSubmit={rejoindre} className={cn(CARTE, "mb-6 space-y-3")}>
-        <label htmlFor="code" className="font-display text-lg">J'ai un code</label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="code" className="font-display text-lg">J'ai un code</label>
+          <Button type="button" variant="outline" size="sm" onClick={() => setScan(true)}>
+            <QrCode className="mr-2 h-4 w-4" /> Scanner
+          </Button>
+        </div>
         <div className="flex gap-2">
           <Input id="code" value={code} onChange={(e) => setCode(lireCode(e.target.value))} placeholder="Code reçu"
             autoCapitalize="characters" autoComplete="off" spellCheck={false} className="h-12 min-w-0 text-lg uppercase tracking-widest placeholder:normal-case placeholder:tracking-normal" />
           <Button type="submit" size="lg" disabled={code.length !== 6}>Rejoindre</Button>
         </div>
       </form>
+      <Scanner ouvert={scan} onFermer={() => setScan(false)} onCode={(lu) => { setScan(false); navigate(`/quiz/direct/${lu}`); }} />
 
       <Alerte texte={message} />
 
@@ -143,7 +177,12 @@ const Accueil = () => {
                 </div>
               </div>
             )}
-            {mode === "joue" && <ChampPseudo valeur={pseudo} onChange={setPseudo} />}
+            {mode === "joue" && (
+              <>
+                <ChampPseudo valeur={pseudo} onChange={setPseudo} />
+                <ChoixAvatar valeur={avatar} onChange={setAvatar} />
+              </>
+            )}
             <Button size="lg" className="w-full" onClick={creer} disabled={attente || (mode === "joue" && pseudo.trim().length < 2)}>
               {attente ? "Préparation..." : "Créer la partie"}
             </Button>
@@ -168,6 +207,7 @@ const Decompte = ({ etat, maintenant }: { etat: EtatDirect; maintenant: () => nu
 const Partie = ({ code }: { code: string }) => {
   const { etat, probleme, rafraichir, maintenant } = useDirect(code);
   const [pseudo, setPseudo] = useState(lirePseudoGarde);
+  const [avatar, setAvatar] = useAvatar();
   const [message, setMessage] = useState("");
   const [occupe, setOccupe] = useState(false);
 
@@ -200,10 +240,11 @@ const Partie = ({ code }: { code: string }) => {
             <form className="space-y-4" onSubmit={(e) => {
               e.preventDefault();
               garderPseudo(pseudo.trim());
-              faire(() => rejoindreDirect(code, pseudo));
+              faire(() => rejoindreDirect(code, pseudo, avatar));
             }}>
               <p className="text-muted-foreground">{etat.inscrits} joueur{etat.inscrits > 1 ? "s" : ""} déjà dans la salle.</p>
               <ChampPseudo valeur={pseudo} onChange={setPseudo} />
+              <ChoixAvatar valeur={avatar} onChange={setAvatar} />
               <Button type="submit" size="lg" className="w-full" disabled={occupe || pseudo.trim().length < 2}>Entrer dans la salle</Button>
             </form>
           )
@@ -214,17 +255,7 @@ const Partie = ({ code }: { code: string }) => {
         ) : etat.phase === "decompte" ? (
           <Decompte etat={etat} maintenant={maintenant} />
         ) : etat.phase === "fini" ? (
-          <div className="space-y-5">
-            <h2 className="text-center font-display text-2xl">
-              {etat.moi?.rang ? (etat.moi.rang === 1 ? "Tu as gagné !" : `Tu finis ${etat.moi.rang}e`) : "La partie est finie"}
-            </h2>
-            <Podium joueurs={etat.joueurs ?? []} />
-            <Classement joueurs={etat.joueurs ?? []} />
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button asChild variant="outline" size="lg" className="flex-1"><Link to="/quiz">M'entraîner seul</Link></Button>
-              <Button asChild size="lg" className="flex-1"><Link to="/quiz/direct">Nouvelle partie</Link></Button>
-            </div>
-          </div>
+          <Final etat={etat} />
         ) : (
           <Jeu etat={etat} maintenant={maintenant} rafraichir={rafraichir} />
         )}

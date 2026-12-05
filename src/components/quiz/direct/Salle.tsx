@@ -3,6 +3,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/quiz/direct/Avatar";
 import type { EtatDirect } from "@/lib/quiz/direct";
 import { cn } from "@/lib/utils";
 
@@ -51,9 +52,10 @@ const Salle = ({ etat, occupe, onCommencer, onRetirer }: Props) => {
         <ul className="flex flex-wrap gap-2">
           {joueurs.map((j) => (
             <li key={j.pseudo}
-              className={cn("flex items-center gap-1.5 rounded-full border-2 py-1.5 pl-4 font-semibold",
+              className={cn("flex items-center gap-1.5 rounded-full border-2 py-1 pl-1 font-semibold animate-in zoom-in-50 duration-300",
                 j.moi ? "border-secondary bg-secondary/20" : "border-border bg-card",
-                etat.createur && !j.moi ? "pr-1.5" : "pr-4")}>
+                etat.createur && !j.moi ? "pr-1.5" : "pr-3")}>
+              <Avatar valeur={j.avatar} className="h-9 w-9" />
               {j.pseudo}
               {etat.createur && !j.moi && j.id && (
                 <button type="button" onClick={() => onRetirer(j.id!)} aria-label={`Retirer ${j.pseudo}`}

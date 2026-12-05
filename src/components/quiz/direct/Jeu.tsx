@@ -120,7 +120,7 @@ const Jeu = ({ etat, maintenant, rafraichir }: Props) => {
             </>
           )}
           <h2 className="pt-2 font-display text-lg">Classement</h2>
-          <Classement joueurs={etat.joueurs ?? []} limite={etat.mode === "anime" && etat.createur ? 10 : 5} />
+          <Classement joueurs={etat.joueurs ?? []} limite={5} />
           {etat.createur && etat.mode === "anime" ? (
             <Button size="lg" className="w-full" onClick={() => agirDirect("suivante", etat.code, { index: etat.index }).then(rafraichir).catch((e) => setMessage(e.message))}>
               {etat.index + 1 < etat.nombre ? "Question suivante" : "Voir le podium"}
