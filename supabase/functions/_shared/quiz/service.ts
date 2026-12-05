@@ -61,7 +61,8 @@ export interface Reponse {
   corps: unknown;
 }
 
-export const NOMBRES_DE_QUESTIONS = [5, 10];
+// 15 et 20 : pour les compétitions
+export const NOMBRES_DE_QUESTIONS = [5, 10, 15, 20];
 const MAX_HISTORIQUE = 3000;
 const MAX_SAISIE = 120;
 const MAX_MESSAGE = 300;
@@ -135,7 +136,7 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre,
 
   if (d.action === "tirer") {
     const nombre = Number(d.nombre);
-    if (!NOMBRES_DE_QUESTIONS.includes(nombre)) return erreur("Choisis 5 ou 10 questions.");
+    if (!NOMBRES_DE_QUESTIONS.includes(nombre)) return erreur("Choisis 5, 10, 15 ou 20 questions.");
     // interrupteur allumé : un visiteur n'a que ses quiz d'essai, comptés sur son appareil
     if (!connecte) {
       const limite = await source.essais();
