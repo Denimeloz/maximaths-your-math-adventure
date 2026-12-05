@@ -39,8 +39,8 @@ const NotificationInvite = () => {
     };
   }, []);
 
-  // Pas sur l'administration ni la connexion ; seulement si l'activation est possible et pas encore faite
-  const pageAdmin = ['/admin', '/auth', '/activer', '/profil'].some((p) => pathname.startsWith(p));
+  // Pas sur l'administration, la connexion ni les quiz (le temps tourne) ; seulement si l'activation est possible et pas encore faite
+  const pageAdmin = ['/admin', '/auth', '/activer', '/profil', '/quiz'].some((p) => pathname.startsWith(p));
   if (!visible || fermee || pageAdmin || etat !== 'off') return null;
 
   const plusTard = () => {

@@ -43,6 +43,7 @@ import {
   Presentation,
   ListChecks,
   Flag,
+  Radio,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -227,6 +228,12 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <BellRing className="w-4 h-4 mr-2" />
                   <span>Notifications</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={() => navigate('/quiz/direct?role=anime')} className="cursor-pointer transition-colors hover:bg-muted/50">
+                  <Radio className="w-4 h-4 mr-2" />
+                  <span>Créer un quiz en direct</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Clock, ListChecks, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ListChecks, Users, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -222,6 +222,18 @@ const Quiz = () => {
           <p role="alert" className="mb-4 rounded-xl border-2 border-destructive/40 bg-card p-3 text-destructive">
             {message}
           </p>
+        )}
+
+        {!questions.length && (
+          <Link to={`/quiz/direct?classe=${level}`}
+            className="mb-4 flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display font-semibold">Jouer à plusieurs, en direct</span>
+              <span className="block text-sm text-primary-foreground/80">Crée une partie ou rejoins-la avec un code.</span>
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </Link>
         )}
 
         {!questions.length && (

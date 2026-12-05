@@ -5,10 +5,13 @@
 // - { action: "corriger", id, saisies, partie? } : juste ou faux, la solution et « À retenir »
 // - { action: "reprendre", ids } : « Refaire mes erreurs »
 // - { action: "signaler", id, saisies, message? } : erreur dans une question (anonyme, en nombre limité)
+// - { action: "direct-…" } : quiz à plusieurs en direct (voir _shared/quiz/direct.ts)
 // Pour un élève connecté (jeton vérifié ici), le quiz et ses réponses sont gardés dans son compte.
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 import { traiter, type Ligne, type Membre, type Resume, type Source } from "../_shared/quiz/service.ts";
 import type { Historique } from "../_shared/quiz/tirage.ts";
+import { traiterDirect } from "../_shared/quiz/direct.ts";
+import { depotSupabase, prevenir } from "./direct-base.ts";
 
 const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -83,6 +86,14 @@ async function compteDe(req: Request): Promise<string | undefined> {
   return data?.user?.id;
 }
 
+const directs = depotSupabase(supabaseAdmin);
+
+async function estAdmin(userId: string): Promise<boolean> {
+  const { data } = await supabaseAdmin
+    .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  return !!data;
+}
+
 /** De quoi garder les quiz d'un élève connecté. Les administrateurs ne sont pas enregistrés. */
 async function membreDe(userId: string): Promise<Membre | undefined> {
   const { data: admin, error } = await supabaseAdmin
@@ -132,6 +143,17 @@ Deno.serve(async (req) => {
   const demande = await req.json().catch(() => ({}));
   try {
     const compte = await compteDe(req).catch(() => undefined);
+    if (String((demande as { action?: unknown })?.action ?? "").startsWith("direct-")) {
+      const outils = {
+        source,
+        depot: directs,
+        prevenir: (code: string) => prevenir(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, code),
+      };
+      // le rôle n'est demandé que pour la création : c'est là qu'il sert
+      const admin = !!compte && (demande as { action: string }).action === "direct-creer" && await estAdmin(compte);
+      const { statut, corps } = await traiterDirect(outils, demande, { connecte: !!compte, admin });
+      return json(corps, statut);
+    }
     const membre = compte ? await membreDe(compte).catch(() => undefined) : undefined;
     const { statut, corps } = await traiter(source, demande, membre, !!compte);
     return json(corps, statut);

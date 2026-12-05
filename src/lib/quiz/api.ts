@@ -24,7 +24,10 @@ const ESSAI: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_QUI
 
 const INDISPONIBLE = "Le quiz est indisponible pour le moment. Vérifie ta connexion et réessaie.";
 
-async function appeler<T>(demande: Record<string, unknown>): Promise<T> {
+/** Vrai sur le PC avec le serveur d’essai : pas de signal en direct, l’état est redemandé. */
+export const EN_ESSAI = !!ESSAI;
+
+export async function appeler<T>(demande: Record<string, unknown>): Promise<T> {
   if (ESSAI) {
     const r = await fetch(ESSAI, { method: "POST", body: JSON.stringify(demande) });
     const corps = await r.json();
