@@ -243,7 +243,7 @@ export async function traiterDirect(outils: Outils, demande: unknown, qui: Qui):
     const pseudo = mode === "joue" ? lirePseudo(d.pseudo) : null;
     if (mode === "joue" && !pseudo) return erreur("Choisis un autre pseudo (2 à 16 lettres ou chiffres).");
     const nombre = Number(d.nombre);
-    if (!NOMBRES_DE_QUESTIONS.includes(nombre)) return erreur("Choisis 5 ou 10 questions.");
+    if (!NOMBRES_DE_QUESTIONS.includes(nombre)) return erreur("Choisis 5, 10, 15 ou 20 questions.");
     const secondes = Number(d.secondes);
     if (!DUREES.includes(secondes)) return erreur("Durée inconnue.");
     if (!qui.connecte && (await source.essais()) !== null) return erreur("Connecte-toi pour créer une partie.", 403);

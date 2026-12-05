@@ -1,7 +1,7 @@
 // Les choix avant de commencer : la classe, les chapitres, puis le nombre de questions et le temps.
 import { Check, Hourglass, Infinity as SansLimite, Timer, type LucideIcon } from "lucide-react";
 import type { Niveau } from "@/lib/quiz/api";
-import { levelLabel } from "@/lib/levels";
+import { LEVEL_IDS, levelLabel, type LevelId } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 export type Temps = "question" | "total" | "aucun";
@@ -51,6 +51,8 @@ interface Props {
 const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, onThemes, onNombre, onTemps, onSecondes }: Props) => {
   const plusieursClasses = niveaux.length > 1;
   const decalage = plusieursClasses ? 1 : 0;
+  // de la 6e à la terminale, quel que soit l’ordre reçu du serveur
+  const rang = (n: Niveau) => LEVEL_IDS.indexOf(n.level as LevelId);
   const basculer = (theme: string) =>
     onThemes(themes.includes(theme) ? themes.filter((t) => t !== theme) : [...themes, theme]);
 
@@ -59,7 +61,7 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, 
       {plusieursClasses && (
         <Etape numero={1} titre="Ta classe">
           <div className="grid grid-cols-3 gap-2">
-            {niveaux.map((n) => {
+            {[...niveaux].sort((a, b) => rang(a) - rang(b)).map((n) => {
               const actif = n.level === niveau.level;
               return (
                 <button key={n.level} type="button" aria-pressed={actif} onClick={() => onClasse(n.level)}
@@ -98,12 +100,12 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, 
       </Etape>
 
       <Etape numero={2 + decalage} titre="Ton quiz">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-muted-foreground">Nombre de questions</span>
-          <div className="flex gap-1 rounded-full bg-muted p-1">
-            {[5, 10].map((n) => (
+          <div className="grid w-full grid-cols-4 gap-1 rounded-full bg-muted p-1 sm:w-auto">
+            {[5, 10, 15, 20].map((n) => (
               <button key={n} type="button" aria-pressed={n === nombre} onClick={() => onNombre(n)}
-                className={cn("min-w-14 rounded-full px-4 py-1.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                className={cn("min-w-14 rounded-full px-3 py-1.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   n === nombre ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-card")}>
                 {n}
               </button>

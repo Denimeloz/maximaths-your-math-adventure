@@ -136,7 +136,9 @@ test("reprise des erreurs : quiz marqué, sans note", async () => {
   assert.equal(r.partie, "p1");
   assert.equal(ouvertes[0].reprise, true);
   assert.equal((await traiter(source, { action: "reprendre", ids: [] }, membre)).statut, 400);
-  assert.equal((await traiter(source, { action: "reprendre", ids }, membre)).statut, 400);
+  // jusqu’à 20 erreurs (le plus long quiz), pas davantage
+  assert.equal((await traiter(source, { action: "reprendre", ids }, membre)).statut, 200);
+  assert.equal((await traiter(source, { action: "reprendre", ids: [...ids, "q0"] }, membre)).statut, 400);
 });
 
 test("base en panne : le quiz continue sans enregistrer", async () => {
@@ -190,5 +192,15 @@ test("demandes refusées", async () => {
     { action: "corriger", id: "q1", saisies: "x" },
   ]) {
     assert.ok((await traiter(source, demande)).statut >= 400, JSON.stringify(demande));
+  }
+});
+
+test("nombre de questions : 5, 10, 15 ou 20, rien d'autre", async () => {
+  for (const nombre of [5, 10, 15, 20]) {
+    const r = await traiter(source, { action: "tirer", level: "3eme", nombre });
+    assert.equal((r.corps as Tirage).questions.length, nombre);
+  }
+  for (const nombre of [0, 7, 25, 1000]) {
+    assert.equal((await traiter(source, { action: "tirer", level: "3eme", nombre })).statut, 400, String(nombre));
   }
 });
