@@ -70,7 +70,8 @@ export const AcademicYearsManager: React.FC = () => {
     if (!lvl) { toast.error('Choisissez un niveau.'); return; }
     const exists = classes.find(c => c.academic_year_id === yearId && c.class_level === lvl);
     if (exists) { toast.error('Cette classe est déjà ouverte pour cette année.'); return; }
-    const order = classes.filter(c => c.academic_year_id === yearId).length;
+    // Ordre naturel (6ème, 5ème... Terminale) ; on peut ensuite le réorganiser à la main
+    const order = ALL_LEVELS.findIndex(l => l.id === lvl);
     const { error } = await supabase.from('year_classes' as any).insert({
       academic_year_id: yearId, class_level: lvl, display_order: order,
     });
