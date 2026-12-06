@@ -1065,7 +1065,7 @@ const LevelContent = () => {
     } else if (type === 'classe-activite') {
       return classPhotos.length > 0 ? renderClassPhotos() : renderEmptyState();
     } else if (type === 'jeux-genially') {
-      const classeJeu = level === '3eme' ? '3eme' : level === 'seconde' ? 'seconde' : String(level).startsWith('premiere') ? 'premiere' : null;
+      const classeJeu = level === '3eme' || level === 'seconde' || level === 'premiere_spe' || level === 'premiere_tc' || level === 'premiere_stmg' ? level : level === 'premiere' ? 'premiere_spe' : null;
       if (!classeJeu) return gamesGenially.length > 0 ? renderGamesGenially() : renderEmptyState();
       return (
         <div className="space-y-8">

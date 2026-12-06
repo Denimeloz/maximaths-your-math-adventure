@@ -3,14 +3,16 @@ import { cleQuestion, genererSerieAvec, hasard, melanger, NB_QUESTIONS, parmi, t
 import { chapitre as vecteurs } from "./vecteurs.ts";
 import { CHAPITRES_3EME } from "./troisieme.ts";
 import { CHAPITRES_2NDE } from "./seconde.ts";
-import { CHAPITRES_1RE } from "./premiere.ts";
+import { CHAPITRES_1RE, CHAPITRES_1RE_STMG, CHAPITRES_1RE_TC } from "./premiere.ts";
 
-export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE];
+export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG];
 
 export const NIVEAUX: { id: Niveau; titre: string }[] = [
   { id: "3eme", titre: "3ème" },
   { id: "seconde", titre: "Seconde" },
-  { id: "premiere", titre: "Première" },
+  { id: "premiere_spe", titre: "Première spé maths" },
+  { id: "premiere_tc", titre: "Première tronc commun" },
+  { id: "premiere_stmg", titre: "Première STMG" },
 ];
 
 export const chapitresDuNiveau = (niveau: Niveau) => CHAPITRES.filter((c) => c.niveau === niveau);
@@ -19,16 +21,20 @@ export const trouverChapitre = (id: string | null | undefined) => CHAPITRES.find
 
 export const niveauValide = (v: string | null | undefined): v is Niveau => NIVEAUX.some((n) => n.id === v);
 
+/** Le niveau d'un lien : les anciens liens « premiere » (avant la séparation des parcours) mènent à la spé maths. */
+export const niveauDepuis = (v: string | null | undefined): Niveau | null => (v === "premiere" ? "premiere_spe" : niveauValide(v) ? v : null);
+
 /** Les questions d'une série d'un chapitre (reproductibles à partir de la graine). */
 export function genererSerieChapitre(chapitre: Chapitre, exerciceId: string, graine: number, n = NB_QUESTIONS): Question[] {
   if (chapitre.serie) return chapitre.serie(exerciceId, graine, n);
   return genererSerieAvec(chapitre.generateurs, exerciceId, graine, n);
 }
 
-/** Le rituel du jour : une question dans chacun de cinq chapitres différents de la classe. */
+/** Le rituel du jour : une question dans chacun de cinq chapitres différents de la classe (si la classe en a moins de cinq, on les reprend à tour de rôle). */
 export function rituelDuJour(niveau: Niveau, graine: number, n = NB_QUESTIONS): Question[] {
   const h = hasard(graine * 104729 + 17);
-  const chapitres = melanger(h, chapitresDuNiveau(niveau)).slice(0, n);
+  const lesChapitres = melanger(h, chapitresDuNiveau(niveau));
+  const chapitres = Array.from({ length: n }, (_, i) => lesChapitres[i % lesChapitres.length]);
   const vues = new Set<string>();
   return chapitres.map((c) => {
     const generateurs = Object.values(c.generateurs);
@@ -50,7 +56,7 @@ export function chapitreRituel(niveau: Niveau): Chapitre {
     id: `rituel-${niveau}`,
     niveau,
     titre: "Rituel du jour",
-    description: "Cinq questions courtes, une dans chaque chapitre : le même rituel pour tous les élèves de la classe aujourd'hui.",
+    description: "Cinq questions courtes de chapitres différents : le même rituel pour tous les élèves de la classe aujourd'hui.",
     exercices: [{ id: "melange", titre: "Rituel du jour", description: "Cinq questions courtes de chapitres différents" }],
     generateurs: {},
     serie: (_id, graine, n) => rituelDuJour(niveau, graine, n),

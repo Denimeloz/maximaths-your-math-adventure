@@ -15,6 +15,7 @@ import {
   vrai,
   type Chapitre,
   type Hasard,
+  type Niveau,
   type Question,
 } from "./commun.ts";
 
@@ -152,7 +153,7 @@ function sdSigne(h: Hasard): Question {
 
 export const secondDegre: Chapitre = {
   id: "second-degre",
-  niveau: "premiere",
+  niveau: "premiere_spe",
   titre: "Second degré",
   description: "Discriminant, racines, sommet, somme et produit, signe d’un trinôme",
   exercices: [
@@ -286,7 +287,7 @@ function derExtremum(h: Hasard): Question {
 
 export const derivation: Chapitre = {
   id: "derivation",
-  niveau: "premiere",
+  niveau: "premiere_spe",
   titre: "Dérivation",
   description: "Nombre dérivé, tangente, dérivées usuelles, variations, extremum",
   exercices: [
@@ -482,7 +483,7 @@ function suiteNature(h: Hasard): Question {
 
 export const suites: Chapitre = {
   id: "suites",
-  niveau: "premiere",
+  niveau: "premiere_spe",
   titre: "Suites",
   description: "Suites arithmétiques et géométriques : terme, raison, somme, seuil",
   exercices: [
@@ -597,7 +598,7 @@ function psAlKashi(h: Hasard): Question {
 
 export const produitScalaire: Chapitre = {
   id: "produit-scalaire",
-  niveau: "premiere",
+  niveau: "premiere_spe",
   titre: "Produit scalaire",
   description: "Calcul en coordonnées, norme, orthogonalité, angle, Al-Kashi",
   exercices: [
@@ -719,7 +720,7 @@ function prBinomiale(h: Hasard): Question {
 
 export const probabilites: Chapitre = {
   id: "probabilites",
-  niveau: "premiere",
+  niveau: "premiere_spe",
   titre: "Probabilités",
   description: "Probabilités conditionnelles, arbres, indépendance, espérance, loi binomiale",
   exercices: [
@@ -735,3 +736,44 @@ export const probabilites: Chapitre = {
 };
 
 export const CHAPITRES_1RE: Chapitre[] = [secondDegre, derivation, suites, produitScalaire, probabilites];
+
+// ================================================================ Les trois parcours de Première
+
+/** Un chapitre de spé maths réduit à quelques exercices, pour le tronc commun ou la STMG. Les séries gardent les mêmes générateurs. */
+function restreint(base: Chapitre, niveau: Niveau, suffixe: string, exercices: string[], extra: { titre?: string; description: string }): Chapitre {
+  const garde = base.exercices.filter((e) => e.id === "melange" || exercices.includes(e.id));
+  return {
+    id: `${base.id}-${suffixe}`,
+    niveau,
+    titre: extra.titre ?? base.titre,
+    description: extra.description,
+    exercices: garde,
+    generateurs: Object.fromEntries(Object.entries(base.generateurs).filter(([id]) => exercices.includes(id))),
+  };
+}
+
+// Tronc commun : suites et probabilités conditionnelles, sans trigonométrie, produit scalaire ni loi binomiale.
+export const CHAPITRES_1RE_TC: Chapitre[] = [
+  restreint(suites, "premiere_tc", "tc", ["arith", "geo", "raison", "somme", "recurrence", "nature"], {
+    description: "Suites arithmétiques et géométriques : terme général, raison, somme, récurrence",
+  }),
+  restreint(probabilites, "premiere_tc", "tc", ["conditionnelle", "arbre", "bayes", "independance"], {
+    description: "Probabilités conditionnelles, arbres pondérés, indépendance",
+  }),
+];
+
+// STMG : second degré, dérivation des polynômes, suites et probabilités, sans produit scalaire ni loi binomiale.
+export const CHAPITRES_1RE_STMG: Chapitre[] = [
+  restreint(secondDegre, "premiere_stmg", "stmg", ["discriminant", "nature", "racines", "sommet", "signe"], {
+    description: "Discriminant, racines, sommet de la parabole, signe d’un trinôme",
+  }),
+  restreint(derivation, "premiere_stmg", "stmg", ["nombre-derive", "tangente", "variations", "extremum"], {
+    description: "Nombre dérivé, tangente, sens de variation et extremum d’un polynôme",
+  }),
+  restreint(suites, "premiere_stmg", "stmg", ["arith", "geo", "raison", "somme", "recurrence", "seuil", "nature"], {
+    description: "Suites arithmétiques et géométriques, sommes, seuils et récurrence",
+  }),
+  restreint(probabilites, "premiere_stmg", "stmg", ["conditionnelle", "arbre", "bayes", "independance", "esperance"], {
+    description: "Probabilités conditionnelles, arbres pondérés, indépendance, espérance",
+  }),
+];

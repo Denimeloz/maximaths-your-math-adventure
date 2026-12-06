@@ -113,7 +113,18 @@ const premiere: Mot[] = [
   { mot: "affine", definition: "Se dit de la fonction dont la courbe est une droite." },
 ];
 
-const MOTS: Record<NiveauJeu, Mot[]> = { "3eme": troisieme, seconde, premiere };
+const lesMots = (...noms: string[]): Mot[] => premiere.filter((m) => noms.includes(m.mot));
+/** Les mots de Seconde, en rappel, que le parcours ne possède pas déjà. */
+const avecRappels = (mots: Mot[]): Mot[] => [...mots, ...seconde.filter((r) => !mots.some((m) => normaliser(m.mot) === normaliser(r.mot)))];
+
+// Tronc commun et STMG : les mots de leur programme (sans trigonométrie, produit scalaire ni loi binomiale), plus des rappels de Seconde.
+const premiereTc: Mot[] = avecRappels(lesMots("suite", "arithmétique", "géométrique", "raison", "récurrence", "conditionnelle", "indépendants", "arbre", "affine", "variation", "algorithme", "factoriser"));
+const premiereStmg: Mot[] = avecRappels(lesMots(
+  "dérivée", "tangente", "discriminant", "trinôme", "racine", "polynôme", "suite", "arithmétique", "géométrique", "raison", "récurrence",
+  "conditionnelle", "indépendants", "espérance", "arbre", "sommet", "factoriser", "variation", "affine", "algorithme",
+));
+
+const MOTS: Record<NiveauJeu, Mot[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
 
 export const motsDuNiveau = (niveau: NiveauJeu): Mot[] => MOTS[niveau];
 

@@ -47,7 +47,7 @@ test("memory : six paires aux faces toutes différentes, douze cartes, paires é
 
 test("même graine, mêmes cartes", () => {
   assert.deepEqual(genererMemory("seconde", 9).cartes, genererMemory("seconde", 9).cartes);
-  assert.deepEqual(genererCalculs("premiere", 9).map((c) => c.enonce), genererCalculs("premiere", 9).map((c) => c.enonce));
+  assert.deepEqual(genererCalculs("premiere_spe", 9).map((c) => c.enonce), genererCalculs("premiere_spe", 9).map((c) => c.enonce));
 });
 
 test("étoiles selon le nombre de coups", () => {

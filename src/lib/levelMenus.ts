@@ -141,8 +141,12 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
 };
 
 /** Les exercices interactifs existent en 3ème, seconde et première (les trois parcours de première partagent les mêmes chapitres). */
-const niveauExercices = (levelId: string): '3eme' | 'seconde' | 'premiere' | null =>
-  levelId === '3eme' || levelId === 'seconde' ? levelId : levelId.startsWith('premiere') ? 'premiere' : null;
+const niveauExercices = (levelId: string): '3eme' | 'seconde' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | null =>
+  levelId === '3eme' || levelId === 'seconde' || levelId === 'premiere_spe' || levelId === 'premiere_tc' || levelId === 'premiere_stmg'
+    ? levelId
+    : levelId === 'premiere'
+      ? 'premiere_spe'
+      : null;
 
 export const getLevelMenu = (levelId: string, isNewArchitecture: boolean): LevelMenuItem[] =>
   isNewArchitecture ? newMenu(levelId) : legacyMenu(levelId);
