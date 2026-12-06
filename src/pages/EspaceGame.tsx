@@ -1,7 +1,7 @@
 // Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import Maths from "@/components/quiz/Maths";
 import EnigmesJeu from "@/components/jeux/EnigmesJeu";
 import ChronoJeu from "@/components/jeux/ChronoJeu";
 import MemoryJeu from "@/components/jeux/MemoryJeu";
+import MotMystereJeu from "@/components/jeux/MotMystereJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import { chapitreRituel } from "@/lib/exercices/catalogue";
 import { fr } from "@/lib/exercices/commun";
@@ -301,7 +302,7 @@ const EspaceGame = () => {
   const niveau: NiveauJeu = niveauJeuValide(classeParam) ? classeParam : "3eme";
   const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
   const rituel = params.get("rituel") === "jour";
-  const jeuRapide = params.get("jeu") === "chrono" ? "chrono" : params.get("jeu") === "memory" ? "memory" : null;
+  const jeuRapide = ["chrono", "memory", "mot"].includes(params.get("jeu") ?? "") ? (params.get("jeu") as "chrono" | "memory" | "mot") : null;
   const modeEnigmes = params.get("enigmes") === "jour" ? "jour" : params.get("enigmes") === "serie" ? "serie" : null;
   const graine = Number(params.get("serie")) || 0;
 
@@ -339,6 +340,15 @@ const EspaceGame = () => {
             meilleur={lire(`maximaths:jeux:chrono:${niveau}`)}
             onTermine={(score) => ecrire(`maximaths:jeux:chrono:${niveau}`, score, true)}
             onNouvelle={() => aller({ classe: niveau, jeu: "chrono", serie: String(nouvelleGraine()) })}
+            onQuitter={() => aller({ classe: niveau })}
+          />
+        ) : jeuRapide === "mot" && graine ? (
+          <MotMystereJeu
+            niveau={niveau}
+            graine={graine}
+            meilleur={lire(`maximaths:jeux:mot:${niveau}`)}
+            onTermine={(trouves) => ecrire(`maximaths:jeux:mot:${niveau}`, trouves, true)}
+            onNouvelle={() => aller({ classe: niveau, jeu: "mot", serie: String(nouvelleGraine()) })}
             onQuitter={() => aller({ classe: niveau })}
           />
         ) : jeuRapide === "memory" && graine ? (
@@ -482,8 +492,9 @@ const EspaceGame = () => {
 
             <h2 className="mb-1 font-display text-xl text-foreground">Jeux rapides</h2>
             <p className="mb-4 max-w-2xl text-muted-foreground">Une partie dure une minute ou deux : bats ton record.</p>
-            <div className="mb-10 grid gap-4 sm:grid-cols-2">
+            <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {(() => {
+                const mot = lire(`maximaths:jeux:mot:${niveau}`);
                 const chrono = lire(`maximaths:jeux:chrono:${niveau}`);
                 const memory = lire(`maximaths:jeux:memory:${niveau}`);
                 return (
@@ -516,6 +527,22 @@ const EspaceGame = () => {
                         <span className="flex items-center gap-1.5 text-muted-foreground">
                           <Star className={`h-4 w-4 ${memory !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
                           {memory !== null ? `Record : ${memory} coups` : "Pas encore joué"}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => aller({ classe: niveau, jeu: "mot", serie: String(nouvelleGraine()) })}
+                      className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-100 text-rose-600"><Type className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="block font-display text-lg font-semibold text-foreground">Mot mystère</span>
+                      <span className="mt-1 block flex-1 text-sm text-muted-foreground">Retrouve le mot de maths à partir de sa définition, lettre par lettre.</span>
+                      <span className="mt-4 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <Star className={`h-4 w-4 ${mot !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
+                          {mot !== null ? `Record : ${mot} / 5 mots` : "Pas encore joué"}
                         </span>
                         <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                       </span>
