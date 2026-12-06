@@ -28,6 +28,7 @@ import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
 import { NotificationsManager } from '@/components/admin/NotificationsManager';
 import { QuizResultats } from '@/components/admin/QuizResultats';
 import { QuizSignalements } from '@/components/admin/QuizSignalements';
+import { QuizBanque } from '@/components/admin/QuizBanque';
 import { QuizReglages } from '@/components/admin/QuizReglages';
 import { UsersManager } from '@/components/admin/UsersManager';
 import { AutomatismsManager } from '@/components/admin/AutomatismsManager';
@@ -651,6 +652,7 @@ const AdminInner = () => {
             </>
           )}
           {activeTab === 'quiz-signalements' && !activeLevel && <QuizSignalements />}
+          {activeTab === 'quiz-banque' && !activeLevel && <QuizBanque />}
 
           {/* Class Info Section */}
           {activeTab === 'infos' && activeLevel && activeLevel !== 'club-maths' && activeLevel !== 'spiral-progression' && (
