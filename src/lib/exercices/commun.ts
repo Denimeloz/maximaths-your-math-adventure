@@ -101,6 +101,8 @@ export interface Chapitre {
   description: string;
   exercices: Exercice[];
   generateurs: Record<string, (h: Hasard) => Question>;
+  /** Pour les séries qui ne suivent pas la règle habituelle (le rituel du jour mélange plusieurs chapitres). */
+  serie?: (id: string, graine: number, n: number) => Question[];
 }
 
 // ---------------------------------------------------------------- hasard reproductible

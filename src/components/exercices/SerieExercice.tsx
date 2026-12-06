@@ -14,13 +14,17 @@ interface Props {
   chapitre: Chapitre;
   exerciceId: string;
   graine: number;
-  onNouvelle: () => void;
+  /** Absent : pas de bouton « Nouvelle série » (le rituel du jour est le même toute la journée). */
+  onNouvelle?: () => void;
   onQuitter: () => void;
+  /** Appelé une fois la dernière question terminée, avec le score. */
+  onTermine?: (score: number) => void;
+  libelleQuitter?: string;
 }
 
 type Retour = { genre: "juste" | "erreur" | "perdu"; texte: string } | null;
 
-const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter }: Props) => {
+const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, onTermine, libelleQuitter = "Tous les exercices" }: Props) => {
   const questions = useMemo(() => genererSerieChapitre(chapitre, exerciceId, graine), [chapitre, exerciceId, graine]);
   const exercice = chapitre.exercices.find((e) => e.id === exerciceId)!;
   const [index, setIndex] = useState(0);
@@ -78,6 +82,7 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter }: 
   const suivante = () => {
     if (index + 1 >= questions.length) {
       enregistrerMeilleur(chapitre.id, exerciceId, score);
+      onTermine?.(score);
       setFini(true);
       return;
     }
@@ -121,11 +126,11 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter }: 
             })}
           </ul>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button size="lg" onClick={onNouvelle} className="gap-2"><PlusCircle className="h-5 w-5" aria-hidden="true" /> Nouvelle série</Button>
+            {onNouvelle && <Button size="lg" onClick={onNouvelle} className="gap-2"><PlusCircle className="h-5 w-5" aria-hidden="true" /> Nouvelle série</Button>}
             <Button size="lg" variant="outline" onClick={() => { setIndex(0); setEssai(1); setChamps(["", ""]); setChoix(null); setRetour(null); setIndice(false); setResultats(questions.map(() => null)); setFini(false); }} className="gap-2">
               <RotateCcw className="h-5 w-5" aria-hidden="true" /> Refaire cette série
             </Button>
-            <Button size="lg" variant="ghost" onClick={onQuitter}>Tous les exercices</Button>
+            <Button size="lg" variant="ghost" onClick={onQuitter}>{libelleQuitter}</Button>
           </div>
         </div>
       </div>
