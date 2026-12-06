@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
+  FolderOpen,
   BookOpen,
   Users,
   LogOut,
@@ -247,6 +248,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <ListChecks className="w-4 h-4 mr-2" />
                   <span>Résultats des quiz</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('dossiers', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'dossiers' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <FolderOpen className="w-4 h-4 mr-2" />
+                  <span>Dossiers d'exercices</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
