@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import Maths from "@/components/quiz/Maths";
 import { useAuth } from "@/contexts/AuthContext";
 import { NIVEAUX, chapitresDuNiveau } from "@/lib/exercices/catalogue";
 import type { Niveau } from "@/lib/exercices/commun";
@@ -136,7 +137,7 @@ const Formulaire = ({ initial, onAnnuler, onEnregistre }: { initial: { id: strin
                 <li key={`${x.chapitre_id}/${x.exercice_id}`} className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2 text-sm">
                   <span className="w-5 font-display text-muted-foreground">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="font-semibold">{n.exercice}</span> <span className="text-muted-foreground">· {n.niveau} · {n.chapitre}</span>
+                    <span className="font-semibold"><Maths texte={n.exercice} /></span> <span className="text-muted-foreground">· {n.niveau} · {n.chapitre}</span>
                   </span>
                   <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => deplacer(i, -1)} disabled={i === 0} aria-label="Monter">
                     <ArrowUp className="h-4 w-4" />
@@ -177,7 +178,7 @@ const Formulaire = ({ initial, onAnnuler, onEnregistre }: { initial: { id: strin
                   {c.exercices.map((e) => (
                     <label key={e.id} className="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1 text-sm hover:bg-muted/50">
                       <input type="checkbox" checked={choisi(c.id, e.id)} onChange={() => basculer(c.id, e.id)} className="mt-1" />
-                      <span>{e.titre}</span>
+                      <span><Maths texte={e.titre} /></span>
                     </label>
                   ))}
                 </div>
@@ -279,7 +280,7 @@ const Suivi = ({ dossier, onRetour }: { dossier: Dossier; onRetour: () => void }
                     return (
                       <th key={i.id} className="max-w-36 px-2 py-2 align-bottom font-semibold">
                         <span className="block text-xs text-muted-foreground">{n.chapitre}</span>
-                        <span className="block leading-tight">{n.exercice}</span>
+                        <span className="block leading-tight"><Maths texte={n.exercice} /></span>
                       </th>
                     );
                   })}
