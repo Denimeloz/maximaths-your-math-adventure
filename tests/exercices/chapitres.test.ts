@@ -57,5 +57,5 @@ test("chaque série : 5 questions sans doublon, bonne réponse acceptée, mauvai
 test("les identifiants de chapitre sont uniques et chaque classe a des chapitres", () => {
   const ids = CHAPITRES.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const n of ["3eme", "seconde", "premiere"]) assert.ok(CHAPITRES.some((c) => c.niveau === n), n);
+  for (const n of ["3eme", "seconde", "premiere_spe", "premiere_tc", "premiere_stmg"]) assert.ok(CHAPITRES.some((c) => c.niveau === n), n);
 });

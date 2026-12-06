@@ -1,6 +1,6 @@
 // Memory des équivalences : retrouver les paires d'écritures qui valent la même chose.
 import { entre, hasard, melanger, parmi, type Hasard } from "../exercices/commun.ts";
-import type { NiveauJeu } from "./enquetes.ts";
+import { choisir, type NiveauJeu } from "./enquetes.ts";
 
 export interface Paire {
   a: string;
@@ -136,7 +136,10 @@ const premiere: Generateur[] = [
   },
 ];
 
-const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere };
+const premiereTc: Generateur[] = [...choisir(premiere, [8, 9, 10]), ...choisir(seconde, [3, 4, 5, 6])];
+const premiereStmg: Generateur[] = [...choisir(premiere, [0, 1, 7, 8, 9]), ...choisir(seconde, [3, 4, 6])];
+
+const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
 
 export const NB_PAIRES = 6;
 

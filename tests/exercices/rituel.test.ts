@@ -4,9 +4,9 @@ import { NIVEAUX, chapitreRituel, chapitresDuNiveau, genererSerieChapitre, ritue
 import { cleQuestion } from "../../src/lib/exercices/commun.ts";
 import { graineDuJour } from "../../src/lib/jeux/enigmes.ts";
 
-test("le rituel du jour : cinq questions distinctes, une par chapitre différent", () => {
+test("le rituel du jour : cinq questions distinctes, dans des chapitres différents autant que possible", () => {
   for (const n of NIVEAUX) {
-    assert.ok(chapitresDuNiveau(n.id).length >= 5, `assez de chapitres en ${n.id}`);
+    assert.ok(chapitresDuNiveau(n.id).length >= 2, `assez de chapitres en ${n.id}`);
     for (let g = 1; g <= 200; g++) {
       const q = rituelDuJour(n.id, g);
       assert.equal(q.length, 5);
@@ -25,8 +25,8 @@ test("même jour, même rituel ; jour différent, rituel différent", () => {
 });
 
 test("le chapitre virtuel passe par l'écran des séries", () => {
-  const c = chapitreRituel("premiere");
+  const c = chapitreRituel("premiere_spe");
   const q = genererSerieChapitre(c, "melange", 42);
-  assert.deepEqual(q, rituelDuJour("premiere", 42));
+  assert.deepEqual(q, rituelDuJour("premiere_spe", 42));
   assert.equal(c.exercices[0].id, "melange");
 });

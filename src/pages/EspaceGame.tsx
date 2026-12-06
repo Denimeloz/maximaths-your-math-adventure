@@ -20,7 +20,7 @@ import {
   SCENARIOS,
   estJuste,
   genererEnquete,
-  niveauJeuValide,
+  niveauJeuDepuis,
   scoreEnquete,
   suspectsRestants,
   texteIndice,
@@ -31,7 +31,10 @@ import {
 
 const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
 
-const cleScore = (niveau: string, scenario: string) => `maximaths:jeux:enquete:${niveau}:${scenario}`;
+// Avant la séparation des parcours de Première, les records étaient rangés sous « premiere » : la spé maths les garde.
+const niveauStocke = (niveau: string) => (niveau === "premiere_spe" ? "premiere" : niveau);
+const cleStockee = (cle: string) => cle.replace(":premiere_spe:", ":premiere:").replace(/:premiere_spe$/, ":premiere");
+const cleScore = (niveau: string, scenario: string) => `maximaths:jeux:enquete:${niveauStocke(niveau)}:${scenario}`;
 const meilleurScore = (niveau: string, scenario: string): number | null => {
   try {
     const v = localStorage.getItem(cleScore(niveau, scenario));
@@ -54,7 +57,7 @@ const cleSerie = (niveau: string) => `maximaths:jeux:enigmes:${niveau}:serie`;
 const cleJour = (niveau: string, jour: number, jeu: "enigmes" | "rituel" = "enigmes") => `maximaths:jeux:${jeu}:${niveau}:jour:${jour}`;
 const lire = (cle: string): number | null => {
   try {
-    const v = localStorage.getItem(cle);
+    const v = localStorage.getItem(cleStockee(cle));
     return v === null ? null : Number(v);
   } catch {
     return null;
@@ -63,7 +66,7 @@ const lire = (cle: string): number | null => {
 const ecrire = (cle: string, v: number, garderLeMeilleur = false) => {
   try {
     const avant = lire(cle);
-    if (!garderLeMeilleur || avant === null || v > avant) localStorage.setItem(cle, String(v));
+    if (!garderLeMeilleur || avant === null || v > avant) localStorage.setItem(cleStockee(cle), String(v));
   } catch {
     /* stockage indisponible */
   }
@@ -299,7 +302,7 @@ const EspaceGame = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const classeParam = params.get("classe");
-  const niveau: NiveauJeu = niveauJeuValide(classeParam) ? classeParam : "3eme";
+  const niveau: NiveauJeu = niveauJeuDepuis(classeParam) ?? "3eme";
   const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
   const rituel = params.get("rituel") === "jour";
   const jeuRapide = ["chrono", "memory", "mot"].includes(params.get("jeu") ?? "") ? (params.get("jeu") as "chrono" | "memory" | "mot") : null;
@@ -427,7 +430,7 @@ const EspaceGame = () => {
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Sunrise className="h-6 w-6" aria-hidden="true" /></span>
                     <span className="flex-1">
                       <span className="block font-display text-xl font-semibold">Rituel du jour</span>
-                      <span className="mt-1 block text-primary-foreground/90">Cinq questions courtes, une dans chaque chapitre de ta classe. Le même rituel pour tout le monde aujourd'hui : reviens chaque jour pour allonger ta série.</span>
+                      <span className="mt-1 block text-primary-foreground/90">Cinq questions courtes de chapitres différents de ta classe. Le même rituel pour tout le monde aujourd'hui : reviens chaque jour pour allonger ta série.</span>
                     </span>
                   </span>
                   <span className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">

@@ -266,7 +266,10 @@ const unites: Generateur = (h) => {
 const GENERATEURS: Record<NiveauJeu, Generateur[]> = {
   "3eme": [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees],
   seconde: [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees, sommeProduit],
-  premiere: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
+  // des énigmes de logique : les trois parcours de Première jouent les mêmes types
+  premiere_spe: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
+  premiere_tc: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
+  premiere_stmg: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
 };
 
 /** Une énigme au hasard, du type demandé si on le précise. */

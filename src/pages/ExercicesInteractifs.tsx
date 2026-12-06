@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import { NB_QUESTIONS, fr, type Niveau } from "@/lib/exercices/commun";
-import { NIVEAUX, chapitresDuNiveau, niveauValide, trouverChapitre } from "@/lib/exercices/catalogue";
+import { NIVEAUX, chapitresDuNiveau, niveauDepuis, trouverChapitre } from "@/lib/exercices/catalogue";
 import { meilleur } from "@/lib/exercices/scores";
 
 const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
@@ -22,7 +22,7 @@ const ExercicesInteractifs = () => {
   const chapitreParam = params.get("chapitre") ?? (exerciceParam ? "vecteurs" : null);
   const chapitreChoisi = trouverChapitre(chapitreParam);
   const classeParam = params.get("classe");
-  const niveau: Niveau = niveauValide(classeParam) ? classeParam : chapitreChoisi ? chapitreChoisi.niveau : "seconde";
+  const niveau: Niveau = niveauDepuis(classeParam) ?? (chapitreChoisi ? chapitreChoisi.niveau : "seconde");
   const chapitres = chapitresDuNiveau(niveau);
   const chapitre = chapitreChoisi && chapitreChoisi.niveau === niveau ? chapitreChoisi : chapitres[0];
   const exercice = chapitre?.exercices.find((e) => e.id === exerciceParam);

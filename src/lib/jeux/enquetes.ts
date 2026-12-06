@@ -1,15 +1,23 @@
 // Enquêtes de maths (façon cluedo) : chaque indice se gagne en résolvant un petit problème.
 // Tout est tiré d'une graine : même graine, même enquête ; les réponses sont calculées par le code.
 
-export type NiveauJeu = "3eme" | "seconde" | "premiere";
+export type NiveauJeu = "3eme" | "seconde" | "premiere_spe" | "premiere_tc" | "premiere_stmg";
 
 export const NIVEAUX_JEU: { id: NiveauJeu; titre: string }[] = [
   { id: "3eme", titre: "3ème" },
   { id: "seconde", titre: "Seconde" },
-  { id: "premiere", titre: "Première" },
+  { id: "premiere_spe", titre: "Première spé maths" },
+  { id: "premiere_tc", titre: "Première tronc commun" },
+  { id: "premiere_stmg", titre: "Première STMG" },
 ];
 
-export const niveauJeuValide = (v: string | null): v is NiveauJeu => v === "3eme" || v === "seconde" || v === "premiere";
+export const niveauJeuValide = (v: string | null): v is NiveauJeu => NIVEAUX_JEU.some((n) => n.id === v);
+
+/** Le niveau d'un lien : les anciens liens « premiere » (avant la séparation des parcours) mènent à la spé maths. */
+export const niveauJeuDepuis = (v: string | null): NiveauJeu | null => (v === "premiere" ? "premiere_spe" : niveauJeuValide(v) ? v : null);
+
+/** Quelques générateurs d'une liste, choisis par leur numéro (sert à bâtir les listes des parcours de Première). */
+export const choisir = <T,>(liste: readonly T[], numeros: readonly number[]): T[] => numeros.map((i) => liste[i]);
 
 // ---------------------------------------------------------------- hasard
 
@@ -336,7 +344,12 @@ const premiere: Generateur[] = [
   },
 ];
 
-const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere };
+// Première tronc commun et STMG : le programme est plus court qu'en spé maths (ni trigonométrie, ni produit scalaire,
+// ni loi binomiale), avec des rappels de Seconde (pourcentages, fonctions affines) pour garder des parties variées.
+const premiereTc: Generateur[] = [...choisir(premiere, [2, 3]), ...choisir(seconde, [1, 2, 5, 7])];
+const premiereStmg: Generateur[] = [...choisir(premiere, [0, 1, 2, 3, 4, 6]), ...choisir(seconde, [1])];
+
+const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
 
 // ---------------------------------------------------------------- enquêtes
 
