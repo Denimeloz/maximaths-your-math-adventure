@@ -91,7 +91,7 @@ const GamesGeniallySection = () => {
             <div className="w-12 h-12 rounded-xl bg-rainbow-purple/20 flex items-center justify-center">
               <Gamepad2 className="w-6 h-6 text-rainbow-purple" />
             </div>
-            <h2 className="text-2xl md:text-3xl font-display">Jeux et Genially</h2>
+            <h2 className="text-2xl md:text-3xl font-display">Espace Game</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {[1, 2, 3].map((i) => (

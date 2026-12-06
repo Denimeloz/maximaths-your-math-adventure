@@ -27,6 +27,8 @@ export interface LevelMenuItem {
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Illustration affichée à côté du titre sur la carte de l'accueil (sinon, l'icône). */
+  image?: string;
 }
 
 /** Une année scolaire utilise la nouvelle organisation à partir de 2026-2027. */
@@ -99,7 +101,7 @@ const legacyMenu = (levelId: string): LevelMenuItem[] => {
     },
     { id: 'devoirs', label: 'Devoirs de niveaux', description: 'Devoirs de niveaux', icon: ClipboardList },
     { id: 'evaluations', label: 'Évaluations', description: 'Tests et examens', icon: FileCheck },
-    { id: 'jeux-genially', label: 'Jeux et Genially', description: 'Jeux éducatifs et présentations', icon: Gamepad2 },
+    { id: 'jeux-genially', label: 'Espace Game', description: 'Jeux éducatifs et présentations', icon: Gamepad2, image: '/images/espace-game.svg' },
   ];
   if (is3eme) items.push(prepaDnb, ressourcesDnb);
   if (is3eme || levelId === 'seconde') items.push(classeActivite);
@@ -122,7 +124,7 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
     { id: 'chap-exercices', label: "Exercices d'entraînement", description: 'Pour pratiquer', icon: Dumbbell },
     { id: 'chap-accompagnement', label: 'Accompagnement personnalisé', description: 'Soutien et approfondissement', icon: HeartHandshake },
     { id: 'chap-multimedia', label: 'Vidéo, Podcast & autres', description: 'Vidéos, audios et liens', icon: Video },
-    { id: 'jeux-genially', label: 'Jeux et Genially', description: 'Jeux éducatifs et présentations', icon: Gamepad2 },
+    { id: 'jeux-genially', label: 'Espace Game', description: 'Jeux éducatifs et présentations', icon: Gamepad2, image: '/images/espace-game.svg' },
     classeActivite,
     { id: 'exercices-entrainement', label: 'Devoirs de maison', description: 'À réaliser à la maison', icon: ClipboardList },
     { id: 'activites', label: "Espace d'approfondissement", description: 'Pour aller plus loin', icon: Lightbulb },

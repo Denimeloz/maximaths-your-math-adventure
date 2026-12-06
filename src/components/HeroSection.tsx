@@ -166,9 +166,23 @@ const HeroSection = () => {
                           to={levelMenuPath(openLevel, item.id, year.id)}
                           className="group rounded-xl bg-card border border-border p-3.5 transition-colors hover:border-primary focus-visible:border-primary outline-none"
                         >
-                          <item.icon className="w-5 h-5 mb-2 text-primary" aria-hidden="true" />
-                          <div className="font-display text-sm font-medium text-foreground">{labels[item.id] || item.label}</div>
-                          <p className="text-xs text-muted-foreground font-body mt-1">{item.description}</p>
+                          {item.image ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <item.icon className="w-5 h-5 mb-2 text-primary" aria-hidden="true" />
+                                <div className="font-display text-sm font-medium text-foreground">{labels[item.id] || item.label}</div>
+                                <p className="text-xs text-muted-foreground font-body mt-1">{item.description}</p>
+                              </div>
+                              <img src={item.image} alt="" width={64} height={56} loading="lazy"
+                                className="h-9 w-10 shrink-0 sm:h-14 sm:w-16 transition-transform group-hover:-rotate-3 group-hover:scale-105" />
+                            </div>
+                          ) : (
+                            <>
+                              <item.icon className="w-5 h-5 mb-2 text-primary" aria-hidden="true" />
+                              <div className="font-display text-sm font-medium text-foreground">{labels[item.id] || item.label}</div>
+                              <p className="text-xs text-muted-foreground font-body mt-1">{item.description}</p>
+                            </>
+                          )}
                         </Link>
                       ))}
                     </div>

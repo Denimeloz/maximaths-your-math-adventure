@@ -95,14 +95,14 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
 
   if (isNewArchitecture) {
     // Ordre 2026-2027+ :
-    // Infos, Cours et chapitres, Jeux et Genially, Classe en activité,
+    // Infos, Cours et chapitres, Espace Game, Classe en activité,
     // Devoirs de maison, Espace d'approfondissement,
     // Test ou mini-DNB (Test hors 3ème), Évaluations, [Prépa DNB], Devoirs de niveaux, [Ressources DNB]
     const testLabel = level === '3eme' ? 'Tests ou Mini DNB' : 'Test';
     const items: { id: string; label: string; icon: any }[] = [
       { id: 'infos', label: 'Informations pour la classe', icon: Megaphone },
       { id: 'cours', label: 'Cours et chapitres', icon: BookOpen },
-      { id: 'jeux-genially', label: 'Jeux et Genially', icon: Gamepad2 },
+      { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
       { id: 'classe-activite', label: 'Classe en activité', icon: Camera },
       { id: 'exercices-entrainement', label: 'Devoirs de maison', icon: Dumbbell },
       { id: 'activites', label: "Espace d'approfondissement", icon: Lightbulb },
@@ -124,7 +124,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
     { id: 'tests-entrainement', label: level === '3eme' ? 'Tests ou Mini DNB' : 'Tests (Évaluations formatives)', icon: Target },
     { id: 'devoirs', label: 'Devoirs de niveaux', icon: ClipboardList },
     { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
-    { id: 'jeux-genially', label: 'Jeux et Genially', icon: Gamepad2 },
+    { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
   ];
   if (level === '3eme') {
     base.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });

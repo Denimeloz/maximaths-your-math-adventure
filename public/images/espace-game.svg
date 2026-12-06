@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 84" fill="none" role="img" aria-label="Mallette de jeux">
+  <path d="M33 24v-7a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v7" stroke="#0E2F6B" stroke-width="5" stroke-linecap="round"/>
+  <rect x="6" y="22" width="84" height="54" rx="11" fill="#F5B400" stroke="#0E2F6B" stroke-width="4"/>
+  <path d="M6 44h84" stroke="#0E2F6B" stroke-width="4" opacity=".25"/>
+  <rect x="41" y="38" width="14" height="12" rx="3" fill="#0E2F6B"/>
+  <rect x="27" y="52" width="42" height="20" rx="10" fill="#0E2F6B"/>
+  <path d="M40 58v8M36 62h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="57" cy="60" r="2.6" fill="#fff"/>
+  <circle cx="63" cy="65" r="2.6" fill="#F5B400"/>
+  <path d="M80 12l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#F5B400" stroke="#0E2F6B" stroke-width="2" stroke-linejoin="round"/>
+</svg>
