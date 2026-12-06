@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ListChecks, Users, XCircle } from "lucide-react";
 import Header from "@/components/Header";
+import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
@@ -224,7 +225,7 @@ const Quiz = () => {
   const aRefaire = questions.filter((q) => !resultats.some((r) => r.question.id === q.id && r.juste));
 
   return (
-    <div className="min-h-screen bg-hero-gradient">
+    <PageTheme>
       <Header />
       <main className="container mx-auto max-w-2xl px-4 pt-24 pb-12">
         <Button variant="ghost" onClick={() => (questions.length ? setQuestions([]) : navigate("/automatismes"))} className="mb-4">
@@ -436,7 +437,7 @@ const Quiz = () => {
         )}
       </main>
       <Footer />
-    </div>
+    </PageTheme>
   );
 };
 
