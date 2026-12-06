@@ -1,4 +1,4 @@
-// Exercices interactifs : on s'entraîne sur les vecteurs de seconde, avec correction immédiate, essais multiples et score.
+// Exercices interactifs : on s'entraîne chapitre par chapitre, avec correction immédiate, essais multiples et score.
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, MousePointerClick, Shuffle, Star } from "lucide-react";
@@ -7,7 +7,8 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import SerieExercice from "@/components/exercices/SerieExercice";
-import { EXERCICES, NB_QUESTIONS, fr } from "@/lib/exercices/vecteurs";
+import { NB_QUESTIONS, fr, type Niveau } from "@/lib/exercices/commun";
+import { NIVEAUX, chapitresDuNiveau, niveauValide, trouverChapitre } from "@/lib/exercices/catalogue";
 import { meilleur } from "@/lib/exercices/scores";
 
 const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
@@ -15,17 +16,26 @@ const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
 const ExercicesInteractifs = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const id = params.get("exercice");
-  const exercice = EXERCICES.find((e) => e.id === id);
-  const graine = Number(params.get("serie")) || 0;
-  const meilleurs: Record<string, number | null> = Object.fromEntries(EXERCICES.map((e) => [e.id, meilleur(e.id)]));
 
-  const commencer = (exerciceId: string) => setParams({ exercice: exerciceId, serie: String(nouvelleGraine()) });
+  // anciens liens : ?exercice=lire (vecteurs de seconde, avant l'arrivée des autres chapitres)
+  const exerciceParam = params.get("exercice");
+  const chapitreParam = params.get("chapitre") ?? (exerciceParam ? "vecteurs" : null);
+  const chapitreChoisi = trouverChapitre(chapitreParam);
+  const classeParam = params.get("classe");
+  const niveau: Niveau = niveauValide(classeParam) ? classeParam : chapitreChoisi ? chapitreChoisi.niveau : "seconde";
+  const chapitres = chapitresDuNiveau(niveau);
+  const chapitre = chapitreChoisi && chapitreChoisi.niveau === niveau ? chapitreChoisi : chapitres[0];
+  const exercice = chapitre?.exercices.find((e) => e.id === exerciceParam);
+  const graine = Number(params.get("serie")) || 0;
+
+  const aller = (p: Record<string, string>) => setParams(p);
+  const versLeChapitre = () => aller({ classe: niveau, chapitre: chapitre.id });
+  const commencer = (exerciceId: string) => aller({ classe: niveau, chapitre: chapitre.id, exercice: exerciceId, serie: String(nouvelleGraine()) });
 
   // une adresse sans numéro de série (lien partagé) reçoit une série tirée au hasard
   useEffect(() => {
-    if (exercice && !graine) setParams({ exercice: exercice.id, serie: String(nouvelleGraine()) }, { replace: true });
-  }, [exercice, graine, setParams]);
+    if (exercice && !graine) setParams({ classe: niveau, chapitre: chapitre.id, exercice: exercice.id, serie: String(nouvelleGraine()) }, { replace: true });
+  }, [exercice, graine, niveau, chapitre?.id, setParams]);
 
   return (
     <div className="min-h-screen bg-hero-gradient">
@@ -33,14 +43,9 @@ const ExercicesInteractifs = () => {
       <main className="container mx-auto max-w-4xl px-4 pb-14 pt-24">
         {exercice ? (
           <>
-            <Button variant="ghost" onClick={() => setParams({})} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Tous les exercices</Button>
+            <Button variant="ghost" onClick={versLeChapitre} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Tous les exercices</Button>
             {graine > 0 && (
-              <SerieExercice
-                exerciceId={exercice.id}
-                graine={graine}
-                onNouvelle={() => commencer(exercice.id)}
-                onQuitter={() => setParams({})}
-              />
+              <SerieExercice chapitre={chapitre} exerciceId={exercice.id} graine={graine} onNouvelle={() => commencer(exercice.id)} onQuitter={versLeChapitre} />
             )}
           </>
         ) : (
@@ -50,15 +55,50 @@ const ExercicesInteractifs = () => {
               <MousePointerClick className="h-8 w-8 text-rainbow-purple" aria-hidden="true" />
               <h1 className="font-display text-3xl text-foreground">Exercices interactifs</h1>
             </div>
-            <p className="mb-1 text-lg font-semibold text-foreground">Seconde : les vecteurs</p>
-            <p className="mb-7 max-w-2xl text-muted-foreground">
+            <p className="mb-6 max-w-2xl text-muted-foreground">
               Chaque série compte {NB_QUESTIONS} questions. Tu as trois essais par question et un indice si tu bloques : plus tu trouves vite, plus tu gagnes de points. Les nombres changent à chaque nouvelle série.
             </p>
 
+            <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
+              {NIVEAUX.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={n.id === niveau}
+                  onClick={() => aller({ classe: n.id })}
+                  className={`rounded-full px-5 py-2 font-display text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                    n.id === niveau ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {n.titre}
+                </button>
+              ))}
+            </div>
+
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Chapitre</p>
+            <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Chapitre">
+              {chapitres.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={c.id === chapitre.id}
+                  onClick={() => aller({ classe: niveau, chapitre: c.id })}
+                  className={`rounded-xl px-4 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                    c.id === chapitre.id ? "bg-secondary text-secondary-foreground shadow-sm ring-1 ring-secondary" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {c.titre}
+                </button>
+              ))}
+            </div>
+            <p className="mb-6 text-muted-foreground">{chapitre.description}</p>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              {EXERCICES.map((e, i) => {
+              {chapitre.exercices.map((e, i) => {
                 const mixte = e.id === "melange";
-                const m = meilleurs[e.id];
+                const m = meilleur(chapitre.id, e.id);
                 return (
                   <button
                     key={e.id}
