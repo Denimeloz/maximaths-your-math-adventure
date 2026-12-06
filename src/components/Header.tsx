@@ -1,4 +1,4 @@
-import { Menu, X, Home, Info, ChevronDown, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, type LucideIcon } from "lucide-react";
+import { Menu, X, Home, Info, ChevronDown, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, FolderOpen, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -265,6 +265,11 @@ const Header = () => {
           <InstallAppButton className="flex items-center justify-center h-10 w-10 rounded-full transition-colors hover:bg-rainbow-blue/20" />
 
           {/* Compte connecté : accès au profil */}
+          {user && (
+            <Link to="/dossiers" aria-label="Mes dossiers" title="Mes dossiers" className="flex items-center justify-center h-10 w-10 rounded-full transition-colors hover:bg-rainbow-purple/20">
+              <FolderOpen className="w-5 h-5" />
+            </Link>
+          )}
           {user && (
             <Link to="/profil" aria-label="Mon profil" title="Mon profil" className="flex items-center justify-center h-10 w-10 rounded-full transition-colors hover:bg-rainbow-blue/20">
               <UserRound className="w-5 h-5" />

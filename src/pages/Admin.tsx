@@ -27,6 +27,7 @@ import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
 import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
 import { NotificationsManager } from '@/components/admin/NotificationsManager';
 import { QuizResultats } from '@/components/admin/QuizResultats';
+import { DossiersManager } from '@/components/admin/DossiersManager';
 import { QuizSignalements } from '@/components/admin/QuizSignalements';
 import { QuizBanque } from '@/components/admin/QuizBanque';
 import { QuizReglages } from '@/components/admin/QuizReglages';
@@ -651,6 +652,8 @@ const AdminInner = () => {
               <QuizResultats />
             </>
           )}
+          {/* Dossiers d'exercices donnés aux classes et suivi des élèves (08/12/2026) */}
+          {activeTab === 'dossiers' && !activeLevel && <DossiersManager />}
           {activeTab === 'quiz-signalements' && !activeLevel && <QuizSignalements />}
           {activeTab === 'quiz-banque' && !activeLevel && <QuizBanque />}
 

@@ -10,12 +10,17 @@ import SerieExercice from "@/components/exercices/SerieExercice";
 import { NB_QUESTIONS, fr, type Niveau } from "@/lib/exercices/commun";
 import { NIVEAUX, chapitresDuNiveau, niveauDepuis, trouverChapitre } from "@/lib/exercices/catalogue";
 import { meilleur } from "@/lib/exercices/scores";
+import { useAuth } from "@/contexts/AuthContext";
+import { enregistrerSerie } from "@/lib/dossiers";
 
 const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
 
 const ExercicesInteractifs = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { user, isAdmin } = useAuth();
+  // lancé depuis un dossier du professeur : la série est comptée dans ce dossier
+  const dossierId = params.get("dossier");
 
   // anciens liens : ?exercice=lire (vecteurs de seconde, avant l'arrivée des autres chapitres)
   const exerciceParam = params.get("exercice");
@@ -29,13 +34,19 @@ const ExercicesInteractifs = () => {
   const graine = Number(params.get("serie")) || 0;
 
   const aller = (p: Record<string, string>) => setParams(p);
-  const versLeChapitre = () => aller({ classe: niveau, chapitre: chapitre.id });
-  const commencer = (exerciceId: string) => aller({ classe: niveau, chapitre: chapitre.id, exercice: exerciceId, serie: String(nouvelleGraine()) });
+  const versLeChapitre = () => (dossierId ? navigate(`/dossiers/${dossierId}`) : aller({ classe: niveau, chapitre: chapitre.id }));
+  const commencer = (exerciceId: string) =>
+    aller({ classe: niveau, chapitre: chapitre.id, exercice: exerciceId, serie: String(nouvelleGraine()), ...(dossierId ? { dossier: dossierId } : {}) });
+  // chaque série terminée d'un élève connecté est gardée : le professeur voit ce qui a été fait (les administrateurs ne comptent pas)
+  const serieTerminee = (score: number) => {
+    if (!user || isAdmin || !exercice) return;
+    enregistrerSerie({ userId: user.id, chapitreId: chapitre.id, exerciceId: exercice.id, graine, score, scoreMax: NB_QUESTIONS, dossierId }).catch(() => undefined);
+  };
 
   // une adresse sans numéro de série (lien partagé) reçoit une série tirée au hasard
   useEffect(() => {
-    if (exercice && !graine) setParams({ classe: niveau, chapitre: chapitre.id, exercice: exercice.id, serie: String(nouvelleGraine()) }, { replace: true });
-  }, [exercice, graine, niveau, chapitre?.id, setParams]);
+    if (exercice && !graine) setParams({ classe: niveau, chapitre: chapitre.id, exercice: exercice.id, serie: String(nouvelleGraine()), ...(dossierId ? { dossier: dossierId } : {}) }, { replace: true });
+  }, [exercice, graine, niveau, chapitre?.id, dossierId, setParams]);
 
   return (
     <div className="min-h-screen bg-hero-gradient">
@@ -43,9 +54,9 @@ const ExercicesInteractifs = () => {
       <main className="container mx-auto max-w-4xl px-4 pb-14 pt-24">
         {exercice ? (
           <>
-            <Button variant="ghost" onClick={versLeChapitre} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Tous les exercices</Button>
+            <Button variant="ghost" onClick={versLeChapitre} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> {dossierId ? "Retour au dossier" : "Tous les exercices"}</Button>
             {graine > 0 && (
-              <SerieExercice chapitre={chapitre} exerciceId={exercice.id} graine={graine} onNouvelle={() => commencer(exercice.id)} onQuitter={versLeChapitre} />
+              <SerieExercice chapitre={chapitre} exerciceId={exercice.id} graine={graine} onNouvelle={() => commencer(exercice.id)} onQuitter={versLeChapitre} onTermine={serieTerminee} libelleQuitter={dossierId ? "Retour au dossier" : undefined} />
             )}
           </>
         ) : (
