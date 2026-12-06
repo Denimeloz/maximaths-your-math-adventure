@@ -1076,8 +1076,8 @@ const LevelContent = () => {
           >
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Gamepad2 className="h-7 w-7" /></span>
             <span className="flex-1">
-              <span className="block font-display text-xl text-foreground">Enquêtes de maths</span>
-              <span className="block text-muted-foreground">Un objet a disparu : résous les problèmes, récolte les indices et démasque le coupable.</span>
+              <span className="block font-display text-xl text-foreground">Rituel du jour, énigmes et enquêtes</span>
+              <span className="block text-muted-foreground">Cinq questions chaque jour, des casse-têtes et des enquêtes où chaque problème résolu te donne un indice.</span>
             </span>
             <span className="font-semibold text-primary">Jouer</span>
           </button>
