@@ -69,7 +69,7 @@ import {
 
 import { AdminCourseLevel } from '@/components/AdminSidebar';
 
-type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 interface Course {
   id: string;
@@ -512,6 +512,9 @@ const AdminInner = () => {
       '3eme': '3ème',
       'seconde': 'Seconde',
       'premiere': 'Première',
+      'premiere_spe': 'Première spé maths',
+      'premiere_tc': 'Première tronc commun',
+      'premiere_stmg': 'Première STMG',
       'terminale': 'Terminale',
     };
     return labels[level];

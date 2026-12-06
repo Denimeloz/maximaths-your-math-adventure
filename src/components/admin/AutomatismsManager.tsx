@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, Trash2, Zap, Upload, FileText, Pencil, X, Save, GripVertical } from 'lucide-react';
 import { useAcademicYears, useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
 
-type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 interface Item {
   id: string; level: Level; chapter: string | null; title: string;

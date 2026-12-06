@@ -31,6 +31,9 @@ const levelLabels: Record<string, string> = {
   "3eme": "3ème",
   "seconde": "Seconde",
   "premiere": "Première",
+  "premiere_spe": "Première spé maths",
+  "premiere_tc": "Première tronc commun",
+  "premiere_stmg": "Première STMG",
   "terminale": "Terminale",
 };
 
@@ -41,6 +44,9 @@ const levelColors: Record<string, { bg: string; text: string; border: string }> 
   "3eme": { bg: "bg-rainbow-coral/10", text: "text-rainbow-coral", border: "border-rainbow-coral/30" },
   "seconde": { bg: "bg-rainbow-pink/10", text: "text-rainbow-pink", border: "border-rainbow-pink/30" },
   "premiere": { bg: "bg-rainbow-purple/10", text: "text-rainbow-purple", border: "border-rainbow-purple/30" },
+  "premiere_spe": { bg: "bg-rainbow-purple/10", text: "text-rainbow-purple", border: "border-rainbow-purple/30" },
+  "premiere_tc": { bg: "bg-rainbow-purple/10", text: "text-rainbow-purple", border: "border-rainbow-purple/30" },
+  "premiere_stmg": { bg: "bg-rainbow-purple/10", text: "text-rainbow-purple", border: "border-rainbow-purple/30" },
   "terminale": { bg: "bg-rainbow-yellow/10", text: "text-rainbow-yellow", border: "border-rainbow-yellow/30" },
 };
 

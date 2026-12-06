@@ -1818,6 +1818,9 @@ export type Database = {
         | "3eme"
         | "seconde"
         | "premiere"
+        | "premiere_spe"
+        | "premiere_tc"
+        | "premiere_stmg"
         | "terminale"
     }
     CompositeTypes: {
@@ -1954,6 +1957,9 @@ export const Constants = {
         "3eme",
         "seconde",
         "premiere",
+        "premiere_spe",
+        "premiere_tc",
+        "premiere_stmg",
         "terminale",
       ],
     },

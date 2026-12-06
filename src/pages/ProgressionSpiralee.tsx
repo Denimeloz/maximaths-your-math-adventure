@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Spline, FileText, Link as LinkIcon, Video, Dumbbell, Download, Search } from 'lucide-react';
 import { PROJECT_TYPE } from '@/lib/studentProjects';
 
-type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 const LEVELS: { id: Level | 'all'; label: string }[] = [
   { id: 'all', label: 'Tous' },
@@ -18,6 +18,9 @@ const LEVELS: { id: Level | 'all'; label: string }[] = [
   { id: '3eme', label: '3ème' },
   { id: 'seconde', label: 'Seconde' },
   { id: 'premiere', label: 'Première' },
+  { id: 'premiere_spe', label: 'Première spé maths' },
+  { id: 'premiere_tc', label: 'Première tronc commun' },
+  { id: 'premiere_stmg', label: 'Première STMG' },
   { id: 'terminale', label: 'Terminale' },
 ];
 
