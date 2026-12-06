@@ -30,7 +30,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const TYPES = ["enseignant", "eleve", "parent", "autre"];
-const CLASSES = ["6eme", "5eme", "4eme", "3eme", "seconde", "premiere", "terminale"];
+const CLASSES = ["6eme", "5eme", "4eme", "3eme", "seconde", "premiere", "premiere_spe", "premiere_tc", "premiere_stmg", "terminale"];
 const CHAMPS_PROFIL = ["first_name", "last_name", "phone", "profession", "account_type", "classes", "school", "city", "country", "bio", "jules_verne", "access_until", "admin_note"];
 
 const appelant = async (req: Request) => {

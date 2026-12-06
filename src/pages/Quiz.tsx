@@ -23,11 +23,11 @@ import {
 import { lireEssais, lireHistorique, noterEssai, noterPassage } from "@/lib/quiz/historique";
 import { lireCeintures, nomCeinture, valide, validerCeinture } from "@/lib/quiz/ceintures";
 import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
-import { levelLabel, quizLevel } from "@/lib/levels";
+import { levelLabel, quizLevels } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 // En 1re, les calculs sont longs : pas de chrono d'office
-const tempsParDefaut = (level: string): Temps => (level === "premiere" ? "aucun" : "question");
+const tempsParDefaut = (level: string): Temps => (level.startsWith("premiere") ? "aucun" : "question");
 interface Resultat {
   question: QuestionPublique;
   juste: boolean;
@@ -96,7 +96,7 @@ const Quiz = () => {
   useEffect(() => {
     if (!niveaux?.length || choisie.current) return;
     const dispo = (id?: string | null) => !!id && niveaux.some((n) => n.level === id);
-    const depart = [classeVoulue, profile?.classes?.[0], profile?.level, "3eme"].map(quizLevel).find(dispo) ?? niveaux[0].level;
+    const depart = [classeVoulue, profile?.classes?.[0], profile?.level, "3eme"].flatMap(quizLevels).find(dispo) ?? niveaux[0].level;
     setLevel(depart);
   }, [niveaux, profile, classeVoulue]);
 
