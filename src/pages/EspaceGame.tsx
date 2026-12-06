@@ -1,12 +1,14 @@
 // Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Lightbulb, Puzzle, Search, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, X, Zap } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import EnigmesJeu from "@/components/jeux/EnigmesJeu";
+import ChronoJeu from "@/components/jeux/ChronoJeu";
+import MemoryJeu from "@/components/jeux/MemoryJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import { chapitreRituel } from "@/lib/exercices/catalogue";
 import { fr } from "@/lib/exercices/commun";
@@ -299,6 +301,7 @@ const EspaceGame = () => {
   const niveau: NiveauJeu = niveauJeuValide(classeParam) ? classeParam : "3eme";
   const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
   const rituel = params.get("rituel") === "jour";
+  const jeuRapide = params.get("jeu") === "chrono" ? "chrono" : params.get("jeu") === "memory" ? "memory" : null;
   const modeEnigmes = params.get("enigmes") === "jour" ? "jour" : params.get("enigmes") === "serie" ? "serie" : null;
   const graine = Number(params.get("serie")) || 0;
 
@@ -315,6 +318,10 @@ const EspaceGame = () => {
   }, [modeEnigmes, graine, niveau, setParams]);
 
   useEffect(() => {
+    if (jeuRapide && !graine) setParams({ classe: niveau, jeu: jeuRapide, serie: String(nouvelleGraine()) }, { replace: true });
+  }, [jeuRapide, graine, niveau, setParams]);
+
+  useEffect(() => {
     if (scenario && !graine) setParams({ classe: niveau, enquete: scenario.id, serie: String(nouvelleGraine()) }, { replace: true });
   }, [scenario, graine, niveau, setParams]);
 
@@ -325,7 +332,28 @@ const EspaceGame = () => {
     <div className="min-h-screen bg-hero-gradient">
       <Header />
       <main className="container mx-auto max-w-5xl px-4 pb-14 pt-24">
-        {rituel ? (
+        {jeuRapide === "chrono" && graine ? (
+          <ChronoJeu
+            niveau={niveau}
+            graine={graine}
+            meilleur={lire(`maximaths:jeux:chrono:${niveau}`)}
+            onTermine={(score) => ecrire(`maximaths:jeux:chrono:${niveau}`, score, true)}
+            onNouvelle={() => aller({ classe: niveau, jeu: "chrono", serie: String(nouvelleGraine()) })}
+            onQuitter={() => aller({ classe: niveau })}
+          />
+        ) : jeuRapide === "memory" && graine ? (
+          <MemoryJeu
+            niveau={niveau}
+            graine={graine}
+            meilleur={lire(`maximaths:jeux:memory:${niveau}`)}
+            onTermine={(coups) => {
+              const avant = lire(`maximaths:jeux:memory:${niveau}`);
+              if (avant === null || coups < avant) ecrire(`maximaths:jeux:memory:${niveau}`, coups);
+            }}
+            onNouvelle={() => aller({ classe: niveau, jeu: "memory", serie: String(nouvelleGraine()) })}
+            onQuitter={() => aller({ classe: niveau })}
+          />
+        ) : rituel ? (
           <div>
             <Button variant="ghost" onClick={() => aller({ classe: niveau })} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Espace Game</Button>
             <SerieExercice
@@ -443,6 +471,51 @@ const EspaceGame = () => {
                         <span className="flex items-center gap-1.5 text-muted-foreground">
                           <Star className={`h-4 w-4 ${meilleure !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
                           {meilleure !== null ? `Meilleur score : ${fr(meilleure)} / ${NB_ENIGMES}` : "Pas encore essayée"}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                      </span>
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+
+            <h2 className="mb-1 font-display text-xl text-foreground">Jeux rapides</h2>
+            <p className="mb-4 max-w-2xl text-muted-foreground">Une partie dure une minute ou deux : bats ton record.</p>
+            <div className="mb-10 grid gap-4 sm:grid-cols-2">
+              {(() => {
+                const chrono = lire(`maximaths:jeux:chrono:${niveau}`);
+                const memory = lire(`maximaths:jeux:memory:${niveau}`);
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => aller({ classe: niveau, jeu: "chrono", serie: String(nouvelleGraine()) })}
+                      className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-600"><Zap className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="block font-display text-lg font-semibold text-foreground">Calcul éclair</span>
+                      <span className="mt-1 block flex-1 text-sm text-muted-foreground">60 secondes : le plus de calculs justes possible.</span>
+                      <span className="mt-4 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <Star className={`h-4 w-4 ${chrono !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
+                          {chrono !== null ? `Record : ${chrono}` : "Pas encore joué"}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => aller({ classe: niveau, jeu: "memory", serie: String(nouvelleGraine()) })}
+                      className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Grid2x2 className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="block font-display text-lg font-semibold text-foreground">Memory des équivalences</span>
+                      <span className="mt-1 block flex-1 text-sm text-muted-foreground">Associe les écritures qui valent la même chose.</span>
+                      <span className="mt-4 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <Star className={`h-4 w-4 ${memory !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
+                          {memory !== null ? `Record : ${memory} coups` : "Pas encore joué"}
                         </span>
                         <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                       </span>
