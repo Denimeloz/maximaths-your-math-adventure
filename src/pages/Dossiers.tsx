@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CalendarClock, Check, FolderOpen, Loader2 } from
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import Maths from "@/components/quiz/Maths";
 import { useAuth } from "@/contexts/AuthContext";
 import { levelLabel } from "@/lib/levels";
 import { avancement, dateCourte, dateHeure, enRetard, etatExercice, libelleExercice, lienExercice, lireDossiers, lireSeries, type Dossier, type Serie } from "@/lib/dossiers";
@@ -101,7 +102,7 @@ const Dossiers = () => {
                         {etat.fait ? <Check className="h-5 w-5" /> : i + 1}
                       </span>
                       <span className="min-w-40 flex-1">
-                        <span className="block font-semibold text-foreground">{nom.exercice}</span>
+                        <span className="block font-semibold text-foreground"><Maths texte={nom.exercice} /></span>
                         <span className="text-sm text-muted-foreground">
                           {nom.niveau} · {nom.chapitre}
                           {etat.fait && etat.dernier && ` · meilleur score ${etat.meilleur} % · fait le ${dateHeure(etat.dernier)}`}
