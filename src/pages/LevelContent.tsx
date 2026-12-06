@@ -1065,7 +1065,25 @@ const LevelContent = () => {
     } else if (type === 'classe-activite') {
       return classPhotos.length > 0 ? renderClassPhotos() : renderEmptyState();
     } else if (type === 'jeux-genially') {
-      return gamesGenially.length > 0 ? renderGamesGenially() : renderEmptyState();
+      const classeJeu = level === '3eme' ? '3eme' : level === 'seconde' ? 'seconde' : String(level).startsWith('premiere') ? 'premiere' : null;
+      if (!classeJeu) return gamesGenially.length > 0 ? renderGamesGenially() : renderEmptyState();
+      return (
+        <div className="space-y-8">
+          <button
+            type="button"
+            onClick={() => navigate(`/espace-game?classe=${classeJeu}`)}
+            className="group flex w-full items-center gap-4 rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Gamepad2 className="h-7 w-7" /></span>
+            <span className="flex-1">
+              <span className="block font-display text-xl text-foreground">Enquêtes de maths</span>
+              <span className="block text-muted-foreground">Un objet a disparu : résous les problèmes, récolte les indices et démasque le coupable.</span>
+            </span>
+            <span className="font-semibold text-primary">Jouer</span>
+          </button>
+          {gamesGenially.length > 0 && renderGamesGenially()}
+        </div>
+      );
     }
     
     return renderEmptyState();

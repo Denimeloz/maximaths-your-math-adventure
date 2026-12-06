@@ -1,0 +1,346 @@
+// Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, Gamepad2, Lightbulb, Search, Star, X } from "lucide-react";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import Maths from "@/components/quiz/Maths";
+import {
+  NB_INDICES_ENQUETE,
+  NIVEAUX_JEU,
+  SCENARIOS,
+  estJuste,
+  genererEnquete,
+  niveauJeuValide,
+  scoreEnquete,
+  suspectsRestants,
+  texteIndice,
+  traitDe,
+  type Enquete,
+  type NiveauJeu,
+} from "@/lib/jeux/enquetes";
+
+const nouvelleGraine = () => 1 + Math.floor(Math.random() * 999_999);
+
+const cleScore = (niveau: string, scenario: string) => `maximaths:jeux:enquete:${niveau}:${scenario}`;
+const meilleurScore = (niveau: string, scenario: string): number | null => {
+  try {
+    const v = localStorage.getItem(cleScore(niveau, scenario));
+    return v === null ? null : Number(v);
+  } catch {
+    return null;
+  }
+};
+const garderScore = (niveau: string, scenario: string, score: number) => {
+  try {
+    const avant = meilleurScore(niveau, scenario);
+    if (avant === null || score > avant) localStorage.setItem(cleScore(niveau, scenario), String(score));
+  } catch {
+    /* stockage indisponible : tant pis */
+  }
+};
+
+const initiales = (nom: string) => nom.replace(/^(M\.|Mme)\s*/, "").slice(0, 2).toUpperCase();
+
+// ---------------------------------------------------------------- une enquête en cours
+
+type Phase = "indices" | "fin";
+
+const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNouvelle: () => void; onQuitter: () => void }) => {
+  const [obtenus, setObtenus] = useState(0);
+  const [saisie, setSaisie] = useState("");
+  const [essais, setEssais] = useState(0);
+  const [aideVue, setAideVue] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [explication, setExplication] = useState<string | null>(null);
+  const [premiersCoups, setPremiersCoups] = useState(0);
+  const [aides, setAides] = useState(0);
+  const [ratees, setRatees] = useState<number[]>([]);
+  const [choix, setChoix] = useState<number | null>(null);
+  const [phase, setPhase] = useState<Phase>("indices");
+  const [score, setScore] = useState(0);
+
+  // nouvelle enquête : tout repart de zéro
+  useEffect(() => {
+    setObtenus(0); setSaisie(""); setEssais(0); setAideVue(false); setMessage(null); setExplication(null);
+    setPremiersCoups(0); setAides(0); setRatees([]); setChoix(null); setPhase("indices"); setScore(0);
+  }, [enquete]);
+
+  const restants = useMemo(() => suspectsRestants(enquete, obtenus), [enquete, obtenus]);
+  const problemeEnCours = obtenus < NB_INDICES_ENQUETE ? enquete.problemes[obtenus] : null;
+  const coupable = enquete.suspects[enquete.coupable];
+
+  const verifier = () => {
+    if (!problemeEnCours || !saisie.trim()) return;
+    if (estJuste(saisie, problemeEnCours)) {
+      setExplication(problemeEnCours.explication);
+      setMessage({ ok: true, texte: `Indice débloqué : ${texteIndice(enquete, obtenus)}` });
+      if (essais === 0 && !aideVue) setPremiersCoups((n) => n + 1);
+    } else {
+      setEssais((n) => n + 1);
+      setMessage({ ok: false, texte: essais >= 1 ? "Pas encore. Tu peux demander un coup de pouce." : "Pas tout à fait, essaie encore." });
+    }
+  };
+
+  const indiceSuivant = () => {
+    setObtenus((n) => n + 1);
+    setSaisie(""); setEssais(0); setAideVue(false); setMessage(null); setExplication(null);
+  };
+
+  const voirAide = () => {
+    if (!aideVue) { setAideVue(true); setAides((n) => n + 1); }
+  };
+
+  const accuser = () => {
+    if (choix === null) return;
+    if (choix === enquete.coupable) {
+      const s = scoreEnquete(premiersCoups, aides, ratees.length);
+      setScore(s);
+      garderScore(enquete.niveau, enquete.scenario.id, s);
+      setPhase("fin");
+    } else {
+      setRatees((r) => [...r, choix]);
+      setChoix(null);
+    }
+  };
+
+  const indicesObtenus = Array.from({ length: obtenus }, (_, k) => texteIndice(enquete, k));
+  const dernierIndiceValide = explication !== null; // l'indice vient d'être gagné, pas encore « validé »
+
+  return (
+    <div>
+      <Button variant="ghost" onClick={onQuitter} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Toutes les enquêtes</Button>
+      <div className="mb-1 flex items-center gap-3">
+        <Search className="h-7 w-7 text-rainbow-purple" aria-hidden="true" />
+        <h1 className="font-display text-2xl text-foreground sm:text-3xl">{enquete.scenario.titre}</h1>
+      </div>
+      <p className="mb-6 max-w-3xl text-muted-foreground">{enquete.scenario.accroche}</p>
+
+      {phase === "fin" ? (
+        <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200 sm:p-10">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Affaire résolue</p>
+          <h2 className="mb-3 font-display text-3xl text-foreground">C'était {coupable.nom} !</h2>
+          <p className="mx-auto mb-5 max-w-xl text-muted-foreground">
+            {coupable.nom} avait pris {enquete.scenario.objet} dans {enquete.scenario.lieu}. Les trois indices le désignaient :
+          </p>
+          <ul className="mx-auto mb-6 max-w-md space-y-1 text-left">
+            {enquete.attributs.map((_, k) => (
+              <li key={k} className="flex items-start gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" /> {texteIndice(enquete, k)}</li>
+            ))}
+          </ul>
+          <p className="mb-1 font-display text-5xl text-primary">{score} <span className="text-2xl text-muted-foreground">/ 100</span></p>
+          <p className="mb-6 text-sm text-muted-foreground">
+            {premiersCoups} indice{premiersCoups > 1 ? "s" : ""} au premier essai sans aide, {ratees.length} mauvaise{ratees.length > 1 ? "s" : ""} accusation{ratees.length > 1 ? "s" : ""}.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button onClick={onNouvelle} className="gap-2">Nouvelle enquête <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
+            <Button variant="outline" onClick={onQuitter}>Choisir une autre enquête</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          {/* le problème en cours */}
+          <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-live="polite">
+            {problemeEnCours ? (
+              <>
+                <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Indice {obtenus + 1} sur {NB_INDICES_ENQUETE}</p>
+                <p className="mb-4 text-lg leading-relaxed text-foreground"><Maths texte={problemeEnCours.enonce} /></p>
+                {problemeEnCours.precision && <p className="mb-3 text-sm text-muted-foreground">Réponse {problemeEnCours.precision}.</p>}
+
+                {!dernierIndiceValide ? (
+                  <>
+                    <form className="flex flex-wrap items-center gap-3" onSubmit={(e) => { e.preventDefault(); verifier(); }}>
+                      <label htmlFor="reponse-enquete" className="sr-only">Ta réponse</label>
+                      <input
+                        id="reponse-enquete"
+                        value={saisie}
+                        onChange={(e) => setSaisie(e.target.value)}
+                        inputMode="text"
+                        autoComplete="off"
+                        enterKeyHint="done"
+                        placeholder="Ta réponse"
+                        className="h-11 w-40 rounded-xl border border-slate-300 bg-white px-3 text-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                      <Button type="submit" disabled={!saisie.trim()}>Vérifier</Button>
+                      {essais >= 2 && !aideVue && (
+                        <Button type="button" variant="outline" onClick={voirAide} className="gap-2"><Lightbulb className="h-4 w-4" aria-hidden="true" /> Coup de pouce</Button>
+                      )}
+                    </form>
+                    {aideVue && (
+                      <p className="mt-4 rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200"><Maths texte={problemeEnCours.indice} /></p>
+                    )}
+                    {message && !message.ok && <p className="mt-4 flex items-center gap-2 font-medium text-rose-700"><X className="h-5 w-5" aria-hidden="true" /> {message.texte}</p>}
+                  </>
+                ) : (
+                  <div>
+                    <p className="mb-3 flex items-start gap-2 rounded-xl bg-emerald-50 p-3 font-medium text-emerald-800 ring-1 ring-emerald-200">
+                      <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> {message?.texte}
+                    </p>
+                    <p className="mb-4 text-sm text-muted-foreground"><Maths texte={explication ?? ""} /></p>
+                    <Button onClick={indiceSuivant} className="gap-2">{obtenus + 1 < NB_INDICES_ENQUETE ? "Indice suivant" : "Passer à l'accusation"} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tous les indices sont là</p>
+                <p className="text-lg leading-relaxed text-foreground">Il ne reste qu'un suspect compatible. Choisis-le dans la liste puis accuse-le.</p>
+              </>
+            )}
+
+            <div className="mt-6 border-t border-slate-200 pt-4">
+              <p className="mb-2 font-display text-lg text-foreground">Carnet d'enquête</p>
+              {indicesObtenus.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun indice pour l'instant. Résous le premier problème.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {indicesObtenus.map((t, k) => (
+                    <li key={k} className="flex items-start gap-2 text-foreground"><Search className="mt-1 h-4 w-4 shrink-0 text-rainbow-purple" aria-hidden="true" /> {t}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* les suspects */}
+          <section aria-label="Suspects">
+            <p className="mb-2 flex items-center justify-between font-display text-lg text-foreground">
+              <span>Suspects</span>
+              <span className="text-sm font-normal text-muted-foreground">{restants.length} possible{restants.length > 1 ? "s" : ""}</span>
+            </p>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {enquete.suspects.map((s, i) => {
+                const elimine = !restants.includes(i);
+                const raté = ratees.includes(i);
+                const hors = elimine || raté;
+                const choisi = choix === i;
+                return (
+                  <li key={s.nom}>
+                    <button
+                      type="button"
+                      disabled={hors || dernierIndiceValide}
+                      onClick={() => setChoix(choisi ? null : i)}
+                      aria-pressed={choisi}
+                      className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left ring-1 outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring ${
+                        hors ? "bg-slate-100 opacity-50 ring-slate-200" : choisi ? "bg-primary/10 ring-2 ring-primary" : "bg-white ring-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-display text-base font-semibold text-white" style={{ backgroundColor: s.couleur }} aria-hidden="true">{initiales(s.nom)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`block font-semibold ${hors ? "line-through" : ""}`}>{s.nom}</span>
+                        <span className="block text-xs leading-snug text-muted-foreground">
+                          {enquete.attributs.map((_, k) => traitDe(enquete, s, k)).join(" · ")}
+                        </span>
+                        {raté && <span className="mt-0.5 block text-xs font-semibold text-rose-700">Innocent</span>}
+                        {elimine && !raté && <span className="mt-0.5 block text-xs font-semibold text-slate-600">Écarté par les indices</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button onClick={accuser} disabled={choix === null || dernierIndiceValide} variant="destructive">
+                {choix === null ? "Accuser un suspect" : `Accuser ${enquete.suspects[choix].nom}`}
+              </Button>
+              {ratees.length > 0 && <span className="text-sm text-rose-700">{ratees.length} mauvaise{ratees.length > 1 ? "s" : ""} accusation{ratees.length > 1 ? "s" : ""} (-15 points chacune)</span>}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------- la page
+
+const EspaceGame = () => {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const classeParam = params.get("classe");
+  const niveau: NiveauJeu = niveauJeuValide(classeParam) ? classeParam : "3eme";
+  const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
+  const graine = Number(params.get("serie")) || 0;
+
+  const enquete = useMemo(() => (scenario && graine ? genererEnquete(niveau, scenario.id, graine) : null), [niveau, scenario, graine]);
+
+  useEffect(() => {
+    if (scenario && !graine) setParams({ classe: niveau, enquete: scenario.id, serie: String(nouvelleGraine()) }, { replace: true });
+  }, [scenario, graine, niveau, setParams]);
+
+  const aller = (p: Record<string, string>) => setParams(p);
+  const commencer = (id: string) => aller({ classe: niveau, enquete: id, serie: String(nouvelleGraine()) });
+
+  return (
+    <div className="min-h-screen bg-hero-gradient">
+      <Header />
+      <main className="container mx-auto max-w-5xl px-4 pb-14 pt-24">
+        {enquete ? (
+          <EnqueteJeu
+            enquete={enquete}
+            onNouvelle={() => commencer(enquete.scenario.id)}
+            onQuitter={() => aller({ classe: niveau })}
+          />
+        ) : (
+          <>
+            <Button variant="ghost" onClick={() => navigate(-1)} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour</Button>
+            <div className="mb-2 flex items-center gap-3">
+              <Gamepad2 className="h-8 w-8 text-rainbow-purple" aria-hidden="true" />
+              <h1 className="font-display text-3xl text-foreground">Espace Game</h1>
+            </div>
+            <h2 className="mb-1 mt-4 font-display text-xl text-foreground">Enquêtes de maths</h2>
+            <p className="mb-5 max-w-2xl text-muted-foreground">
+              Un objet a disparu et six suspects se présentent. Chaque problème résolu te donne un indice sur le coupable : trois indices, un seul suspect compatible. Les nombres changent à chaque enquête.
+            </p>
+
+            <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
+              {NIVEAUX_JEU.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={n.id === niveau}
+                  onClick={() => aller({ classe: n.id })}
+                  className={`rounded-full px-5 py-2 font-display text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                    n.id === niveau ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {n.titre}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SCENARIOS.map((s) => {
+                const m = meilleurScore(niveau, s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => commencer(s.id)}
+                    className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search className="h-5 w-5" aria-hidden="true" /></span>
+                    <span className="block font-display text-lg font-semibold leading-snug text-foreground">{s.titre}</span>
+                    <span className="mt-1 block flex-1 text-sm text-muted-foreground">{s.accroche.split(". ")[0]}.</span>
+                    <span className="mt-4 flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <Star className={`h-4 w-4 ${m !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
+                        {m !== null ? `Meilleur score : ${m} / 100` : "Pas encore résolue"}
+                      </span>
+                      <span className="flex items-center gap-1 font-semibold">Enquêter <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default EspaceGame;
