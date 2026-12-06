@@ -25,6 +25,7 @@ const Automatismes = lazy(() => import("./pages/Automatismes"));
 const Quiz = lazy(() => import("./pages/Quiz"));
 const QuizDirect = lazy(() => import("./pages/QuizDirect"));
 const ExercicesInteractifs = lazy(() => import("./pages/ExercicesInteractifs"));
+const EspaceGame = lazy(() => import("./pages/EspaceGame"));
 const ProjetsEleves = lazy(() => import("./pages/ProjetsEleves"));
 const VideosConseils = lazy(() => import("./pages/VideosConseils"));
 const ParcoursRevision = lazy(() => import("./pages/ParcoursRevision"));
@@ -77,6 +78,7 @@ const App = () => (
                 <Route path="/quiz/direct" element={<QuizDirect />} />
                 <Route path="/quiz/direct/:code" element={<QuizDirect />} />
                 <Route path="/exercices-interactifs" element={<ExercicesInteractifs />} />
+                <Route path="/espace-game" element={<EspaceGame />} />
                 <Route path="/videos-et-conseils-pour-progresser" element={<VideosConseils />} />
                 <Route path="/projets-eleves" element={<ProjetsEleves />} />
                 <Route path="/parcours-revision" element={<ParcoursRevision />} />
