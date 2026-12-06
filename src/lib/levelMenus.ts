@@ -126,7 +126,7 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
     { id: 'chap-accompagnement', label: 'Accompagnement personnalisé', description: 'Soutien et approfondissement', icon: HeartHandshake },
     { id: 'chap-multimedia', label: 'Vidéo, Podcast & autres', description: 'Vidéos, audios et liens', icon: Video },
     { id: 'jeux-genially', label: 'Espace Game', description: 'Jeux éducatifs et présentations', icon: Gamepad2, image: '/images/espace-game.svg' },
-    ...(levelId === 'seconde' ? [{ id: 'exercices-interactifs', label: 'Exercices interactifs', description: 'Vecteurs : trace, calcule, vérifie', icon: MousePointerClick }] : []),
+    ...(niveauExercices(levelId) ? [{ id: 'exercices-interactifs', label: 'Exercices interactifs', description: 'Calcule, trace, vérifie : correction immédiate', icon: MousePointerClick }] : []),
     classeActivite,
     { id: 'exercices-entrainement', label: 'Devoirs de maison', description: 'À réaliser à la maison', icon: ClipboardList },
     { id: 'activites', label: "Espace d'approfondissement", description: 'Pour aller plus loin', icon: Lightbulb },
@@ -140,13 +140,17 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
   return items;
 };
 
+/** Les exercices interactifs existent en 3ème, seconde et première (les trois parcours de première partagent les mêmes chapitres). */
+const niveauExercices = (levelId: string): '3eme' | 'seconde' | 'premiere' | null =>
+  levelId === '3eme' || levelId === 'seconde' ? levelId : levelId.startsWith('premiere') ? 'premiere' : null;
+
 export const getLevelMenu = (levelId: string, isNewArchitecture: boolean): LevelMenuItem[] =>
   isNewArchitecture ? newMenu(levelId) : legacyMenu(levelId);
 
 /** Adresse d'une rubrique pour une classe et une année données. */
 export const levelMenuPath = (levelId: string, itemId: string, yearId?: string | null): string => {
   if (itemId === 'ressources-dnb') return '/ressources-dnb';
-  if (itemId === 'exercices-interactifs') return '/exercices-interactifs';
+  if (itemId === 'exercices-interactifs') return `/exercices-interactifs?classe=${niveauExercices(levelId) ?? 'seconde'}`;
   if (itemId === 'projets-eleves') return projectsPath(levelId, yearId);
   if (itemId === 'automatismes' || itemId === 'videos-et-conseils-pour-progresser' || itemId === 'parcours-revision') {
     const params = new URLSearchParams();

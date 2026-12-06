@@ -1,93 +1,14 @@
-// Exercices interactifs sur les vecteurs de seconde : générateurs de questions, correction et barème.
-// Module sans dépendance (ni React ni alias) pour pouvoir être testé directement : node --test tests/exercices/
-// Chaque série est reproductible : même graine, mêmes questions. Les énoncés sont écrits pour ce site.
+// Exercices interactifs sur les vecteurs de seconde : générateurs de questions.
+// Module sans dépendance d'interface pour pouvoir être testé directement : node --test tests/exercices/
+import { entre, genererSerieAvec, melanger, nb, parmi, signe, NB_QUESTIONS, type Chapitre, type Exercice, type Hasard, type Pt, type Question } from "./commun.ts";
 
-// ---------------------------------------------------------------- types
-
-export interface Pt {
-  x: number;
-  y: number;
-}
-
-export interface PointNomme extends Pt {
-  nom: string;
-}
-
-export interface VecteurDessine {
-  de: Pt;
-  vers: Pt;
-  couleur: "bleu" | "orange" | "vert" | "rose";
-  nom?: string;
-}
-
-/** Ce qu'on dessine sur le quadrillage. Les coordonnées sont celles du repère (les carreaux ont pour côté 1). */
-export interface Figure {
-  xmin: number;
-  xmax: number;
-  ymin: number;
-  ymax: number;
-  /** Axes gradués (sinon, un simple quadrillage sans nombres). */
-  repere: boolean;
-  points: PointNomme[];
-  vecteurs: VecteurDessine[];
-  /** Le point à placer est choisi en cliquant sur le quadrillage. */
-  clic?: { depart: Pt; nom: string };
-  /** Les déplacements horizontal puis vertical, montrés en indice. */
-  escalier?: { de: Pt; vers: Pt };
-}
-
-export type Reponse =
-  | { genre: "coords"; x: number; y: number }
-  | { genre: "point"; x: number; y: number }
-  | { genre: "choix"; bonne: number };
+export * from "./commun.ts";
 
 export type TypeExercice = "lire" | "tracer" | "coords" | "operations" | "relation" | "parallelogramme";
 
-export interface Question {
-  type: TypeExercice;
-  /** Texte avec formules entre $...$. */
-  enonce: string;
-  /** La forme attendue de la réponse. */
-  consigne: string;
-  figure?: Figure;
-  options?: string[];
-  /** Étiquettes des deux champs (réponses en coordonnées). */
-  champs?: [string, string];
-  reponse: Reponse;
-  indice: string;
-  explication: string;
-}
-
-export interface Exercice {
-  id: TypeExercice | "melange";
-  titre: string;
-  description: string;
-}
-
-// ---------------------------------------------------------------- hasard reproductible
-
-export type Hasard = () => number;
-
-/** mulberry32 : un petit générateur pseudo-aléatoire à graine. */
-export function hasard(graine: number): Hasard {
-  let a = graine >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const entre = (h: Hasard, min: number, max: number) => min + Math.floor(h() * (max - min + 1));
-const parmi = <T,>(h: Hasard, liste: readonly T[]): T => liste[Math.floor(h() * liste.length)];
-const signe = (h: Hasard) => (h() < 0.5 ? -1 : 1);
-
+// ---------------------------------------------------------------- écriture
 // ---------------------------------------------------------------- écriture
 
-/** Un nombre avec le vrai signe moins. */
-export const nb = (v: number) => (v < 0 ? `-${Math.abs(v)}` : String(v));
 
 /** Vecteur en colonne, en LaTeX. */
 export const colonne = (x: number, y: number) => `\\begin{pmatrix}${nb(x)}\\\\${nb(y)}\\end{pmatrix}`;
@@ -316,6 +237,7 @@ function parallelogramme(h: Hasard): Question {
   }
 }
 
+
 const GENERATEURS: Record<TypeExercice, (h: Hasard) => Question> = { lire, tracer, coords, operations, relation, parallelogramme };
 
 export const EXERCICES: Exercice[] = [
@@ -328,99 +250,17 @@ export const EXERCICES: Exercice[] = [
   { id: "melange", titre: "Série mixte", description: "Un peu de tout : cinq questions de types différents." },
 ];
 
-export const NB_QUESTIONS = 5;
-export const NB_ESSAIS = 3;
 
-/** Les cinq questions d'une série. Une même question ne revient jamais dans une série. */
+/** Les cinq questions d'une série (compatibilité : les vecteurs d'abord). */
 export function genererSerie(id: Exercice["id"], graine: number, n = NB_QUESTIONS): Question[] {
-  const h = hasard(graine * 7919 + 13);
-  const types = Object.keys(GENERATEURS) as TypeExercice[];
-  const ordre = id === "melange" ? melanger(h, [...types, ...types]).slice(0, n) : Array.from({ length: n }, () => id);
-  const vus = new Set<string>();
-  return ordre.map((type) => {
-    for (let essai = 0; essai < 200; essai++) {
-      const q = GENERATEURS[type](h);
-      const cle = cleQuestion(q);
-      if (!vus.has(cle)) {
-        vus.add(cle);
-        return q;
-      }
-    }
-    return GENERATEURS[type](h);
-  });
+  return genererSerieAvec(GENERATEURS, id, graine, n);
 }
 
-/** Ce qui distingue deux questions : l'énoncé seul ne suffit pas (la figure porte les données du premier exercice). */
-export const cleQuestion = (q: Question) => JSON.stringify([q.enonce, q.figure?.points, q.reponse]);
-
-function melanger<T>(h: Hasard, liste: T[]): T[] {
-  const copie = [...liste];
-  for (let i = copie.length - 1; i > 0; i--) {
-    const j = Math.floor(h() * (i + 1));
-    [copie[i], copie[j]] = [copie[j], copie[i]];
-  }
-  return copie;
-}
-
-// ---------------------------------------------------------------- correction
-
-export type Saisie = { champs: [string, string] } | { choix: number | null } | { point: Pt | null };
-
-/** Lit un nombre tapé par l'élève : virgule, vrai signe moins, espaces. Null si ce n'est pas un nombre. */
-export function lireNombre(texte: string): number | null {
-  const t = texte.replace(/\s/g, "").replace(/[−–]/g, "-").replace(",", ".");
-  if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return null;
-  const v = Number(t);
-  return Number.isFinite(v) ? v : null;
-}
-
-export interface Verdict {
-  juste: boolean;
-  message?: string;
-}
-
-export function corriger(question: Question, saisie: Saisie): Verdict {
-  const r = question.reponse;
-  if (r.genre === "choix") {
-    if (!("choix" in saisie) || saisie.choix === null) return { juste: false, message: "Choisis une réponse." };
-    return saisie.choix === r.bonne ? { juste: true } : { juste: false, message: "Ce n’est pas la bonne relation." };
-  }
-  let x: number | null = null;
-  let y: number | null = null;
-  if ("champs" in saisie) {
-    x = lireNombre(saisie.champs[0]);
-    y = lireNombre(saisie.champs[1]);
-    if (x === null || y === null) return { juste: false, message: "Écris deux nombres : l’abscisse, puis l’ordonnée." };
-  } else if ("point" in saisie && saisie.point) {
-    x = saisie.point.x;
-    y = saisie.point.y;
-  } else return { juste: false, message: "Place le point (ou écris ses coordonnées)." };
-  if (x === r.x && y === r.y) return { juste: true };
-  if (r.genre === "coords" && x === -r.x && y === -r.y) return { juste: false, message: "Presque : tu as pris le vecteur opposé. Vérifie le sens de la flèche." };
-  if (r.genre === "coords" && x === r.y && y === r.x && r.x !== r.y) return { juste: false, message: "Tu as inversé l’abscisse et l’ordonnée : l’abscisse vient en premier." };
-  if (r.genre === "point") return { juste: false, message: "Ce n’est pas le bon point." };
-  return { juste: false, message: x === r.x ? "L’abscisse est juste, mais pas l’ordonnée." : y === r.y ? "L’ordonnée est juste, mais pas l’abscisse." : "Ce n’est pas la bonne réponse." };
-}
-
-// ---------------------------------------------------------------- barème
-
-/** Un score avec la virgule française : 2,5. */
-export const fr = (v: number) => String(v).replace(".", ",");
-
-/** Points gagnés selon le numéro de l'essai réussi (1 = du premier coup). */
-export function points(essaiReussi: number): number {
-  return [1, 0.5, 0.25][essaiReussi - 1] ?? 0;
-}
-
-export function total(resultats: (number | null)[]): number {
-  return resultats.reduce<number>((s, v) => s + (v ?? 0), 0);
-}
-
-/** Un petit mot selon le score sur le maximum. */
-export function mention(score: number, max: number): string {
-  const p = max ? score / max : 0;
-  if (p >= 0.95) return "Parfait ! Tu maîtrises.";
-  if (p >= 0.75) return "Très bien, presque sans faute.";
-  if (p >= 0.5) return "Bien, avec quelques points à revoir.";
-  return "Continue : refais la série, les indices t’aideront.";
-}
+export const chapitre: Chapitre = {
+  id: "vecteurs",
+  niveau: "seconde",
+  titre: "Vecteurs",
+  description: "Lire, tracer et calculer avec des vecteurs",
+  exercices: EXERCICES,
+  generateurs: GENERATEURS,
+};

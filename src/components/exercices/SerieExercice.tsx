@@ -5,11 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Maths from "@/components/quiz/Maths";
 import Quadrillage from "@/components/exercices/Quadrillage";
-import { EXERCICES, NB_ESSAIS, corriger, fr, genererSerie, lireNombre, mention, points, total, type Exercice, type Pt } from "@/lib/exercices/vecteurs";
+import SchemaExercice from "@/components/exercices/SchemaExercice";
+import { NB_ESSAIS, corriger, fr, lireNombre, mention, points, total, type Chapitre, type Pt } from "@/lib/exercices/commun";
+import { genererSerieChapitre } from "@/lib/exercices/catalogue";
 import { enregistrerMeilleur } from "@/lib/exercices/scores";
 
 interface Props {
-  exerciceId: Exercice["id"];
+  chapitre: Chapitre;
+  exerciceId: string;
   graine: number;
   onNouvelle: () => void;
   onQuitter: () => void;
@@ -17,9 +20,9 @@ interface Props {
 
 type Retour = { genre: "juste" | "erreur" | "perdu"; texte: string } | null;
 
-const SerieExercice = ({ exerciceId, graine, onNouvelle, onQuitter }: Props) => {
-  const questions = useMemo(() => genererSerie(exerciceId, graine), [exerciceId, graine]);
-  const exercice = EXERCICES.find((e) => e.id === exerciceId)!;
+const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter }: Props) => {
+  const questions = useMemo(() => genererSerieChapitre(chapitre, exerciceId, graine), [chapitre, exerciceId, graine]);
+  const exercice = chapitre.exercices.find((e) => e.id === exerciceId)!;
   const [index, setIndex] = useState(0);
   const [essai, setEssai] = useState(1);
   const [champs, setChamps] = useState<[string, string]>(["", ""]);
@@ -74,7 +77,7 @@ const SerieExercice = ({ exerciceId, graine, onNouvelle, onQuitter }: Props) => 
 
   const suivante = () => {
     if (index + 1 >= questions.length) {
-      enregistrerMeilleur(exerciceId, score);
+      enregistrerMeilleur(chapitre.id, exerciceId, score);
       setFini(true);
       return;
     }
@@ -164,6 +167,8 @@ const SerieExercice = ({ exerciceId, graine, onNouvelle, onQuitter }: Props) => 
 
         <p className="text-lg leading-relaxed text-foreground"><Maths texte={q.enonce} /></p>
 
+        {q.schema && <SchemaExercice schema={q.schema} />}
+
         {q.figure && (
           <Quadrillage
             figure={q.figure}
@@ -197,14 +202,14 @@ const SerieExercice = ({ exerciceId, graine, onNouvelle, onQuitter }: Props) => 
                     bonne ? "border-emerald-500 bg-emerald-50 text-emerald-900" : choisie ? "border-primary bg-primary/10 text-foreground" : "border-slate-200 bg-white text-foreground hover:border-primary/50"
                   }`}
                 >
-                  {o}
+                  <Maths texte={o} />
                 </button>
               );
             })}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {([0, 1] as const).map((i) => (
+          <div className={`grid gap-3 ${q.champs && q.champs.length === 1 ? "sm:max-w-sm" : "sm:grid-cols-2"}`}>
+            {(([0, 1] as const).filter((i) => i < (q.champs?.length ?? 2))).map((i) => (
               <div key={i}>
                 <label htmlFor={`champ-${i}`} className="mb-1 block text-sm font-semibold text-muted-foreground">{q.champs![i]}</label>
                 <div className="flex items-center gap-2">
@@ -218,11 +223,11 @@ const SerieExercice = ({ exerciceId, graine, onNouvelle, onQuitter }: Props) => 
                       setRetour(null);
                     }}
                     readOnly={terminee}
-                    inputMode="decimal"
+                    inputMode={/fraction/.test(q.consigne) ? "text" : "decimal"}
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
-                    maxLength={8}
+                    maxLength={12}
                     className="h-12 text-lg"
                   />
                   <button type="button" onClick={() => signe(i)} disabled={terminee} aria-label="Changer le signe"
