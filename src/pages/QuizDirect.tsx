@@ -98,7 +98,7 @@ const Accueil = () => {
   const [themes, setThemes] = useState<string[]>([]);
   const [nombre, setNombre] = useState(10);
   const [dureeChoisie, setDuree] = useState<number | null>(null);
-  const secondes = dureeChoisie ?? (level === "premiere" ? 90 : 60);
+  const secondes = dureeChoisie ?? (level.startsWith("premiere") ? 90 : 60);
   const [pseudo, setPseudo] = useState(lirePseudoGarde);
   const [avatar, setAvatar] = useAvatar();
   // le bouton de l'administration arrive avec ?role=anime

@@ -31,7 +31,7 @@ function ajouter(d: Decompte, posable: boolean, masquee: boolean) {
   else d.enAttente++;
 }
 
-const ORDRE = ["6eme", "5eme", "4eme", "3eme", "seconde", "premiere", "terminale"];
+const ORDRE = ["6eme", "5eme", "4eme", "3eme", "seconde", "premiere", "premiere_spe", "premiere_tc", "premiere_stmg", "terminale"];
 
 /** Regroupe les questions par classe (dans l'ordre naturel) puis par chapitre (du plus fourni au moins fourni). */
 export function compterBanque(lignes: LigneQuestion[], seriesPubliees: Set<string>): { classes: BanqueClasse[]; total: Decompte } {

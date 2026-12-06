@@ -137,6 +137,14 @@ export const levelStyle = (id: string | null | undefined): LevelStyle =>
  */
 export const PREMIERE_PARCOURS: LevelId[] = ['premiere_spe', 'premiere_tc', 'premiere_stmg'];
 
-/** Classe de la banque du quiz pour une classe du site (les parcours de Première partagent la banque « premiere »). */
-export const quizLevel = (id: string | null | undefined): string | null =>
-  id && (PREMIERE_PARCOURS as string[]).includes(id) ? 'premiere' : id ?? null;
+/**
+ * Banques du quiz à essayer, dans l'ordre, pour une classe du site. Chaque parcours de Première a sa propre banque
+ * (spé maths, tronc commun, STMG). Les anciennes banques « premiere » (avant la séparation, qui suivaient la spé maths)
+ * servent de repli : une classe « premiere » mène à la spé maths.
+ */
+export const quizLevels = (id: string | null | undefined): string[] => {
+  if (!id) return [];
+  if ((PREMIERE_PARCOURS as string[]).includes(id)) return [id, 'premiere'];
+  if (id === 'premiere') return ['premiere_spe', 'premiere'];
+  return [id];
+};
