@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, MousePointerClick, Shuffle, Star } from "lucide-react";
 import Header from "@/components/Header";
+import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
@@ -49,7 +50,7 @@ const ExercicesInteractifs = () => {
   }, [exercice, graine, niveau, chapitre?.id, dossierId, setParams]);
 
   return (
-    <div className="min-h-screen bg-hero-gradient">
+    <PageTheme>
       <Header />
       <main className="container mx-auto max-w-4xl px-4 pb-14 pt-24">
         {exercice ? (
@@ -143,7 +144,7 @@ const ExercicesInteractifs = () => {
         )}
       </main>
       <Footer />
-    </div>
+    </PageTheme>
   );
 };
 

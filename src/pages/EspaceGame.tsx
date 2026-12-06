@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
 import Header from "@/components/Header";
+import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
@@ -333,7 +334,7 @@ const EspaceGame = () => {
   const commencer = (id: string) => aller({ classe: niveau, enquete: id, serie: String(nouvelleGraine()) });
 
   return (
-    <div className="min-h-screen bg-hero-gradient">
+    <PageTheme>
       <Header />
       <main className="container mx-auto max-w-5xl px-4 pb-14 pt-24">
         {jeuRapide === "chrono" && graine ? (
@@ -588,7 +589,7 @@ const EspaceGame = () => {
         )}
       </main>
       <Footer />
-    </div>
+    </PageTheme>
   );
 };
 

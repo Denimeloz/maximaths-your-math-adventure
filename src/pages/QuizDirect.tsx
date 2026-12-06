@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, QrCode, Users } from "lucide-react";
 import Header from "@/components/Header";
+import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,7 @@ const useAvatar = () => {
 };
 
 const Cadre = ({ titre, retour, children }: { titre: string; retour: { vers: string; texte: string }; children: ReactNode }) => (
-  <div className="min-h-screen bg-hero-gradient">
+  <PageTheme>
     <Header />
     <main className="container mx-auto max-w-2xl px-4 pt-24 pb-12">
       <Button asChild variant="ghost" className="mb-4">
@@ -72,7 +73,7 @@ const Cadre = ({ titre, retour, children }: { titre: string; retour: { vers: str
       {children}
     </main>
     <Footer />
-  </div>
+  </PageTheme>
 );
 
 const Alerte = ({ texte }: { texte: string }) =>

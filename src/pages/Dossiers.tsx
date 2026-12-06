@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarClock, Check, FolderOpen, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
+import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -47,7 +48,7 @@ const Dossiers = () => {
   const dossier = id ? dossiers?.find((d) => d.id === id) : undefined;
 
   return (
-    <div className="min-h-screen bg-hero-gradient">
+    <PageTheme>
       <Header />
       <main className="container mx-auto max-w-3xl px-4 pb-14 pt-24">
         <Button variant="ghost" onClick={() => (id ? navigate("/dossiers") : navigate(-1))} className="mb-4 gap-2">
@@ -157,7 +158,7 @@ const Dossiers = () => {
         )}
       </main>
       <Footer />
-    </div>
+    </PageTheme>
   );
 };
 
