@@ -2,9 +2,9 @@
 // Les classes Tailwind sont écrites en entier (jamais assemblées avec `${...}`),
 // sinon Tailwind ne les génère pas dans la feuille de style finale.
 
-export type LevelId = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+export type LevelId = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
-export const LEVEL_IDS: LevelId[] = ['6eme', '5eme', '4eme', '3eme', 'seconde', 'premiere', 'terminale'];
+export const LEVEL_IDS: LevelId[] = ['6eme', '5eme', '4eme', '3eme', 'seconde', 'premiere', 'premiere_spe', 'premiere_tc', 'premiere_stmg', 'terminale'];
 
 export const LEVEL_LABELS: Record<LevelId, string> = {
   '6eme': '6ème',
@@ -13,6 +13,9 @@ export const LEVEL_LABELS: Record<LevelId, string> = {
   '3eme': '3ème',
   seconde: 'Seconde',
   premiere: 'Première',
+  premiere_spe: 'Première spé maths',
+  premiere_tc: 'Première tronc commun',
+  premiere_stmg: 'Première STMG',
   terminale: 'Terminale',
 };
 
@@ -25,7 +28,7 @@ export const levelLabel = (id: string | null | undefined): string =>
 
 export const LEVEL_GROUPS: { id: 'college' | 'lycee'; label: string; levelIds: LevelId[] }[] = [
   { id: 'college', label: 'Collège', levelIds: ['6eme', '5eme', '4eme', '3eme'] },
-  { id: 'lycee', label: 'Lycée', levelIds: ['seconde', 'premiere', 'terminale'] },
+  { id: 'lycee', label: 'Lycée', levelIds: ['seconde', 'premiere', 'premiere_spe', 'premiere_tc', 'premiere_stmg', 'terminale'] },
 ];
 
 export interface LevelStyle {
@@ -44,6 +47,16 @@ export interface LevelStyle {
   /** Texte coloré quand le parent `.group` est survolé */
   groupHoverText: string;
 }
+
+const PREMIERE_STYLE: LevelStyle = {
+  text: 'text-rainbow-purple',
+  border: 'border-rainbow-purple/30',
+  borderHover: 'hover:border-rainbow-purple',
+  tint: 'bg-rainbow-purple/10',
+  tintStrong: 'bg-rainbow-purple/20',
+  hoverBg: 'hover:bg-rainbow-purple/20',
+  groupHoverText: 'group-hover:text-rainbow-purple',
+};
 
 export const LEVEL_STYLES: Record<LevelId, LevelStyle> = {
   '6eme': {
@@ -100,6 +113,9 @@ export const LEVEL_STYLES: Record<LevelId, LevelStyle> = {
     hoverBg: 'hover:bg-rainbow-purple/20',
     groupHoverText: 'group-hover:text-rainbow-purple',
   },
+  premiere_spe: { ...PREMIERE_STYLE },
+  premiere_tc: { ...PREMIERE_STYLE },
+  premiere_stmg: { ...PREMIERE_STYLE },
   terminale: {
     text: 'text-rainbow-yellow',
     border: 'border-rainbow-yellow/30',
@@ -114,3 +130,13 @@ export const LEVEL_STYLES: Record<LevelId, LevelStyle> = {
 /** Style d'une classe, avec repli sur la 6ème si l'identifiant est inconnu. */
 export const levelStyle = (id: string | null | undefined): LevelStyle =>
   LEVEL_STYLES[isLevelId(id) ? id : '6eme'];
+
+/**
+ * Les parcours de Première (spé maths, tronc commun, STMG) ont leurs propres menus et contenus, mais le quiz
+ * reste commun : il pioche dans la banque « premiere ».
+ */
+export const PREMIERE_PARCOURS: LevelId[] = ['premiere_spe', 'premiere_tc', 'premiere_stmg'];
+
+/** Classe de la banque du quiz pour une classe du site (les parcours de Première partagent la banque « premiere »). */
+export const quizLevel = (id: string | null | undefined): string | null =>
+  id && (PREMIERE_PARCOURS as string[]).includes(id) ? 'premiere' : id ?? null;

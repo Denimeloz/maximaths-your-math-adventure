@@ -50,6 +50,9 @@ const levels = [
   { id: '3eme', label: '3ème' },
   { id: 'seconde', label: 'Seconde' },
   { id: 'premiere', label: 'Première' },
+  { id: 'premiere_spe', label: 'Première spé maths' },
+  { id: 'premiere_tc', label: 'Première tronc commun' },
+  { id: 'premiere_stmg', label: 'Première STMG' },
   { id: 'terminale', label: 'Terminale' },
 ];
 

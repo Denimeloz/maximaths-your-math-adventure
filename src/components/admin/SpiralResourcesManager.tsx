@@ -16,7 +16,7 @@ import { SortableItem } from './SortableItem';
 import { useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
 import { PROJECT_TYPE } from '@/lib/studentProjects';
 
-type SpiralLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type SpiralLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 export const SPIRAL_LEVELS: { id: SpiralLevel; label: string }[] = [
   { id: '6eme', label: '6ème' },
@@ -25,6 +25,9 @@ export const SPIRAL_LEVELS: { id: SpiralLevel; label: string }[] = [
   { id: '3eme', label: '3ème' },
   { id: 'seconde', label: 'Seconde' },
   { id: 'premiere', label: 'Première' },
+  { id: 'premiere_spe', label: 'Première spé maths' },
+  { id: 'premiere_tc', label: 'Première tronc commun' },
+  { id: 'premiere_stmg', label: 'Première STMG' },
   { id: 'terminale', label: 'Terminale' },
 ];
 

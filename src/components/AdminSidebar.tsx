@@ -54,7 +54,7 @@ import { compterSignalements } from '@/lib/quiz/signalements';
 
 export type AdminCourseLevel =
   | '6eme' | '5eme' | '4eme' | '3eme'
-  | 'seconde' | 'premiere' | 'terminale'
+  | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale'
   | 'club-maths'
   | 'spiral-progression'
   | 'automatismes'
@@ -66,7 +66,7 @@ export type AdminCourseLevel =
 
 const LEVEL_LABELS: Record<string, string> = {
   '6eme': '6ème', '5eme': '5ème', '4eme': '4ème', '3eme': '3ème',
-  'seconde': 'Seconde', 'premiere': 'Première', 'terminale': 'Terminale',
+  'seconde': 'Seconde', 'premiere': 'Première', 'premiere_spe': 'Première spé maths', 'premiere_tc': 'Première tronc commun', 'premiere_stmg': 'Première STMG', 'terminale': 'Terminale',
 };
 
 const SPIRAL_SUBSECTIONS = [
@@ -76,6 +76,9 @@ const SPIRAL_SUBSECTIONS = [
   { id: '3eme', label: '3ème', icon: BookOpen },
   { id: 'seconde', label: 'Seconde', icon: BookOpen },
   { id: 'premiere', label: 'Première', icon: BookOpen },
+  { id: 'premiere_spe', label: 'Première spé maths', icon: BookOpen },
+  { id: 'premiere_tc', label: 'Première tronc commun', icon: BookOpen },
+  { id: 'premiere_stmg', label: 'Première STMG', icon: BookOpen },
   { id: 'terminale', label: 'Terminale', icon: BookOpen },
 ];
 

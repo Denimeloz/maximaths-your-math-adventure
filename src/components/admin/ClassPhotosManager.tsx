@@ -11,7 +11,7 @@ import { useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
 import { SortableList } from './SortableList';
 import { saveOrder } from './MoveButtons';
 
-type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 interface ImageFile {
   url: string;

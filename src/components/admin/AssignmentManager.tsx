@@ -25,7 +25,7 @@ interface Assignment {
   level: string | null;
 }
 
-type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type CourseLevel = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 interface AssignmentManagerProps {
   filterLevel: CourseLevel;

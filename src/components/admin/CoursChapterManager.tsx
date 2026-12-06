@@ -12,7 +12,7 @@ import { move, MoveButtons, PublishToggle, saveOrder } from './MoveButtons';
 import { SortableList } from './SortableList';
 import { useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
 
-type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'terminale';
+type Level = '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale';
 
 interface Chapter { id: string; title: string; description: string | null; display_order: number; is_published?: boolean | null; }
 interface Resource { id: string; chapter_id: string; section: string; kind: string; title: string; url: string | null; correction_url: string | null; description: string | null; display_order: number; }
