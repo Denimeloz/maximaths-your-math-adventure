@@ -1,11 +1,14 @@
 // Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Gamepad2, Lightbulb, Search, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Gamepad2, Lightbulb, Puzzle, Search, Star, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
+import EnigmesJeu from "@/components/jeux/EnigmesJeu";
+import { fr } from "@/lib/exercices/commun";
+import { NB_ENIGMES, genererEnigme, genererSerieEnigmes, graineDuJour } from "@/lib/jeux/enigmes";
 import {
   NB_INDICES_ENQUETE,
   NIVEAUX_JEU,
@@ -39,6 +42,38 @@ const garderScore = (niveau: string, scenario: string, score: number) => {
   } catch {
     /* stockage indisponible : tant pis */
   }
+};
+
+// énigmes : meilleur score de la série, et énigme du jour (une par classe et par jour)
+const cleSerie = (niveau: string) => `maximaths:jeux:enigmes:${niveau}:serie`;
+const cleJour = (niveau: string, jour: number) => `maximaths:jeux:enigmes:${niveau}:jour:${jour}`;
+const lire = (cle: string): number | null => {
+  try {
+    const v = localStorage.getItem(cle);
+    return v === null ? null : Number(v);
+  } catch {
+    return null;
+  }
+};
+const ecrire = (cle: string, v: number, garderLeMeilleur = false) => {
+  try {
+    const avant = lire(cle);
+    if (!garderLeMeilleur || avant === null || v > avant) localStorage.setItem(cle, String(v));
+  } catch {
+    /* stockage indisponible */
+  }
+};
+const jourPrecedent = (d: Date) => new Date(d.getTime() - 86_400_000);
+/** Nombre de jours de suite où l'énigme du jour a été faite (aujourd'hui compris, ou depuis hier). */
+const serieDeJours = (niveau: string): number => {
+  let d = new Date();
+  if (lire(cleJour(niveau, graineDuJour(d))) === null) d = jourPrecedent(d);
+  let n = 0;
+  while (lire(cleJour(niveau, graineDuJour(d))) !== null && n < 400) {
+    n++;
+    d = jourPrecedent(d);
+  }
+  return n;
 };
 
 const initiales = (nom: string) => nom.replace(/^(M\.|Mme)\s*/, "").slice(0, 2).toUpperCase();
@@ -261,9 +296,20 @@ const EspaceGame = () => {
   const classeParam = params.get("classe");
   const niveau: NiveauJeu = niveauJeuValide(classeParam) ? classeParam : "3eme";
   const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
+  const modeEnigmes = params.get("enigmes") === "jour" ? "jour" : params.get("enigmes") === "serie" ? "serie" : null;
   const graine = Number(params.get("serie")) || 0;
 
   const enquete = useMemo(() => (scenario && graine ? genererEnquete(niveau, scenario.id, graine) : null), [niveau, scenario, graine]);
+
+  const enigmes = useMemo(() => {
+    if (modeEnigmes === "jour") return [genererEnigme(niveau, graineDuJour())];
+    if (modeEnigmes === "serie" && graine) return genererSerieEnigmes(niveau, graine);
+    return null;
+  }, [modeEnigmes, niveau, graine]);
+
+  useEffect(() => {
+    if (modeEnigmes === "serie" && !graine) setParams({ classe: niveau, enigmes: "serie", serie: String(nouvelleGraine()) }, { replace: true });
+  }, [modeEnigmes, graine, niveau, setParams]);
 
   useEffect(() => {
     if (scenario && !graine) setParams({ classe: niveau, enquete: scenario.id, serie: String(nouvelleGraine()) }, { replace: true });
@@ -276,7 +322,15 @@ const EspaceGame = () => {
     <div className="min-h-screen bg-hero-gradient">
       <Header />
       <main className="container mx-auto max-w-5xl px-4 pb-14 pt-24">
-        {enquete ? (
+        {enigmes ? (
+          <EnigmesJeu
+            titre={modeEnigmes === "jour" ? "Énigme du jour" : "Série d'énigmes"}
+            enigmes={enigmes}
+            onTermine={(score) => (modeEnigmes === "jour" ? ecrire(cleJour(niveau, graineDuJour()), score) : ecrire(cleSerie(niveau), score, true))}
+            onNouvelle={modeEnigmes === "serie" ? () => aller({ classe: niveau, enigmes: "serie", serie: String(nouvelleGraine()) }) : undefined}
+            onQuitter={() => aller({ classe: niveau })}
+          />
+        ) : enquete ? (
           <EnqueteJeu
             enquete={enquete}
             onNouvelle={() => commencer(enquete.scenario.id)}
@@ -289,12 +343,7 @@ const EspaceGame = () => {
               <Gamepad2 className="h-8 w-8 text-rainbow-purple" aria-hidden="true" />
               <h1 className="font-display text-3xl text-foreground">Espace Game</h1>
             </div>
-            <h2 className="mb-1 mt-4 font-display text-xl text-foreground">Enquêtes de maths</h2>
-            <p className="mb-5 max-w-2xl text-muted-foreground">
-              Un objet a disparu et six suspects se présentent. Chaque problème résolu te donne un indice sur le coupable : trois indices, un seul suspect compatible. Les nombres changent à chaque enquête.
-            </p>
-
-            <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
+            <div className="mb-8 mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
               {NIVEAUX_JEU.map((n) => (
                 <button
                   key={n.id}
@@ -310,6 +359,60 @@ const EspaceGame = () => {
                 </button>
               ))}
             </div>
+
+            <h2 className="mb-1 font-display text-xl text-foreground">Énigmes</h2>
+            <p className="mb-4 max-w-2xl text-muted-foreground">
+              Nombre mystère, suites logiques, balances, carrés magiques : de petits casse-têtes avec trois essais et un coup de pouce.
+            </p>
+            <div className="mb-10 grid gap-4 sm:grid-cols-2">
+              {(() => {
+                const jour = graineDuJour();
+                const fait = lire(cleJour(niveau, jour));
+                const jours = serieDeJours(niveau);
+                const meilleure = lire(cleSerie(niveau));
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => aller({ classe: niveau, enigmes: "jour" })}
+                      className="group flex flex-col rounded-3xl bg-primary p-5 text-left text-primary-foreground shadow-sm outline-none ring-1 ring-primary transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20"><Calendar className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="block font-display text-lg font-semibold">Énigme du jour</span>
+                      <span className="mt-1 block flex-1 text-sm text-primary-foreground/85">La même pour tous les élèves de ta classe aujourd'hui.</span>
+                      <span className="mt-4 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-1.5 text-primary-foreground/90">
+                          {fait !== null ? <><Check className="h-4 w-4" aria-hidden="true" /> Faite aujourd'hui ({fr(fait)} / 1)</> : "Pas encore faite aujourd'hui"}
+                          {jours > 0 && <span className="ml-2 flex items-center gap-1"><Flame className="h-4 w-4" aria-hidden="true" /> {jours} jour{jours > 1 ? "s" : ""}</span>}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold">{fait !== null ? "Revoir" : "Jouer"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => aller({ classe: niveau, enigmes: "serie", serie: String(nouvelleGraine()) })}
+                      className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Puzzle className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="block font-display text-lg font-semibold text-foreground">Série de {NB_ENIGMES} énigmes</span>
+                      <span className="mt-1 block flex-1 text-sm text-muted-foreground">Des types différents à chaque série, de nouveaux nombres à chaque fois.</span>
+                      <span className="mt-4 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <Star className={`h-4 w-4 ${meilleure !== null ? "fill-amber-400 text-amber-400" : ""}`} aria-hidden="true" />
+                          {meilleure !== null ? `Meilleur score : ${fr(meilleure)} / ${NB_ENIGMES}` : "Pas encore essayée"}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold">Jouer <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                      </span>
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+
+            <h2 className="mb-1 font-display text-xl text-foreground">Enquêtes de maths</h2>
+            <p className="mb-5 max-w-2xl text-muted-foreground">
+              Un objet a disparu et six suspects se présentent. Chaque problème résolu te donne un indice sur le coupable : trois indices, un seul suspect compatible. Les nombres changent à chaque enquête.
+            </p>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {SCENARIOS.map((s) => {
