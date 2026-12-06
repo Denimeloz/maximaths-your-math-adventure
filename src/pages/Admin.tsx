@@ -593,7 +593,7 @@ const AdminInner = () => {
                   activeTab === 'evaluations' ? 'Évaluations' :
                   activeTab === 'prepa-dnb' ? 'Prépa DNB' :
                   activeTab === 'classe-activite' ? 'Classe en activité' :
-                  activeTab === 'jeux-genially' ? 'Jeux et Genially' :
+                  activeTab === 'jeux-genially' ? 'Espace Game' :
                   activeTab === 'ressources-dnb' ? 'Ressources révision DNB' :
                   activeTab === 'enigmes' ? 'Énigmes hebdomadaires' :
                   activeTab === 'projets' ? 'Projets pédagogiques' : ''

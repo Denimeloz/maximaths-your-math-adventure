@@ -82,7 +82,7 @@ const contentConfig: Record<ContentType, { icon: React.ElementType; title: strin
   },
   'jeux-genially': {
     icon: Gamepad2,
-    title: 'Jeux et Genially',
+    title: 'Espace Game',
     description: 'Jeux éducatifs et présentations interactives'
   },
   'chap-activite': {
@@ -982,7 +982,7 @@ const LevelContent = () => {
           <div className="flex items-center gap-2 mb-3">
             <Gamepad2 className={`w-5 h-5 ${style.text}`} />
             <span className="text-xs font-body text-muted-foreground">
-              Jeux et Genially
+              Espace Game
             </span>
           </div>
           
