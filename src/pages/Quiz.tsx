@@ -21,6 +21,7 @@ import {
   type QuestionPublique,
 } from "@/lib/quiz/api";
 import { lireEssais, lireHistorique, noterEssai, noterPassage } from "@/lib/quiz/historique";
+import { lireCeintures, nomCeinture, valide, validerCeinture } from "@/lib/quiz/ceintures";
 import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
 import { levelLabel } from "@/lib/levels";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,12 @@ const Quiz = () => {
   const [niveaux, setNiveaux] = useState<Niveau[] | null>(null);
   const [level, setLevel] = useState(classeVoulue ?? "3eme");
   const [themes, setThemes] = useState<string[]>([]);
+  // mode « ceintures » : la ceinture de calcul mental choisie, ou null pour choisir par chapitres
+  const [ceinture, setCeinture] = useState<string | null>(null);
+  // la ceinture du quiz en cours (le choix peut changer pendant la partie : on garde celle du départ)
+  const [ceintureEnCours, setCeintureEnCours] = useState<string | null>(null);
+  const [validees, setValidees] = useState(lireCeintures);
+  const [nouvelle, setNouvelle] = useState(false);
   const [nombre, setNombre] = useState(10);
   // null : pas de choix à la main, le temps suit la classe
   const [tempsChoisi, setTemps] = useState<Temps | null>(null);
@@ -110,12 +117,14 @@ const Quiz = () => {
     setAttente(true);
     setMessage("");
     try {
-      const tirage = await tirerQuestions(level, nombre, themes, lireHistorique(), faits);
+      const tirage = await tirerQuestions(level, nombre, themes, lireHistorique(), faits, ceinture);
       if (tirage.questions.length) {
         if (restants !== null) {
           noterEssai();
           setFaits((n) => n + 1);
         }
+        setCeintureEnCours(ceinture);
+        setNouvelle(false);
         lancer(tirage.questions, tirage.partie);
       }
     } catch (e) {
@@ -189,7 +198,9 @@ const Quiz = () => {
   // un ou deux petits chapitres peuvent avoir moins de questions que demandé
   const disponibles = Math.min(
     nombre,
-    niveau?.themes.filter((t) => !themes.length || themes.includes(t.theme)).reduce((n, t) => n + t.nombre, 0) ?? 0,
+    ceinture
+      ? niveau?.ceintures?.find((c) => c.ceinture === ceinture)?.nombre ?? 0
+      : niveau?.themes.filter((t) => !themes.length || themes.includes(t.theme)).reduce((n, t) => n + t.nombre, 0) ?? 0,
   );
   const restants = limite === null || user ? null : Math.max(0, limite - faits);
   const bloque = restants === 0;
@@ -200,6 +211,14 @@ const Quiz = () => {
     if (resultats.some((r) => r.question.id === q.id && r.juste)) t.justes++;
     return acc;
   }, {});
+  // une ceinture est validée quand le quiz est fini, assez long et réussi à 90 %
+  const ceintureValidee = fini && !reprise && !!ceintureEnCours && valide(justes, questions.length);
+  useEffect(() => {
+    if (!ceintureValidee || !ceintureEnCours) return;
+    validerCeinture(level, ceintureEnCours);
+    setValidees(lireCeintures());
+    setNouvelle(true);
+  }, [ceintureValidee, ceintureEnCours, level]);
   const gardee = !!partie && resultats.length > 0 && resultats.every((r) => r.enregistree);
   const eleve = !!user && !isAdmin;
   const aRefaire = questions.filter((q) => !resultats.some((r) => r.question.id === q.id && r.juste));
@@ -248,7 +267,10 @@ const Quiz = () => {
                   themes={themes}
                   nombre={nombre}
                   temps={temps}
-                  onClasse={(l) => { choisie.current = true; setLevel(l); setThemes([]); }}
+                  ceinture={ceinture}
+                  validees={validees[level]}
+                  onCeinture={setCeinture}
+                  onClasse={(l) => { choisie.current = true; setLevel(l); setThemes([]); setCeinture(null); }}
                   onThemes={setThemes}
                   onNombre={setNombre}
                   onTemps={setTemps}
@@ -281,7 +303,7 @@ const Quiz = () => {
                 ) : (
                   <div className="space-y-2">
                     <p className="text-center text-sm text-muted-foreground" aria-live="polite">
-                      {levelLabel(level)} · {themes.length ? `${themes.length} chapitre${themes.length > 1 ? "s" : ""}` : "tous les chapitres"} ·{" "}
+                      {levelLabel(level)} · {ceinture ? `calcul mental, ${nomCeinture(ceinture).toLowerCase()}` : themes.length ? `${themes.length} chapitre${themes.length > 1 ? "s" : ""}` : "tous les chapitres"} ·{" "}
                       {disponibles} question{disponibles > 1 ? "s" : ""}
                     </p>
                     <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
@@ -380,6 +402,15 @@ const Quiz = () => {
             {eleve && !reprise && (
               <p className="text-sm text-muted-foreground">
                 {gardee ? "Note enregistrée dans ton compte." : "Cette note n'a pas pu être enregistrée en entier."}
+              </p>
+            )}
+            {ceintureEnCours && !reprise && (
+              <p className={cn("rounded-xl p-3 font-semibold", nouvelle ? "bg-rainbow-green/15 text-rainbow-green" : "bg-muted/60 text-muted-foreground")}>
+                {nouvelle
+                  ? `${nomCeinture(ceintureEnCours)} validée !`
+                  : questions.length < 10
+                    ? `Pour valider la ${nomCeinture(ceintureEnCours).toLowerCase()}, fais un quiz d’au moins 10 questions.`
+                    : `Pour valider la ${nomCeinture(ceintureEnCours).toLowerCase()} : 90 % de bonnes réponses. Encore un essai ?`}
               </p>
             )}
             <div className="text-left">

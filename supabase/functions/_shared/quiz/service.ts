@@ -8,6 +8,17 @@ export interface Resume {
   id: string;
   level: string;
   theme: string;
+  /** Clé stable de la question : elle porte la ceinture de calcul mental, s'il y en a une. */
+  code?: string;
+}
+
+/** Les ceintures de calcul mental, de la plus facile à la plus avancée. */
+export const CEINTURES = ["blanche", "jaune", "orange", "verte", "bleue", "marron", "noire"] as const;
+
+/** La ceinture d'une question (`6e-auto-cb-jaune-q3` : jaune), ou null. */
+export function ceintureDe(code?: string): string | null {
+  const m = /-cb-([a-z]+)-q\d+$/.exec(code ?? "");
+  return m && (CEINTURES as readonly string[]).includes(m[1]) ? m[1] : null;
 }
 
 export interface Ligne extends Resume {
@@ -119,10 +130,17 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre,
 
   if (d.action === "infos") {
     const niveaux = new Map<string, Map<string, number>>();
+    const ceintures = new Map<string, Map<string, number>>();
     for (const q of await source.resumer()) {
       const themes = niveaux.get(q.level) ?? new Map<string, number>();
       themes.set(q.theme, (themes.get(q.theme) ?? 0) + 1);
       niveaux.set(q.level, themes);
+      const c = ceintureDe(q.code);
+      if (c) {
+        const parCeinture = ceintures.get(q.level) ?? new Map<string, number>();
+        parCeinture.set(c, (parCeinture.get(c) ?? 0) + 1);
+        ceintures.set(q.level, parCeinture);
+      }
     }
     return ok({
       essais: await source.essais(),
@@ -130,6 +148,11 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre,
         level,
         total: [...themes.values()].reduce((a, b) => a + b, 0),
         themes: [...themes].map(([theme, nombre]) => ({ theme, nombre })).sort((a, b) => b.nombre - a.nombre),
+        // les ceintures de calcul mental de cette classe, dans l'ordre des couleurs
+        ceintures: CEINTURES.flatMap((ceinture) => {
+          const nombre = ceintures.get(level)?.get(ceinture);
+          return nombre ? [{ ceinture, nombre }] : [];
+        }),
       })),
     });
   }
@@ -145,8 +168,10 @@ export async function traiter(source: Source, demande: unknown, membre?: Membre,
       }
     }
     const themes = Array.isArray(d.themes) ? d.themes.filter((t): t is string => typeof t === "string") : [];
-    const possibles = (await source.resumer()).filter(
-      (q) => q.level === d.level && (!themes.length || themes.includes(q.theme)),
+    // mode « ceintures » : une seule ceinture de calcul mental, les chapitres ne comptent plus
+    const ceinture = typeof d.ceinture === "string" && (CEINTURES as readonly string[]).includes(d.ceinture) ? d.ceinture : null;
+    const possibles = (await source.resumer()).filter((q) =>
+      q.level === d.level && (ceinture ? ceintureDe(q.code) === ceinture : !themes.length || themes.includes(q.theme)),
     );
     if (!possibles.length) return erreur("Aucune question disponible pour ce choix.", 404);
     // pour un élève connecté, ce que dit son compte l'emporte sur ce que dit l'appareil
