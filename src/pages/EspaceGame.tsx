@@ -23,7 +23,6 @@ import {
   genererEnquete,
   niveauJeuDepuis,
   scoreEnquete,
-  suspectsRestants,
   texteIndice,
   traitDe,
   type Enquete,
@@ -101,6 +100,8 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
   const [premiersCoups, setPremiersCoups] = useState(0);
   const [aides, setAides] = useState(0);
   const [ratees, setRatees] = useState<number[]>([]);
+  // les suspects que l'élève a barrés lui-même : le jeu n'en écarte aucun à sa place
+  const [barres, setBarres] = useState<number[]>([]);
   const [choix, setChoix] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>("indices");
   const [score, setScore] = useState(0);
@@ -108,10 +109,10 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
   // nouvelle enquête : tout repart de zéro
   useEffect(() => {
     setObtenus(0); setSaisie(""); setEssais(0); setAideVue(false); setMessage(null); setExplication(null);
-    setPremiersCoups(0); setAides(0); setRatees([]); setChoix(null); setPhase("indices"); setScore(0);
+    setPremiersCoups(0); setAides(0); setRatees([]); setBarres([]); setChoix(null); setPhase("indices"); setScore(0);
   }, [enquete]);
 
-  const restants = useMemo(() => suspectsRestants(enquete, obtenus), [enquete, obtenus]);
+  const enLice = enquete.suspects.filter((_, i) => !barres.includes(i) && !ratees.includes(i)).length;
   const problemeEnCours = obtenus < NB_INDICES_ENQUETE ? enquete.problemes[obtenus] : null;
   const coupable = enquete.suspects[enquete.coupable];
 
@@ -134,6 +135,11 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
 
   const voirAide = () => {
     if (!aideVue) { setAideVue(true); setAides((n) => n + 1); }
+  };
+
+  const barrer = (i: number) => {
+    setBarres((b) => (b.includes(i) ? b.filter((x) => x !== i) : [...b, i]));
+    if (choix === i) setChoix(null);
   };
 
   const accuser = () => {
@@ -166,7 +172,7 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
           <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Affaire résolue</p>
           <h2 className="mb-3 font-display text-3xl text-foreground">C'était {coupable.nom} !</h2>
           <p className="mx-auto mb-5 max-w-xl text-muted-foreground">
-            {coupable.nom} avait pris {enquete.scenario.objet} dans {enquete.scenario.lieu}. Les trois indices le désignaient :
+            {coupable.nom} avait pris {enquete.scenario.objet} dans {enquete.scenario.lieu}. Les trois indices {coupable.nom.startsWith("Mme") ? "la" : "le"} désignaient :
           </p>
           <ul className="mx-auto mb-6 max-w-md space-y-1 text-left">
             {enquete.attributs.map((_, k) => (
@@ -229,7 +235,7 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
             ) : (
               <>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tous les indices sont là</p>
-                <p className="text-lg leading-relaxed text-foreground">Il ne reste qu'un suspect compatible. Choisis-le dans la liste puis accuse-le.</p>
+                <p className="text-lg leading-relaxed text-foreground">Compare chaque suspect avec ton carnet, barre ceux qui ne collent pas, puis accuse le coupable.</p>
               </>
             )}
 
@@ -251,22 +257,23 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
           <section aria-label="Suspects">
             <p className="mb-2 flex items-center justify-between font-display text-lg text-foreground">
               <span>Suspects</span>
-              <span className="text-sm font-normal text-muted-foreground">{restants.length} possible{restants.length > 1 ? "s" : ""}</span>
+              <span className="text-sm font-normal text-muted-foreground">{enLice} non barré{enLice > 1 ? "s" : ""}</span>
             </p>
+            <p className="mb-3 text-sm text-muted-foreground">À toi de barrer les suspects qui ne collent pas aux indices du carnet.</p>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {enquete.suspects.map((s, i) => {
-                const elimine = !restants.includes(i);
+                const barré = barres.includes(i);
                 const raté = ratees.includes(i);
-                const hors = elimine || raté;
+                const hors = barré || raté;
                 const choisi = choix === i;
                 return (
-                  <li key={s.nom}>
+                  <li key={s.nom} className="flex flex-col gap-1">
                     <button
                       type="button"
                       disabled={hors || dernierIndiceValide}
                       onClick={() => setChoix(choisi ? null : i)}
                       aria-pressed={choisi}
-                      className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left ring-1 outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`flex w-full flex-1 items-center gap-3 rounded-2xl p-3 text-left ring-1 outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring ${
                         hors ? "bg-slate-100 opacity-50 ring-slate-200" : choisi ? "bg-primary/10 ring-2 ring-primary" : "bg-white ring-slate-200 hover:bg-slate-50"
                       }`}
                     >
@@ -277,9 +284,19 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
                           {enquete.attributs.map((_, k) => traitDe(enquete, s, k)).join(" · ")}
                         </span>
                         {raté && <span className="mt-0.5 block text-xs font-semibold text-rose-700">Innocent</span>}
-                        {elimine && !raté && <span className="mt-0.5 block text-xs font-semibold text-slate-600">Écarté par les indices</span>}
+                        {barré && !raté && <span className="mt-0.5 block text-xs font-semibold text-slate-600">Barré par toi</span>}
                       </span>
                     </button>
+                    {!raté && (
+                      <button
+                        type="button"
+                        onClick={() => barrer(i)}
+                        aria-label={barré ? `Remettre ${s.nom} dans les suspects` : `Barrer ${s.nom}`}
+                        className="self-end rounded-lg px-3 py-1.5 text-sm font-semibold text-muted-foreground ring-1 ring-slate-200 outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {barré ? "Remettre" : "Barrer"}
+                      </button>
+                    )}
                   </li>
                 );
               })}
