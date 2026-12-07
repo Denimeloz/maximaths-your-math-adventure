@@ -120,7 +120,7 @@ export const memeContenu = (a: Contenu, b: Contenu): boolean =>
 
 /** Les formules que les boutons de l'éditeur écrivent à la place du professeur. */
 export const FORMULES = [
-  { id: "fraction", nom: "Fraction", apercu: "$\\dfrac{a}{b}$" },
+  { id: "fraction", nom: "Fraction", apercu: "$\\tfrac{a}{b}$" },
   { id: "carre", nom: "Carré", apercu: "$x^2$" },
   { id: "racine", nom: "Racine", apercu: "$\\sqrt{x}$" },
   { id: "fois", nom: "Multiplier", apercu: "$\\times$" },
