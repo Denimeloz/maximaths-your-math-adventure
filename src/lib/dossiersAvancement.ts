@@ -25,7 +25,7 @@ export function etatExercice(series: Serie[], dossier: Pick<DossierSuivi, "creat
     fait: true,
     series: faites.length,
     meilleur: Math.round(Math.max(...faites.map((s) => (s.score / s.score_max) * 100))),
-    dernier: faites.map((s) => s.created_at).sort((a, b) => +new Date(a) - +new Date(b)).at(-1) ?? null,
+    dernier: faites.map((s) => s.created_at).sort((a, b) => +new Date(a) - +new Date(b)).slice(-1)[0] ?? null,
   };
 }
 
@@ -40,7 +40,7 @@ export function avancement(series: Serie[], dossier: DossierSuivi): Avancement {
   const etats = dossier.exercices.map((i) => etatExercice(series, dossier, i));
   const faits = etats.filter((e) => e.fait).length;
   const dates = etats.map((e) => e.dernier).filter((d): d is string => !!d).sort((a, b) => +new Date(a) - +new Date(b));
-  return { faits, total: etats.length, pourcentage: etats.length ? Math.round((faits / etats.length) * 100) : 0, dernier: dates.at(-1) ?? null };
+  return { faits, total: etats.length, pourcentage: etats.length ? Math.round((faits / etats.length) * 100) : 0, dernier: dates.slice(-1)[0] ?? null };
 }
 
 /** « en retard » une fois la date limite passée, tant que tout n'est pas fait. */
