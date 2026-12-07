@@ -18,9 +18,9 @@ const Signaler = ({ questionId, saisies }: { questionId: string; saisies: string
       <button
         type="button"
         onClick={() => setEtat("ouvert")}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground underline underline-offset-4"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900 outline-none hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Flag className="h-4 w-4" /> Signaler une erreur
+        <Flag className="h-4 w-4 shrink-0" /> Une erreur dans cette question ? Signale-la
       </button>
     );
   }
