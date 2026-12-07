@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { History, Save, X } from "lucide-react";
 import Maths from "@/components/quiz/Maths";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { levelLabel } from "@/lib/levels";
-import { attenduEnTexte, essayer, separateur, texteEnAttendu, TYPES_CHAMP, verifierContenu, type Champ, type Contenu, type TypeChamp } from "@/lib/quiz/edition";
+import { attenduEnTexte, essayer, FORMULES, insererFormule, separateur, texteEnAttendu, TYPES_CHAMP, verifierContenu, type Champ, type Contenu, type Formule, type TypeChamp } from "@/lib/quiz/edition";
 import { enregistrerQuestion, lirePourCorriger } from "@/lib/quiz/questions-admin";
 import { masquerQuestion } from "@/lib/quiz/signalements";
 
@@ -27,18 +27,42 @@ const enChamp = (s: Saisie): Champ => ({
   ...(s.unite.trim() ? { unite: s.unite.trim() } : {}),
 });
 
-const Texte = ({ id, titre, valeur, onChange, lignes }: { id: string; titre: string; valeur: string; onChange: (v: string) => void; lignes: number }) => (
-  <div className="space-y-1">
-    <label htmlFor={id} className="block text-sm font-semibold">{titre}</label>
-    <Textarea id={id} rows={lignes} value={valeur} onChange={(e) => onChange(e.target.value)} className="font-mono text-sm" />
-    {valeur.trim() && (
-      <p className="whitespace-pre-wrap rounded-lg bg-muted/60 p-2">
-        <span className="mr-2 text-xs uppercase text-muted-foreground">Aperçu</span>
-        <Maths texte={valeur} />
-      </p>
-    )}
-  </div>
-);
+const Texte = ({ id, titre, valeur, onChange, lignes }: { id: string; titre: string; valeur: string; onChange: (v: string) => void; lignes: number }) => {
+  const zone = useRef<HTMLTextAreaElement>(null);
+
+  const inserer = (formule: Formule) => {
+    const z = zone.current;
+    if (!z) return;
+    const r = insererFormule(valeur, z.selectionStart, z.selectionEnd, formule);
+    onChange(r.texte);
+    // après l'affichage du nouveau texte, la partie à remplacer est sélectionnée
+    requestAnimationFrame(() => {
+      z.focus();
+      z.setSelectionRange(r.debut, r.fin);
+    });
+  };
+
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-semibold">{titre}</label>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Ajouter une formule : ${titre}`}>
+        {FORMULES.map((f) => (
+          <Button key={f.id} type="button" variant="outline" size="sm" onClick={() => inserer(f.id)} className="h-9 gap-2 px-3">
+            <Maths texte={f.apercu} />
+            <span className="text-xs">{f.nom}</span>
+          </Button>
+        ))}
+      </div>
+      <Textarea ref={zone} id={id} rows={lignes} value={valeur} onChange={(e) => onChange(e.target.value)} className="font-mono text-sm" />
+      {valeur.trim() && (
+        <p className="whitespace-pre-wrap rounded-lg bg-muted/60 p-2">
+          <span className="mr-2 text-xs uppercase text-muted-foreground">Aperçu</span>
+          <Maths texte={valeur} />
+        </p>
+      )}
+    </div>
+  );
+};
 
 const ChampReponse = ({ numero, saisie, onChange }: { numero: string; saisie: Saisie; onChange: (s: Saisie) => void }) => {
   const [essai, setEssai] = useState("");
@@ -164,8 +188,8 @@ const QuizEditeur = ({ questionId, onFermer, onEnregistre }: { questionId: strin
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Les formules s'écrivent entre deux signes $. Exemples : <code>$\dfrac&#123;3&#125;&#123;4&#125;$</code> pour une fraction,{" "}
-        <code>$x^2$</code> pour un carré, <code>$\sqrt&#123;5&#125;$</code> pour une racine, <code>$\times$</code> pour « multiplié par ».
+        Pour une formule, place le curseur dans la case, clique sur un bouton, puis remplace les lettres proposées.
+        Vérifie le résultat dans « Aperçu » : les élèves ne voient ni les signes $ ni les codes.
       </p>
 
       <Texte id="edit-enonce" titre="Énoncé" valeur={enonce} onChange={setEnonce} lignes={3} />

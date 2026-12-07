@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  attenduEnTexte, codesLies, essayer, memeContenu, texteEnAttendu, verifierContenu, type Contenu,
+  attenduEnTexte, codesLies, essayer, insererFormule, memeContenu, texteEnAttendu, verifierContenu, type Contenu,
 } from "../../src/lib/quiz/edition.ts";
 
 const question = (o: Partial<Contenu> = {}): Contenu => ({
@@ -59,4 +59,29 @@ test("deux contenus identiques sont reconnus, une différence suffit à les sép
   assert.equal(memeContenu(question(), question()), true);
   assert.equal(memeContenu(question(), question({ solution: "$6$" })), false);
   assert.equal(memeContenu(question(), question({ champs: [{ type: "nombre", attendu: "5", unite: "cm" }] })), false);
+});
+
+test("un bouton écrit la formule entre deux $ et sélectionne la partie à remplacer", () => {
+  const r = insererFormule("Calculer ", 9, 9, "fraction");
+  assert.equal(r.texte, "Calculer $\\dfrac{a}{b}$");
+  assert.equal(r.texte.slice(r.debut, r.fin), "a");
+  for (const [formule, partie] of [["carre", "x"], ["racine", "x"], ["vecteur", "AB"]] as const) {
+    const s = insererFormule("", 0, 0, formule);
+    assert.equal(s.texte.slice(s.debut, s.fin), partie, formule);
+  }
+});
+
+test("le texte sélectionné est repris dans la formule", () => {
+  assert.equal(insererFormule("Racine de 5.", 10, 11, "racine").texte, "Racine de $\\sqrt{5}$.");
+  assert.equal(insererFormule("AB", 0, 2, "vecteur").texte, "$\\overrightarrow{AB}$");
+  assert.equal(insererFormule("x+1", 0, 3, "carre").texte, "$(x+1)^2$");
+  const r = insererFormule("3", 0, 1, "fraction");
+  assert.equal(r.texte, "$\\dfrac{3}{b}$");
+  assert.equal(r.texte.slice(r.debut, r.fin), "b");
+});
+
+test("à l'intérieur d'une formule, aucun $ n'est ajouté", () => {
+  assert.equal(insererFormule("$2 $", 3, 3, "fois").texte, "$2 \\times $");
+  assert.equal(insererFormule("$y = $", 5, 5, "racine").texte, "$y = \\sqrt{x}$");
+  assert.equal(insererFormule("", 0, 0, "fois").texte, "$\\times$");
 });
