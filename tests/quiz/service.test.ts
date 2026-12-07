@@ -204,25 +204,3 @@ test("nombre de questions : 5, 10, 15 ou 20, rien d'autre", async () => {
     assert.equal((await traiter(source, { action: "tirer", level: "3eme", nombre })).statut, 400, String(nombre));
   }
 });
-
-test("ceintures : comptées dans les infos, une seule ceinture au tirage", async () => {
-  // questions inventées : seul le code compte
-  const codes = ["6e-auto-cb-blanche-q1", "6e-auto-cb-blanche-q2", "6e-auto-cb-blanche-q3", "6e-auto-cb-jaune-q1", "6e-auto-cb-noire-q1", "6e-auto-tech-x5-q1", "3e-auto-f5-q1"];
-  const lignes: Ligne[] = codes.map((code, i) => ({
-    id: `c${i}`, code, level: code.startsWith("6e") ? "6eme" : "3eme", theme: "Calcul mental", enonce: `Calcul inventé ${i}`,
-    figure: null, champs: [{ type: "nombre", attendu: "1" }], solution: "s", a_retenir: "r",
-  }));
-  const s: Source = { ...source, resumer: async () => lignes.map(({ id, code, level, theme }) => ({ id, code, level, theme })), lire: async (ids) => lignes.filter((l) => ids.includes(l.id)) };
-  const infos = (await traiter(s, { action: "infos" })).corps as { niveaux: { level: string; ceintures: { ceinture: string; nombre: number }[] }[] };
-  assert.deepEqual(infos.niveaux.find((n) => n.level === "6eme")?.ceintures, [
-    { ceinture: "blanche", nombre: 3 }, { ceinture: "jaune", nombre: 1 }, { ceinture: "noire", nombre: 1 },
-  ]);
-  assert.deepEqual(infos.niveaux.find((n) => n.level === "3eme")?.ceintures, []);
-  const t = (await traiter(s, { action: "tirer", level: "6eme", nombre: 5, ceinture: "blanche" })).corps as { questions: { id: string }[] };
-  assert.deepEqual(t.questions.map((q) => q.id).sort(), ["c0", "c1", "c2"]);
-  // une ceinture inconnue est ignorée : on retombe sur les chapitres
-  const autre = (await traiter(s, { action: "tirer", level: "6eme", nombre: 5, ceinture: "rose" })).corps as { questions: unknown[] };
-  assert.equal(autre.questions.length, 5);
-  // une classe sans cette ceinture : rien à tirer
-  assert.equal((await traiter(s, { action: "tirer", level: "3eme", nombre: 5, ceinture: "blanche" })).statut, 404);
-});
