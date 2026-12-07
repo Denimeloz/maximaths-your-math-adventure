@@ -118,6 +118,7 @@ const AdminInner = () => {
     const path = location.pathname;
     if (path === '/admin/courses') return 'courses';
     if (path === '/admin/users') return 'users';
+    if (path === '/admin/quiz-banque') return 'quiz-banque';
     return 'dashboard';
   };
   

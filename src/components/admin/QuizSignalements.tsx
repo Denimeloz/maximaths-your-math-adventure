@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Maths from "@/components/quiz/Maths";
+import QuizEditeur from "@/components/admin/QuizEditeur";
 import { Button } from "@/components/ui/button";
 import { classerSignalements, lireATraiter, masquerQuestion, type QuestionAdmin, type Signalement } from "@/lib/quiz/signalements";
 
@@ -20,6 +21,7 @@ export const QuizSignalements = ({ onChange }: { onChange?: () => void }) => {
   const [donnees, setDonnees] = useState<Awaited<ReturnType<typeof lireATraiter>> | null>(null);
   const [echec, setEchec] = useState("");
   const [attente, setAttente] = useState(false);
+  const [aCorriger, setACorriger] = useState<string | null>(null);
 
   const recharger = useCallback(async () => {
     try {
@@ -82,11 +84,13 @@ export const QuizSignalements = ({ onChange }: { onChange?: () => void }) => {
                   </li>
                 ))}
               </ul>
+              {aCorriger === id && <QuizEditeur questionId={id} onFermer={() => setACorriger(null)} onEnregistre={recharger} />}
               <div className="flex flex-wrap gap-2">
+                {aCorriger !== id && <Button onClick={() => setACorriger(id)}>Corriger la question</Button>}
                 <Button variant="outline" disabled={attente} onClick={() => agir(() => masquerQuestion(id, !question.hidden))}>
                   {question.hidden ? "Réafficher la question" : "Masquer la question"}
                 </Button>
-                <Button disabled={attente} onClick={() => agir(() => classerSignalements(liste.map((s) => s.id)))}>
+                <Button variant="outline" disabled={attente} onClick={() => agir(() => classerSignalements(liste.map((s) => s.id)))}>
                   Classer, c'est traité
                 </Button>
               </div>
