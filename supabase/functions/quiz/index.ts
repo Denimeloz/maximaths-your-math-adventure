@@ -1,7 +1,7 @@
 // Quiz d'automatismes. Fonction publique (les visiteurs jouent sans compte) : la correction se fait ici,
 // avec la clé serveur ; la table des questions n'est lisible par personne d'autre que les administrateurs.
 // - { action: "infos" } : classes et chapitres qui ont des questions
-// - { action: "tirer", level, nombre, themes?, ceinture?, historique? } : des questions, sans leurs réponses
+// - { action: "tirer", level, nombre, themes?, historique? } : des questions, sans leurs réponses
 // - { action: "corriger", id, saisies, partie? } : juste ou faux, la solution et « À retenir »
 // - { action: "reprendre", ids } : « Refaire mes erreurs »
 // - { action: "signaler", id, saisies, message? } : erreur dans une question (anonyme, en nombre limité)

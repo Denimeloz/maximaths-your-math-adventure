@@ -8,8 +8,6 @@ export interface Niveau {
   level: string;
   total: number;
   themes: { theme: string; nombre: number }[];
-  /** Les ceintures de calcul mental de la classe (vide s'il n'y en a pas). */
-  ceintures?: { ceinture: string; nombre: number }[];
 }
 
 export interface Correction {
@@ -53,10 +51,9 @@ export const tirerQuestions = async (
   themes: string[],
   historique: Historique,
   essais: number,
-  ceinture?: string | null,
 ) =>
   // `partie` n'est renvoyé qu'à un élève connecté
-  appeler<{ questions: QuestionPublique[]; partie?: string }>({ action: "tirer", level, nombre, themes, ceinture: ceinture ?? undefined, historique, essais });
+  appeler<{ questions: QuestionPublique[]; partie?: string }>({ action: "tirer", level, nombre, themes, historique, essais });
 
 export const corrigerReponse = (id: string, saisies: string[], partie?: string) =>
   appeler<Correction>({ action: "corriger", id, saisies, partie });

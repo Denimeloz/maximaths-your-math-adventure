@@ -1,7 +1,6 @@
 // Les choix avant de commencer : la classe, les chapitres, puis le nombre de questions et le temps.
 import { Check, Hourglass, Infinity as SansLimite, Timer, type LucideIcon } from "lucide-react";
 import type { Niveau } from "@/lib/quiz/api";
-import { MIN_QUESTIONS_CEINTURE, nomCeinture, PASTILLE, TAUX_CEINTURE } from "@/lib/quiz/ceintures";
 import { LEVEL_IDS, levelLabel, type LevelId } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +41,6 @@ interface Props {
   temps?: Temps;
   /** Quiz en direct : la durée de chaque question. */
   secondes?: number;
-  /** Quiz seul : la ceinture de calcul mental choisie (null : on choisit par chapitres). */
-  ceinture?: string | null;
-  /** Les ceintures déjà validées sur cet appareil pour cette classe. */
-  validees?: Record<string, number>;
-  onCeinture?: (ceinture: string | null) => void;
   onClasse: (level: string) => void;
   onThemes: (themes: string[]) => void;
   onNombre: (nombre: number) => void;
@@ -54,11 +48,8 @@ interface Props {
   onSecondes?: (secondes: number) => void;
 }
 
-const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, ceinture, validees = {}, onCeinture, onClasse, onThemes, onNombre, onTemps, onSecondes }: Props) => {
+const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, onThemes, onNombre, onTemps, onSecondes }: Props) => {
   const plusieursClasses = niveaux.length > 1;
-  // le mode « ceintures » n'existe que pour le quiz seul, et pour les classes qui ont des ceintures
-  const ceintures = onCeinture ? niveau.ceintures ?? [] : [];
-  const parCeintures = ceintures.length > 0 && !!ceinture;
   const decalage = plusieursClasses ? 1 : 0;
   // de la 6e à la terminale, quel que soit l’ordre reçu du serveur
   const rang = (n: Niveau) => LEVEL_IDS.indexOf(n.level as LevelId);
@@ -83,47 +74,7 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, ceinture, 
         </Etape>
       )}
 
-      <Etape numero={1 + decalage} titre={ceintures.length ? "Ton entraînement" : "Les chapitres"}>
-        {ceintures.length > 0 && (
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="group" aria-label="Mode d’entraînement">
-            {[{ id: false, label: "Par chapitre" }, { id: true, label: "Ceintures" }].map(({ id, label }) => (
-              <button key={label} type="button" aria-pressed={parCeintures === id}
-                onClick={() => onCeinture?.(id ? ceintures.find((c) => !validees[c.ceinture])?.ceinture ?? ceintures[0].ceinture : null)}
-                className={cn("rounded-full px-3 py-1.5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  parCeintures === id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-card")}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        {parCeintures ? (
-          <div>
-            <p className="mb-2 text-sm text-muted-foreground">
-              Du calcul mental, ceinture après ceinture. Pour valider une ceinture : {MIN_QUESTIONS_CEINTURE} questions ou plus
-              et {Math.round(TAUX_CEINTURE * 100)} % de bonnes réponses.
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {ceintures.map(({ ceinture: c }) => {
-                const actif = c === ceinture;
-                const faite = !!validees[c];
-                return (
-                  <button key={c} type="button" aria-pressed={actif} onClick={() => onCeinture?.(c)}
-                    className={cn(CASE, "flex min-w-0 items-center gap-3 px-3 py-3 text-left",
-                      actif ? "border-primary bg-primary/10 text-foreground" : LIBRE)}>
-                    <span aria-hidden="true" className={cn("h-6 w-6 shrink-0 rounded-full", PASTILLE[c])} />
-                    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{nomCeinture(c)}</span>
-                    {faite && (
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-rainbow-green">
-                        <Check className="h-4 w-4" aria-hidden="true" /> validée
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-        <>
+      <Etape numero={1 + decalage} titre="Les chapitres">
         <button type="button" aria-pressed={!themes.length} onClick={() => onThemes([])}
           className={cn(CASE, "mb-2 flex w-full items-center justify-between gap-3 px-4 py-3 text-left", !themes.length ? CHOISIE : LIBRE)}>
           <span className="font-semibold">Tous les chapitres</span>
@@ -146,8 +97,6 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, ceinture, 
             );
           })}
         </div>
-        </>
-        )}
       </Etape>
 
       <Etape numero={2 + decalage} titre="Ton quiz">
