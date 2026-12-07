@@ -117,3 +117,48 @@ export const memeContenu = (a: Contenu, b: Contenu): boolean =>
       (c.etiquette ?? "") === (b.champs[i].etiquette ?? "") &&
       (c.unite ?? "") === (b.champs[i].unite ?? ""),
   );
+
+/** Les formules que les boutons de l'éditeur écrivent à la place du professeur. */
+export const FORMULES = [
+  { id: "fraction", nom: "Fraction", apercu: "$\\dfrac{a}{b}$" },
+  { id: "carre", nom: "Carré", apercu: "$x^2$" },
+  { id: "racine", nom: "Racine", apercu: "$\\sqrt{x}$" },
+  { id: "fois", nom: "Multiplier", apercu: "$\\times$" },
+  { id: "vecteur", nom: "Vecteur", apercu: "$\\overrightarrow{AB}$" },
+] as const;
+export type Formule = (typeof FORMULES)[number]["id"];
+
+/**
+ * Écrit une formule à l'endroit du curseur. Le texte sélectionné est repris dans la formule ; hors d'une formule,
+ * les deux signes $ sont ajoutés. Renvoie le nouveau texte et ce qu'il faut sélectionner pour continuer à taper.
+ */
+export function insererFormule(texte: string, debut: number, fin: number, formule: Formule) {
+  const choisi = texte.slice(debut, fin).trim();
+  let code: string;
+  let repere: [number, number] | null = null; // la partie à remplacer, comptée dans `code`
+  if (formule === "fraction") {
+    const haut = choisi || "a";
+    code = `\\dfrac{${haut}}{b}`;
+    repere = choisi ? [code.length - 2, code.length - 1] : [7, 7 + haut.length];
+  } else if (formule === "carre") {
+    const base = choisi || "x";
+    code = /^([A-Za-z]|\d+)$/.test(base) ? `${base}^2` : `(${base})^2`;
+    if (!choisi) repere = [0, 1];
+  } else if (formule === "racine") {
+    code = `\\sqrt{${choisi || "x"}}`;
+    if (!choisi) repere = [6, 7];
+  } else if (formule === "vecteur") {
+    code = `\\overrightarrow{${choisi || "AB"}}`;
+    if (!choisi) repere = [16, 18];
+  } else {
+    code = `${choisi ? `${choisi} ` : ""}\\times `;
+  }
+
+  const dansUneFormule = (texte.slice(0, debut).replace(/\\\$/g, "").split("$").length - 1) % 2 === 1;
+  const ajoute = dansUneFormule ? code : `$${code.trimEnd()}$`;
+  const decalage = dansUneFormule ? 0 : 1;
+  const position = repere
+    ? { debut: debut + decalage + repere[0], fin: debut + decalage + repere[1] }
+    : { debut: debut + ajoute.length, fin: debut + ajoute.length };
+  return { texte: texte.slice(0, debut) + ajoute + texte.slice(fin), ...position };
+}
