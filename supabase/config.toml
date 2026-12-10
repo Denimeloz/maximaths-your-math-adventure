@@ -20,3 +20,7 @@ verify_jwt = false
 # le compte d'un élève connecté est vérifié dans la fonction
 [functions.quiz]
 verify_jwt = false
+
+# Suppression de son propre compte : personne connectée, vérifiée dans la fonction
+[functions.supprimer-mon-compte]
+verify_jwt = false

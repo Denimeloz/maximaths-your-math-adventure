@@ -1,3 +1,4 @@
+import { estNatif } from '@/lib/natif';
 import { supabase } from '@/integrations/supabase/client';
 
 // Clé publique VAPID (elle peut être publique : la clé privée reste dans les secrets de Supabase)
@@ -25,12 +26,15 @@ export const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+// Chargé seulement dans l'application : le site n'embarque pas le module natif
+const natif = () => import('@/lib/pushNatif');
+
 const pushSupported = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!VAPID_PUBLIC_KEY;
 
 // Enregistre le service worker (hors aperçu Lovable, qui affiche le site dans un cadre)
 export const registerServiceWorker = () => {
-  if (!('serviceWorker' in navigator) || window.self !== window.top) return;
+  if (estNatif() || !('serviceWorker' in navigator) || window.self !== window.top) return;
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined);
   });
@@ -43,6 +47,8 @@ const toUint8Array = (base64: string) => {
 };
 
 export const getPushState = async (): Promise<PushState> => {
+  // Dans l'application iPhone : notifications natives (APNs), pas de notifications web
+  if (estNatif()) return (await natif()).etatNatif();
   // Sur iPhone, les notifications ne marchent qu'une fois le site ajouté à l'écran d'accueil
   if (isIos() && !isStandalone()) return 'ios-install';
   if (!pushSupported()) return 'unsupported';
@@ -53,6 +59,7 @@ export const getPushState = async (): Promise<PushState> => {
 };
 
 export const enablePush = async (level?: string | null): Promise<PushState> => {
+  if (estNatif()) return signaler(await (await natif()).activerNatif(level));
   if (!pushSupported()) return 'unsupported';
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return signaler(permission === 'denied' ? 'denied' : 'off');
@@ -82,6 +89,7 @@ export const enablePush = async (level?: string | null): Promise<PushState> => {
 };
 
 export const disablePush = async (): Promise<PushState> => {
+  if (estNatif()) return signaler(await (await natif()).couperNatif());
   const registration = await navigator.serviceWorker.getRegistration();
   const subscription = await registration?.pushManager.getSubscription();
   if (subscription) {

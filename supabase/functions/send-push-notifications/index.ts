@@ -3,10 +3,13 @@
 // par la tâche planifiée chaque minute (voir docs/notifications-push.md).
 // Règle (choix du 24/10/2026) : une notification par document ; si plus de 5 documents partent en
 // 2 minutes, les suivants attendent 1 minute de calme et partent en un seul résumé.
-// Mode test : corps {"test": true} (et "endpoint" pour viser un seul appareil). Il est permis avec
+// Mode test : corps {"test": true} (et "endpoint" ou "jeton" pour viser un seul appareil). Il est permis avec
 // le mot de passe de la tâche planifiée ou depuis l'administration (compte administrateur connecté).
+// Application iPhone (10/12/2026) : la même annonce part aussi aux iPhone par APNs (Apple),
+// seulement si les clés APNS_* sont définies ; sans elles, rien ne change pour le site.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+import { importPKCS8, SignJWT } from "npm:jose@5.9.6";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -15,6 +18,14 @@ const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:maximathsclass@gmail.com";
 // Mot de passe de la tâche planifiée : la fonction est déployée sans vérification JWT
 const CRON_SECRET = Deno.env.get("CRON_SECRET");
+// Clé APNs (fichier .p8 du compte Apple Developer), facultative
+const APNS_KEY_ID = Deno.env.get("APNS_KEY_ID");
+const APNS_TEAM_ID = Deno.env.get("APNS_TEAM_ID");
+const APNS_PRIVATE_KEY = Deno.env.get("APNS_PRIVATE_KEY");
+const APNS_BUNDLE_ID = Deno.env.get("APNS_BUNDLE_ID") ?? "com.maximaths.app";
+// "true" pour les applications installées depuis Xcode (développement) ; TestFlight et l'App Store utilisent la production
+const APNS_SANDBOX = Deno.env.get("APNS_SANDBOX") === "true";
+const APNS_ACTIF = !!(APNS_KEY_ID && APNS_TEAM_ID && APNS_PRIVATE_KEY);
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !CRON_SECRET) {
   throw new Error("SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY et CRON_SECRET doivent être définis.");
@@ -74,16 +85,95 @@ const appareil = (userAgent: string | null) => {
   return `${systeme} / ${navigateur}`;
 };
 
-// Envoie un message à tous les abonnés (ou à un seul appareil), en parallèle, et l'écrit au journal
-const envoyer = async (kind: "test" | "document" | "resume", message: Message, endpoint?: string) => {
+type Resultat = { appareil: string; service: string; ok: boolean; code?: number; detail?: string };
+
+// Jeton d'authentification APNs (JWT ES256), valable 1 heure : on le refait toutes les 50 minutes
+let jetonApns: { valeur: string; cree: number } | null = null;
+const authApns = async () => {
+  if (jetonApns && Date.now() - jetonApns.cree < 50 * 60 * 1000) return jetonApns.valeur;
+  const cle = await importPKCS8(APNS_PRIVATE_KEY!.replace(/\\n/g, "\n"), "ES256");
+  const valeur = await new SignJWT({})
+    .setProtectedHeader({ alg: "ES256", kid: APNS_KEY_ID! })
+    .setIssuer(APNS_TEAM_ID!)
+    .setIssuedAt()
+    .sign(cle);
+  jetonApns = { valeur, cree: Date.now() };
+  return valeur;
+};
+
+// Envoie aux iPhone de l'application. Les jetons refusés par Apple (appareil désinstallé) sont retirés.
+const envoyerApns = async (message: Message, jeton?: string): Promise<{ resultats: Resultat[]; perimes: string[] }> => {
+  if (!APNS_ACTIF) return { resultats: [], perimes: [] };
+  let requete = supabaseAdmin.from("push_appareils_natifs").select("jeton").eq("plateforme", "ios");
+  if (jeton) requete = requete.eq("jeton", jeton.toLowerCase());
+  const { data: appareils, error } = await requete;
+  // Table absente tant que la migration n'est pas appliquée : on n'envoie rien aux iPhone
+  if (error) {
+    console.error("Appareils natifs illisibles", error.message);
+    return { resultats: [], perimes: [] };
+  }
+  if (!appareils?.length) return { resultats: [], perimes: [] };
+
+  const hote = APNS_SANDBOX ? "api.sandbox.push.apple.com" : "api.push.apple.com";
+  const auth = await authApns();
+  const charge = JSON.stringify({
+    aps: { alert: { title: message.title, body: message.body }, sound: "default" },
+    url: message.url,
+  });
+  const perimes: string[] = [];
+  const resultats = await Promise.all(appareils.map(async ({ jeton: j }): Promise<Resultat> => {
+    try {
+      const reponse = await fetch(`https://${hote}/3/device/${j}`, {
+        method: "POST",
+        headers: {
+          authorization: `bearer ${auth}`,
+          "apns-topic": APNS_BUNDLE_ID,
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "apns-expiration": String(Math.floor(Date.now() / 1000) + 60 * 60 * 24),
+          "apns-collapse-id": message.tag.slice(0, 64),
+        },
+        body: charge,
+      });
+      if (reponse.ok) return { appareil: "Application iPhone", service: hote, ok: true, code: reponse.status };
+      const detail = (await reponse.text()).slice(0, 300);
+      // 410 ou jeton inconnu : l'application a été désinstallée ou les notifications coupées
+      if (reponse.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(detail)) perimes.push(j);
+      console.error("Échec d'envoi APNs", reponse.status, detail);
+      return { appareil: "Application iPhone", service: hote, ok: false, code: reponse.status, detail };
+    } catch (e) {
+      return { appareil: "Application iPhone", service: hote, ok: false, detail: String((e as Error).message ?? e).slice(0, 300) };
+    }
+  }));
+  if (perimes.length > 0) {
+    await supabaseAdmin.from("push_appareils_natifs").delete().in("jeton", perimes);
+  }
+  return { resultats, perimes };
+};
+
+// Envoie un message à tous les abonnés (ou à un seul appareil), en parallèle, et l'écrit au journal.
+// cible.endpoint : un seul navigateur ; cible.jeton : un seul iPhone ; rien : tout le monde.
+const envoyer = async (
+  kind: "test" | "document" | "resume",
+  message: Message,
+  cible: { endpoint?: string; jeton?: string } = {},
+) => {
+  const { endpoint, jeton } = cible;
+  // Une panne côté Apple (clé mal copiée, réseau) ne doit jamais empêcher l'envoi aux navigateurs
+  const natif = (endpoint && !jeton ? Promise.resolve({ resultats: [] as Resultat[], perimes: [] as string[] }) : envoyerApns(message, jeton))
+    .catch((e) => {
+      console.error("Échec APNs", (e as Error).message);
+      return { resultats: [{ appareil: "Application iPhone", service: "apns", ok: false, detail: String((e as Error).message ?? e).slice(0, 300) }] as Resultat[], perimes: [] as string[] };
+    });
   let requete = supabaseAdmin.from("push_subscriptions").select("endpoint, p256dh, auth, user_agent");
   if (endpoint) requete = requete.eq("endpoint", endpoint);
-  const { data: abonnes, error } = await requete;
+  const { data: abonnesWeb, error } = jeton ? { data: [], error: null } : await requete;
   if (error) throw new Error(error.message);
+  const abonnes = abonnesWeb ?? [];
 
   const charge = JSON.stringify(message);
   const perimes: string[] = [];
-  const resultats = await Promise.all((abonnes ?? []).map(async (a) => {
+  const resultatsWeb = await Promise.all(abonnes.map(async (a): Promise<Resultat> => {
     const service = new URL(a.endpoint).host;
     try {
       const reponse = await webpush.sendNotification(
@@ -105,6 +195,9 @@ const envoyer = async (kind: "test" | "document" | "resume", message: Message, e
   if (perimes.length > 0) {
     await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", perimes);
   }
+  const iphone = await natif;
+  const resultats = [...resultatsWeb, ...iphone.resultats];
+  const supprimes = perimes.length + iphone.perimes.length;
   const reussis = resultats.filter((r) => r.ok).length;
   await supabaseAdmin.from("push_send_log").insert({
     kind,
@@ -113,9 +206,9 @@ const envoyer = async (kind: "test" | "document" | "resume", message: Message, e
     devices: resultats.length,
     delivered: reussis,
     failed: resultats.length - reussis,
-    details: { resultats, abonnes_supprimes: perimes.length },
+    details: { resultats, abonnes_supprimes: supprimes },
   });
-  return { appareils: resultats.length, reussis, resultats, abonnes_supprimes: perimes.length };
+  return { appareils: resultats.length, reussis, resultats, abonnes_supprimes: supprimes };
 };
 
 // Réserve des annonces avant de les envoyer : si deux appels arrivent en même temps, une annonce
@@ -217,7 +310,10 @@ Deno.serve(async (req) => {
         body: "Si tu lis ce message, les notifications fonctionnent sur cet appareil.",
         url: "/nouveautes",
         tag: `maximaths-test-${Date.now()}`,
-      }, typeof corps.endpoint === "string" ? corps.endpoint : undefined);
+      }, {
+        endpoint: typeof corps.endpoint === "string" ? corps.endpoint : undefined,
+        jeton: typeof corps.jeton === "string" ? corps.jeton : undefined,
+      });
       return json({ mode: "test", ...bilan });
     }
 
