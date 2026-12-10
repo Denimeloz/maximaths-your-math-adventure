@@ -45,6 +45,9 @@ const ouvrirAdresse = async (adresse: string, element: Element | null) => {
 export const initNatif = () => {
   if (!estNatif()) return;
 
+  // Notifications de l'application : ouvrir la bonne page au toucher, rafraîchir le jeton de l'appareil
+  void import('@/lib/pushNatif').then(({ initNotificationsNatives }) => initNotificationsNatives());
+
   let dernierClic: Element | null = null;
 
   const ouvrir = window.open.bind(window);
