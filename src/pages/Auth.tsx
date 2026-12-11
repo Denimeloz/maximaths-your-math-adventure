@@ -57,7 +57,7 @@ const Auth = () => {
     const parsed = signInSchema.safeParse({ email, password });
     if (!parsed.success) {
       const f: Record<string, string> = {};
-      parsed.error.errors.forEach(err => { if (err.path[0]) f[err.path[0] as string] = err.message; });
+      parsed.error.issues.forEach(err => { if (err.path[0]) f[err.path[0] as string] = err.message; });
       setErrors(f);
       return;
     }
