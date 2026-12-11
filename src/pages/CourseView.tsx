@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -371,7 +372,7 @@ const CourseView = () => {
                           </div>
                           <div 
                             className="prose prose-sm max-w-none font-body text-foreground/90 prose-headings:font-display prose-headings:text-foreground prose-strong:text-foreground prose-a:text-primary"
-                            dangerouslySetInnerHTML={{ __html: lesson.content }}
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(lesson.content) }}
                           />
 
                         </div>
