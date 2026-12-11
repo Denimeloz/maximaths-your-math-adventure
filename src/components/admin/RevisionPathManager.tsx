@@ -129,7 +129,8 @@ export const RevisionPathManager: React.FC = () => {
     setUploading(true);
     const ext = file.name.split('.').pop();
     const path = `parcours-revision/${level}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from('course-files').upload(path, file, { upsert: true });
+    // upsert:false obligatoire : la migration du 07/12 a supprimé la lecture (SELECT) du stockage, or un envoi avec upsert:true la réclame (« new row violates row-level security policy »)
+    const { error } = await supabase.storage.from('course-files').upload(path, file, { upsert: false });
     setUploading(false);
     if (error) {
       toast({ title: 'Erreur de téléversement', description: error.message, variant: 'destructive' });
