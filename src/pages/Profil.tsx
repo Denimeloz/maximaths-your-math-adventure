@@ -127,7 +127,7 @@ const Profil: React.FC = () => {
     if (f.size > 3 * 1024 * 1024) return toast.error('Image trop lourde (3 Mo au plus)');
     const extension = f.name.split('.').pop()?.toLowerCase() || 'jpg';
     const chemin = `${user.id}/avatar-${Date.now()}.${extension}`;
-    const { error } = await supabase.storage.from('avatars').upload(chemin, f, { upsert: true, contentType: f.type });
+    const { error } = await supabase.storage.from('avatars').upload(chemin, f, { upsert: false, contentType: f.type });
     if (error) return toast.error('Envoi de la photo impossible', { description: error.message });
     const url = supabase.storage.from('avatars').getPublicUrl(chemin).data.publicUrl;
     await supabase.from('profiles').update({ avatar_url: url }).eq('user_id', user.id);
