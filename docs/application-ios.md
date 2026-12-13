@@ -50,7 +50,7 @@ npm run build
 npx cap sync ios
 ```
 
-Toute nouvelle dépendance doit aussi aller dans `bun.lock` (`npx bun install --lockfile-only`) : le déploiement Cloudflare installe avec bun.
+Les dépendances s'installent avec npm (`package-lock.json` seulement, y compris sur Cloudflare). Ne pas recréer `bun.lock` : un second verrou oublié a bloqué la mise en ligne du 11 au 13/12/2026.
 
 ## À vérifier sur un vrai iPhone
 
