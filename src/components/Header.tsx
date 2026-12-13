@@ -40,7 +40,9 @@ const Header = () => {
   const menuRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  // Bouton de connexion : seulement quand on sait que personne n'est connecté (évite un clignotement)
+  const showLogin = !user && !authLoading;
   const isHomePage = location.pathname === '/';
   const [searchOpen, setSearchOpen] = useState(false);
   const { years, classes, selectedYearId, setSelectedYearId } = useAcademicYears();
@@ -165,7 +167,7 @@ const Header = () => {
             <Button asChild variant="nav" size="sm" className="gap-2 rounded-full hover:bg-rainbow-green/20">
               <Link to="/">
                 <Home className="w-4 h-4 text-rainbow-green" />
-                Accueil
+                <span className="sr-only 2xl:not-sr-only">Accueil</span>
               </Link>
             </Button>
           )}
@@ -284,17 +286,26 @@ const Header = () => {
             </Link>
           )}
 
+          {showLogin && (
+            <Button asChild variant="outline" size="sm" className="gap-2 rounded-full ml-1 border-2 border-primary text-primary">
+              <Link to="/auth" title="Se connecter">
+                <UserRound className="w-4 h-4" />
+                <span className="sr-only xl:not-sr-only">Se connecter</span>
+              </Link>
+            </Button>
+          )}
+
           <Button asChild size="sm" className="gap-2 rounded-full ml-1">
-            <Link to="/ressources-parents">
+            <Link to="/ressources-parents" title="Espace parents">
               <UsersRound className="w-4 h-4" />
-              Espace parents
+              <span className="sr-only xl:not-sr-only">Espace parents</span>
             </Link>
           </Button>
 
           <Button asChild variant="nav" size="sm" className="gap-2 rounded-full hover:bg-rainbow-pink/20">
-            <Link to="/about">
+            <Link to="/about" title="À propos">
               <Info className="w-4 h-4 text-rainbow-pink" />
-              À propos
+              <span className="sr-only 2xl:not-sr-only">À propos</span>
             </Link>
           </Button>
         </nav>
@@ -329,6 +340,13 @@ const Header = () => {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-sky-cloud border-t-2 border-border max-h-[80vh] overflow-y-auto">
           <nav className="container mx-auto px-4 py-4 flex flex-col gap-1" aria-label="Navigation principale">
+            {showLogin && (
+              <Link to="/auth" onClick={closeAll} className="flex shrink-0 items-center justify-center gap-2 h-12 px-3 mb-1 rounded-xl font-body font-bold bg-primary text-primary-foreground">
+                <UserRound className="w-5 h-5" />
+                Se connecter
+              </Link>
+            )}
+
             {!isHomePage && (
               <Link to="/" onClick={closeAll} className="flex items-center gap-3 h-12 px-3 rounded-xl font-body font-bold hover:bg-muted">
                 <Home className="w-5 h-5 text-primary" />
