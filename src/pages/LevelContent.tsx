@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Banniere from '@/components/classes/Banniere';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -8,7 +9,7 @@ import NotFound from '@/pages/NotFound';
 import PhotoLightbox, { type LightboxImage } from '@/components/PhotoLightbox';
 import { fetchSiteLabels } from '@/lib/siteLabels';
 import { LEVEL_LABELS, isLevelId, levelStyle, type LevelId } from '@/lib/levels';
-import { CHAPTER_SECTIONS, isLevelContentType, usesNewArchitecture, type LevelContentType } from '@/lib/levelMenus';
+import { CHAPTER_SECTIONS, getLevelMenu, isLevelContentType, levelMenuPath, usesNewArchitecture, type LevelContentType } from '@/lib/levelMenus';
 
 import { Button } from '@/components/ui/button';
 import { ResourceLinks } from '@/components/ResourceLinks';
@@ -235,6 +236,30 @@ interface GamesGeniallyItem {
   file_url: string | null;
   links: { title: string; url: string }[] | null;
 }
+
+/** Toutes les rubriques de la classe sur une ligne : on passe de l'une à l'autre sans revenir à l'accueil. */
+const OngletsRubriques = ({ level, type, yearId, isNew, libelles }: { level: string; type: string; yearId: string | null; isNew: boolean; libelles: Record<string, string> }) => {
+  const rangee = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const ligne = rangee.current;
+    const courante = ligne?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (ligne && courante) ligne.scrollTo({ left: courante.offsetLeft - (ligne.clientWidth - courante.clientWidth) / 2 });
+  }, [type, yearId]);
+
+  return (
+    <nav ref={rangee} aria-label="Rubriques de la classe" className="relative mx-auto flex max-w-4xl gap-2 overflow-x-auto pb-2">
+      {getLevelMenu(level, isNew).map((item) => (
+        <Link key={item.id} to={levelMenuPath(level, item.id, yearId)} aria-current={item.id === type ? 'page' : undefined}
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-b-4 px-4 py-2 text-sm font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring ${
+            item.id === type ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary'
+          }`}>
+          <item.icon className="h-4 w-4" aria-hidden="true" />
+          {libelles[item.id] || item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+};
 
 const LevelContent = () => {
   const { levelId, contentType } = useParams<{ levelId: string; contentType: string }>();
@@ -1108,23 +1133,20 @@ const LevelContent = () => {
           Retour
         </Button>
 
-        {/* Hero Section */}
-        <div className="text-center mb-12">
-          <div className={`inline-flex items-center gap-2 px-4 py-2 ${style.tintStrong} rounded-full mb-6`}>
-            <Icon className={`w-5 h-5 ${style.text}`} />
-            <span className={`${style.text} font-body font-semibold`}>
-              {levelLabels[level]} • {displayConfig.title}
+        {/* La classe, puis ses rubriques en onglets */}
+        <div className="mx-auto mb-4 max-w-4xl">
+          <Banniere level={level} compacte titre="p" />
+        </div>
+        {yearResolved && <OngletsRubriques level={level} type={type} yearId={resolvedYearId} isNew={isNewArchitecture} libelles={siteLabels} />}
+
+        <div className="mb-8 mt-6 text-center">
+          <h1 className="flex items-center justify-center gap-3 font-display text-3xl text-foreground md:text-4xl">
+            <Icon className={`h-8 w-8 shrink-0 ${style.text}`} aria-hidden="true" />
+            <span>
+              {displayConfig.title} <span className="text-rainbow">{levelLabels[level]}</span>
             </span>
-          </div>
-          
-          <h1 className="text-4xl md:text-5xl font-display text-foreground mb-4">
-            {displayConfig.title}
-            <span className="text-rainbow"> {levelLabels[level]}</span>
           </h1>
-          
-          <p className="text-xl text-muted-foreground font-body max-w-2xl mx-auto">
-            {displayConfig.description} pour le niveau {levelLabels[level]}
-          </p>
+          <p className="mx-auto mt-2 max-w-2xl font-body text-muted-foreground">{displayConfig.description}</p>
         </div>
 
         {/* Content */}

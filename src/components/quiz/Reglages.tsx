@@ -1,7 +1,8 @@
 // Les choix avant de commencer : la classe, les chapitres, puis le nombre de questions et le temps.
 import { Check, Hourglass, Infinity as SansLimite, Sparkles, Timer, X, Zap, type LucideIcon } from "lucide-react";
+import OngletsClasses from "@/components/classes/OngletsClasses";
 import type { Niveau } from "@/lib/quiz/api";
-import { LEVEL_IDS, levelLabel, type LevelId } from "@/lib/levels";
+import { LEVEL_IDS, type LevelId } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 export type Temps = "question" | "total" | "aucun";
@@ -65,17 +66,11 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, 
     <div className="space-y-7">
       {plusieursClasses && (
         <Etape numero={1} titre="Ta classe">
-          <div className="grid grid-cols-3 gap-2">
-            {[...niveaux].sort((a, b) => rang(a) - rang(b)).map((n) => {
-              const actif = n.level === niveau.level;
-              return (
-                <button key={n.level} type="button" aria-pressed={actif} onClick={() => onClasse(n.level)}
-                  className={cn(CASE, "px-1 py-3.5 text-center", actif ? cn(CHOISIE, "shadow-md") : LIBRE)}>
-                  <span className="block font-display text-base font-semibold sm:text-lg">{levelLabel(n.level)}</span>
-                </button>
-              );
-            })}
-          </div>
+          <OngletsClasses
+            classes={[...niveaux].sort((a, b) => rang(a) - rang(b)).map((n) => ({ id: n.level }))}
+            choisie={niveau.level}
+            onChoisir={onClasse}
+          />
         </Etape>
       )}
 

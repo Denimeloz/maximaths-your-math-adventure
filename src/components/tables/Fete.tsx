@@ -4,7 +4,7 @@ import confetti from "canvas-confetti";
 import { motion } from "motion/react";
 import { Star } from "lucide-react";
 import FeuDArtifice from "@/components/quiz/direct/FeuDArtifice";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 
 /** Une gerbe de confettis (rien si l'appareil demande moins d'animations). */

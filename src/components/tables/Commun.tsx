@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Check, Delete, Sparkles, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { TABLES } from "@/lib/tables/moteur";
-import { jouer, useSon, vibrer } from "@/lib/tables/sons";
+import { jouer, useSon, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 
 /** Le relief d'une touche : un bord épais en bas, qui s'écrase quand on appuie. */

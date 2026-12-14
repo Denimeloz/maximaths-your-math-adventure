@@ -15,7 +15,7 @@ import Recolte from "@/components/tables/Recolte";
 import { useAuth } from "@/contexts/AuthContext";
 import { TABLES, tablesFaibles, tablesNonVues } from "@/lib/tables/moteur";
 import { useProgres } from "@/lib/tables/progres";
-import { jouer } from "@/lib/tables/sons";
+import { jouer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 
 const JEUX: { id: Jeu; nom: string; detail: string; duo?: boolean }[] = [

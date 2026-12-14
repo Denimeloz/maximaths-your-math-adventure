@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import SerieExercice from "@/components/exercices/SerieExercice";
+import OngletsClasses from "@/components/classes/OngletsClasses";
 import { NB_QUESTIONS, fr, type Niveau } from "@/lib/exercices/commun";
 import { NIVEAUX, chapitresDuNiveau, niveauDepuis, trouverChapitre } from "@/lib/exercices/catalogue";
 import { meilleur } from "@/lib/exercices/scores";
@@ -71,22 +72,7 @@ const ExercicesInteractifs = () => {
               Chaque série compte {NB_QUESTIONS} questions. Tu as trois essais par question et un indice si tu bloques : plus tu trouves vite, plus tu gagnes de points. Les nombres changent à chaque nouvelle série.
             </p>
 
-            <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
-              {NIVEAUX.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={n.id === niveau}
-                  onClick={() => aller({ classe: n.id })}
-                  className={`rounded-full px-5 py-2 font-display text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                    n.id === niveau ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  {n.titre}
-                </button>
-              ))}
-            </div>
+            <OngletsClasses onglets classes={NIVEAUX} choisie={niveau} onChoisir={(classe) => aller({ classe })} className="mb-3" />
 
             <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Chapitre</p>
             <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Chapitre">

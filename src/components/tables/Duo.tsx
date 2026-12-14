@@ -10,7 +10,7 @@ import { Flame, Wand2, X } from "lucide-react";
 import { Avatar } from "@/components/quiz/direct/Avatar";
 import FeuDArtifice from "@/components/quiz/direct/FeuDArtifice";
 import { melanger, points, propositions, tirer, type Fait } from "@/lib/tables/moteur";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { BoutonJouer, BoutonSon, Cadre, Choix, Pave, RELIEF } from "./Commun";
 import { confettis } from "./Fete";

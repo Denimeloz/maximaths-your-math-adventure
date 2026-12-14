@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ListChecks, Users, XCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ListChecks, Play, Users, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
@@ -11,6 +12,9 @@ import Resultats from "@/components/quiz/Resultats";
 import Signaler from "@/components/quiz/Signaler";
 import Masquer from "@/components/quiz/Masquer";
 import Reglages, { SECONDES_PAR_QUESTION, type Temps } from "@/components/quiz/Reglages";
+import { Anneau, Progression, Scene, Score, Serie } from "@/components/quiz/Scene";
+import { BoutonJouer, BoutonSon, RELIEF } from "@/components/tables/Commun";
+import { confettis, FinDePartie } from "@/components/tables/Fete";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   corrigerReponse,
@@ -26,6 +30,7 @@ import { lireChapitres, type Chapitre } from "@/lib/quiz/notes";
 import { bilan } from "@/lib/quiz/maitrise";
 import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
 import { levelLabel, quizLevels } from "@/lib/levels";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 
 // En 1re, les calculs sont longs : pas de chrono d'office
@@ -36,10 +41,8 @@ interface Resultat {
   enregistree: boolean;
 }
 
-const duree = (secondes: number) => {
-  const s = Math.max(0, Math.ceil(secondes));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
+/** Les bonnes réponses qui se suivent à la fin de la liste. */
+const enSerie = (resultats: Resultat[]) => resultats.length - 1 - resultats.map((r) => r.juste).lastIndexOf(false);
 
 const Quiz = () => {
   const navigate = useNavigate();
@@ -141,6 +144,7 @@ const Quiz = () => {
     setFini(false);
     setRestant(temps === "total" ? liste.length * SECONDES_PAR_QUESTION : SECONDES_PAR_QUESTION);
     window.scrollTo({ top: 0 });
+    jouer("depart");
   };
 
   const commencer = async () => {
@@ -179,6 +183,8 @@ const Quiz = () => {
       setCorrection(reponse);
       setResultats((r) => [...r, { question, juste: reponse.juste, enregistree: !!reponse.enregistree }]);
       noterPassage(question.id, reponse.juste);
+      jouer(reponse.juste ? "juste" : "faux");
+      vibrer(reponse.juste ? 40 : 160);
     } catch (e) {
       setMessage((e as Error).message);
       // plus de temps et pas de réseau : une minute de plus pour réessayer
@@ -218,6 +224,22 @@ const Quiz = () => {
     else setFini(true);
   }, [restant, tourne, temps, valider]);
 
+  const serie = enSerie(resultats);
+  // une bonne réponse se fête, un peu plus fort quand elles se suivent
+  useEffect(() => {
+    if (!correction?.juste) return;
+    confettis(0.5, 0.75, serie >= 3 ? 90 : 35);
+    if (serie < 3) return;
+    const id = window.setTimeout(() => jouer("serie"), 250);
+    return () => window.clearTimeout(id);
+  }, [correction, serie]);
+
+  // les cinq dernières secondes s'entendent
+  const seconde = Math.ceil(restant);
+  useEffect(() => {
+    if (tourne && seconde <= 5 && seconde > 0) jouer("compte");
+  }, [tourne, seconde]);
+
   useEffect(() => {
     if (correction) suivantRef.current?.focus({ preventScroll: true });
   }, [correction]);
@@ -240,6 +262,8 @@ const Quiz = () => {
   const gardee = !!partie && resultats.length > 0 && resultats.every((r) => r.enregistree);
   const eleve = !!user && !isAdmin;
   const aRefaire = questions.filter((q) => !resultats.some((r) => r.question.id === q.id && r.juste));
+  const pourcentage = questions.length ? Math.round((100 * justes) / questions.length) : 0;
+  const etoiles = pourcentage >= 90 ? 3 : pourcentage >= 70 ? 2 : pourcentage >= 40 ? 1 : 0;
 
   return (
     <PageTheme>
@@ -248,29 +272,32 @@ const Quiz = () => {
         <Button variant="ghost" onClick={() => (questions.length ? setQuestions([]) : navigate("/automatismes"))} className="mb-4">
           <ArrowLeft className="mr-2 h-4 w-4" /> {questions.length ? "Quitter le quiz" : "Automatismes"}
         </Button>
-        <div className="mb-6 flex items-center gap-3">
-          <ListChecks className="h-8 w-8 shrink-0 text-rainbow-purple" />
-          <h1 className="font-display text-2xl text-foreground sm:text-3xl">
-            Quiz {questions.length ? `· ${levelLabel(level)}` : "d'automatismes"}
-          </h1>
-        </div>
+        {/* les réglages : l'entrée de la scène */}
+        {!questions.length && (
+          <Scene className="mb-5 px-5 py-6 text-center">
+            <BoutonSon className="absolute right-3 top-3 border-white/30 bg-white/10 text-white" />
+            <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 13 }}
+              className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 text-indigo-950 shadow-lg">
+              <ListChecks className="h-9 w-9" aria-hidden="true" />
+            </motion.span>
+            <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Quiz d'automatismes</h1>
+            <p className="mt-1 text-indigo-100">Réponds juste, enchaîne les bonnes réponses, décroche les trois étoiles.</p>
+            <Link to={`/quiz/direct?classe=${level}`}
+              className={cn(RELIEF, "mt-4 inline-flex items-center gap-2.5 rounded-2xl border-white/40 bg-white/10 px-4 py-3 text-left")}>
+              <Users className="h-6 w-6 shrink-0 text-amber-300" aria-hidden="true" />
+              <span>
+                <span className="block font-display font-semibold">Jouer à plusieurs, en direct</span>
+                <span className="block text-sm text-indigo-100">Crée une partie ou rejoins-la avec un code.</span>
+              </span>
+              <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </Link>
+          </Scene>
+        )}
 
         {message && (
           <p role="alert" className="mb-4 rounded-xl border-2 border-destructive/40 bg-card p-3 text-destructive">
             {message}
           </p>
-        )}
-
-        {!questions.length && (
-          <Link to={`/quiz/direct?classe=${level}`}
-            className="mb-4 flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-            <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-display font-semibold">Jouer à plusieurs, en direct</span>
-              <span className="block text-sm text-primary-foreground/80">Crée une partie ou rejoins-la avec un code.</span>
-            </span>
-            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-          </Link>
         )}
 
         {!questions.length && (
@@ -322,9 +349,10 @@ const Quiz = () => {
                       {levelLabel(level)} · {themes.length ? `${themes.length} chapitre${themes.length > 1 ? "s" : ""}` : "tous les chapitres"} ·{" "}
                       {disponibles} question{disponibles > 1 ? "s" : ""}
                     </p>
-                    <Button size="lg" className="w-full" onClick={commencer} disabled={attente || isLoading}>
+                    <BoutonJouer onClick={commencer} disabled={attente || isLoading}>
+                      <Play className="mr-2 h-5 w-5 fill-current" aria-hidden="true" />
                       {attente ? "Préparation..." : "Commencer"}
-                    </Button>
+                    </BoutonJouer>
                   </div>
                 )}
                 {!isLoading && restants !== null && restants > 0 && (
@@ -356,90 +384,118 @@ const Quiz = () => {
         )}
 
         {enJeu && (
-          <section className="card-sticker space-y-5 border-rainbow-purple/30 bg-card p-5">
-            <div className="flex items-center justify-between text-sm font-semibold text-muted-foreground">
-              <span>Question {index + 1} / {questions.length} · {question.theme}</span>
-              {temps !== "aucun" && !correction && (
-                <span className={cn("inline-flex items-center gap-1 tabular-nums", restant <= 10 && "text-destructive")} role="timer">
-                  <Clock className="h-4 w-4" /> {duree(restant)}
-                </span>
+          <Scene className="space-y-4 p-3 sm:p-5">
+            <div className="flex items-center gap-3 px-1">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-xl font-bold text-white">
+                  <span className="sr-only sm:not-sr-only">Question </span>
+                  {index + 1} <span className="text-indigo-200">/ {questions.length}</span>
+                </h1>
+                <p className="truncate text-sm text-indigo-100">{levelLabel(level)} · {question.theme}</p>
+              </div>
+              <Serie n={serie} />
+              <BoutonSon className="border-white/30 bg-white/10 text-white" />
+              {temps !== "aucun" && (
+                <Anneau restant={restant} total={temps === "total" ? questions.length * SECONDES_PAR_QUESTION : SECONDES_PAR_QUESTION} />
               )}
             </div>
-            <Question
-              key={question.id}
-              question={question}
-              saisies={saisies}
-              verrouille={!!correction}
-              onSaisies={setSaisies}
-              onValider={valider}
-            />
+            <Progression etats={questions.map((q) => resultats.find((r) => r.question.id === q.id)?.juste)} courante={index} />
 
-            {!correction && (
-              <Button size="lg" className="w-full" onClick={valider} disabled={attente}>
-                {attente ? "Correction..." : "Valider"}
-              </Button>
-            )}
+            <motion.section key={question.id} initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 26 }}
+              className="space-y-5 rounded-3xl bg-card p-4 text-foreground shadow-xl sm:p-5">
+              <Question
+                question={question}
+                saisies={saisies}
+                verrouille={!!correction}
+                onSaisies={setSaisies}
+                onValider={valider}
+              />
 
-            {correction && (
-              <div className="space-y-3" aria-live="polite">
-                <p className={cn("flex items-center gap-2 font-display text-2xl", correction.juste ? "text-rainbow-green" : "text-destructive")}>
-                  {correction.juste ? <CheckCircle2 className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
-                  {correction.juste ? "Bravo !" : "Pas encore"}
-                </p>
-                {correction.champs.map(
-                  (c, i) => c.message && <p key={i} className="text-sm text-muted-foreground">{c.message}</p>,
-                )}
-                <p>
-                  <span className="font-semibold">Bonne réponse : </span>
-                  <Maths texte={correction.solution} />
-                </p>
-                {correction.aRetenir && (
-                  <p className="rounded-xl bg-muted/60 p-3">
-                    <span className="font-semibold">À retenir : </span>
-                    <Maths texte={correction.aRetenir} />
+              {!correction && (
+                <BoutonJouer onClick={valider} disabled={attente}>
+                  {attente ? "Correction..." : "Valider"}
+                </BoutonJouer>
+              )}
+
+              {correction && (
+                <div className="space-y-3" aria-live="polite">
+                  <motion.p initial={{ scale: 0.5, opacity: 0 }} animate={correction.juste ? { scale: 1, opacity: 1 } : { scale: 1, opacity: 1, x: [0, -10, 10, -6, 6, 0] }}
+                    className={cn("flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-display text-2xl font-bold text-white",
+                      correction.juste ? "bg-gradient-to-b from-green-500 to-green-600" : "bg-gradient-to-b from-rose-500 to-rose-600")}>
+                    {correction.juste ? <CheckCircle2 className="h-7 w-7" aria-hidden="true" /> : <XCircle className="h-7 w-7" aria-hidden="true" />}
+                    {correction.juste ? "Bravo !" : "Pas encore"}
+                  </motion.p>
+                  {correction.champs.map(
+                    (c, i) => c.message && <p key={i} className="text-sm text-muted-foreground">{c.message}</p>,
+                  )}
+                  <p>
+                    <span className="font-semibold">Bonne réponse : </span>
+                    <Maths texte={correction.solution} />
                   </p>
-                )}
-                <Signaler key={question.id} questionId={question.id} saisies={question.champs.map((_, i) => saisies[i] ?? "")} />
-                {isAdmin && <Masquer key={`masquer-${question.id}`} questionId={question.id} />}
-                <Button ref={suivantRef} size="lg" className="w-full" onClick={suivant}>
-                  {index + 1 < questions.length ? "Question suivante" : "Voir ma note"}
-                </Button>
-              </div>
-            )}
-          </section>
+                  {correction.aRetenir && (
+                    <p className="rounded-xl border-l-4 border-amber-400 bg-muted/60 p-3">
+                      <span className="font-semibold">À retenir : </span>
+                      <Maths texte={correction.aRetenir} />
+                    </p>
+                  )}
+                  <Signaler key={question.id} questionId={question.id} saisies={question.champs.map((_, i) => saisies[i] ?? "")} />
+                  {isAdmin && <Masquer key={`masquer-${question.id}`} questionId={question.id} />}
+                  <Button ref={suivantRef} size="lg" className="w-full" onClick={suivant}>
+                    {index + 1 < questions.length ? "Question suivante" : "Voir ma note"}
+                    <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </motion.section>
+          </Scene>
         )}
 
         {fini && questions.length > 0 && (
-          <section className="card-sticker space-y-5 border-rainbow-purple/30 bg-card p-5 text-center">
-            <p className="font-display text-6xl text-rainbow-purple">{Math.round((100 * justes) / questions.length)} %</p>
-            <p className="text-muted-foreground">
-              {justes} bonne{justes > 1 ? "s" : ""} réponse{justes > 1 ? "s" : ""} sur {questions.length}
-            </p>
-            {eleve && !reprise && (
-              <p className="text-sm text-muted-foreground">
-                {gardee ? "Note enregistrée dans ton compte." : "Cette note n'a pas pu être enregistrée en entier."}
-              </p>
-            )}
-            <div className="text-left">
-              <h2 className="mb-2 font-display">Mes chapitres</h2>
-              <ul className="space-y-1">
-                {Object.entries(parTheme).map(([theme, t]) => (
-                  <li key={theme} className="flex justify-between border-b border-border py-1">
-                    <span>{theme}</span>
-                    <span className="font-semibold tabular-nums">{t.justes} / {t.total}</span>
-                  </li>
-                ))}
-              </ul>
+          <Scene className="space-y-4 p-3 sm:p-5">
+            <div className="flex items-center justify-between px-1">
+              <h1 className="font-display text-xl font-bold text-white">Quiz terminé · {levelLabel(level)}</h1>
+              <BoutonSon className="border-white/30 bg-white/10 text-white" />
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {aRefaire.length > 0 && (
-                <Button variant="outline" size="lg" className="flex-1" onClick={() => refaire(aRefaire)} disabled={attente}>
-                  Refaire mes erreurs
-                </Button>
+            <Score pourcentage={pourcentage} />
+            <section className="space-y-5 rounded-3xl bg-card p-5 text-center text-foreground shadow-xl">
+              <FinDePartie etoiles={etoiles} titre={etoiles === 3 ? "Magnifique !" : etoiles === 2 ? "Très bien !" : etoiles === 1 ? "C'est un début" : "On recommence ?"}>
+                <p className="text-muted-foreground">
+                  {justes} bonne{justes > 1 ? "s" : ""} réponse{justes > 1 ? "s" : ""} sur {questions.length}
+                </p>
+              </FinDePartie>
+              {eleve && !reprise && (
+                <p className="text-sm text-muted-foreground">
+                  {gardee ? "Note enregistrée dans ton compte." : "Cette note n'a pas pu être enregistrée en entier."}
+                </p>
               )}
-              <Button size="lg" className="flex-1" onClick={() => setQuestions([])}>Nouveau quiz</Button>
-            </div>
-          </section>
+              <div className="text-left">
+                <h2 className="mb-2 font-display">Mes chapitres</h2>
+                <ul className="space-y-3">
+                  {Object.entries(parTheme).map(([theme, t], i) => (
+                    <li key={theme}>
+                      <p className="flex justify-between gap-3 text-sm">
+                        <span>{theme}</span>
+                        <span className="font-semibold tabular-nums">{t.justes} / {t.total}</span>
+                      </p>
+                      <span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                        <motion.span className={cn("block h-full rounded-full", t.justes === t.total ? "bg-emerald-500" : t.justes * 2 >= t.total ? "bg-amber-400" : "bg-rose-500")}
+                          initial={{ width: 0 }} animate={{ width: `${Math.max(4, (100 * t.justes) / t.total)}%` }} transition={{ delay: 0.4 + i * 0.12, duration: 0.6 }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {aRefaire.length > 0 && (
+                  <Button variant="outline" size="lg" className="flex-1" onClick={() => refaire(aRefaire)} disabled={attente}>
+                    Refaire mes erreurs
+                  </Button>
+                )}
+                <Button size="lg" className="flex-1" onClick={() => setQuestions([])}>Nouveau quiz</Button>
+              </div>
+            </section>
+          </Scene>
         )}
       </main>
       <Footer />

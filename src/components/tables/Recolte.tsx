@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { cible, etoiles, panier, type Fruit, duree, type Progres, type Reponse } from "@/lib/tables/moteur";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { BoutonJouer, Cadre, Choix, RELIEF } from "./Commun";
 import { FinDePartie } from "./Fete";

@@ -5,7 +5,7 @@ import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, us
 import { motion } from "motion/react";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { anneau, boucle, duree, jointuresFausses, melanger, type Domino, type Place, type Progres, type Reponse } from "@/lib/tables/moteur";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { BoutonJouer, Cadre, Choix } from "./Commun";
 import { FinDePartie } from "./Fete";

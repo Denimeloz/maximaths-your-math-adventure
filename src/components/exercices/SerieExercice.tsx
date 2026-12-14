@@ -1,11 +1,14 @@
 // Une série de cinq questions interactives : trois essais par question, un indice, un score.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, CircleX, Lightbulb, PlusCircle, RotateCcw, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, CircleX, Lightbulb, PlusCircle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Maths from "@/components/quiz/Maths";
 import Quadrillage from "@/components/exercices/Quadrillage";
 import SchemaExercice from "@/components/exercices/SchemaExercice";
+import { BoutonSon } from "@/components/tables/Commun";
+import { confettis, FinDePartie } from "@/components/tables/Fete";
+import { jouer, vibrer } from "@/lib/sons";
 import { NB_ESSAIS, corriger, fr, lireNombre, mention, points, total, type Chapitre, type Pt } from "@/lib/exercices/commun";
 import { genererSerieChapitre } from "@/lib/exercices/catalogue";
 import { enregistrerMeilleur } from "@/lib/exercices/scores";
@@ -69,7 +72,10 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
     if (verdict.juste || essai >= NB_ESSAIS) {
       suivre("exercices", chapitre.niveau, q.origine ?? `${chapitre.id}/${exerciceId}`, verdict.juste ? points(essai) : 0);
     }
+    jouer(verdict.juste ? "juste" : "faux");
+    vibrer(verdict.juste ? 40 : 160);
     if (verdict.juste) {
+      confettis(0.5, 0.75, essai === 1 ? 70 : 35);
       const gagnes = points(essai);
       setResultats((r) => r.map((v, i) => (i === index ? gagnes : v)));
       setRetour({ genre: "juste", texte: essai === 1 ? "Bravo, du premier coup !" : "Bravo, tu l’as trouvé." });
@@ -113,9 +119,9 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
     return (
       <div className="space-y-6">
         <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200 md:p-8">
-          <Trophy className="mx-auto h-12 w-12 text-amber-500" aria-hidden="true" />
-          <p className="mt-3 font-display text-4xl font-semibold text-foreground">{fr(score)} / {max}</p>
-          <p className="mt-1 text-lg text-muted-foreground">{mention(score, max)}</p>
+          <FinDePartie etoiles={score >= 0.9 * max ? 3 : score >= 0.7 * max ? 2 : score >= 0.4 * max ? 1 : 0} titre={`${fr(score)} / ${max}`}>
+            <p className="text-lg text-muted-foreground">{mention(score, max)}</p>
+          </FinDePartie>
           <ul className="mx-auto mt-6 max-w-md space-y-2 text-left">
             {questions.map((qu, i) => {
               const p = resultats[i] ?? 0;
@@ -148,7 +154,10 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl font-semibold text-foreground md:text-2xl"><Maths texte={exercice.titre} /></h2>
-        <p className="rounded-full bg-secondary/80 px-4 py-1.5 text-sm font-semibold text-secondary-foreground" aria-live="polite">Score : {fr(score)} / {questions.length}</p>
+        <div className="flex shrink-0 items-center gap-2">
+          <p className="rounded-full bg-secondary/80 px-4 py-1.5 text-sm font-semibold text-secondary-foreground" aria-live="polite">Score : {fr(score)} / {questions.length}</p>
+          <BoutonSon />
+        </div>
       </div>
 
       <ol className="flex gap-2" aria-label="Avancement">

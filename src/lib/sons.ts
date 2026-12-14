@@ -1,4 +1,4 @@
-// Les sons de Maxi Tables, fabriqués par le navigateur (Web Audio) : aucun fichier à télécharger.
+// Les sons des jeux et des quiz, fabriqués par le navigateur (Web Audio) : aucun fichier à télécharger.
 // Coupables d'un bouton, et le choix est retenu sur l'appareil.
 import { useSyncExternalStore } from "react";
 

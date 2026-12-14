@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react";
 import { CheckCircle2, Flame, XCircle } from "lucide-react";
 import { etoiles, tirer, type Fait, type Progres, type Reponse } from "@/lib/tables/moteur";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { BoutonJouer, Cadre, Choix, Pave, RELIEF } from "./Commun";
 import { FinDePartie, confettis } from "./Fete";

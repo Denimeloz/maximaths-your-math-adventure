@@ -12,6 +12,7 @@ import ChronoJeu from "@/components/jeux/ChronoJeu";
 import MemoryJeu from "@/components/jeux/MemoryJeu";
 import MotMystereJeu from "@/components/jeux/MotMystereJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
+import OngletsClasses from "@/components/classes/OngletsClasses";
 import { useSuivi } from "@/lib/suivi/suivi";
 import { chapitreRituel } from "@/lib/exercices/catalogue";
 import { fr } from "@/lib/exercices/commun";
@@ -425,22 +426,7 @@ const EspaceGame = () => {
               <Gamepad2 className="h-8 w-8 text-rainbow-purple" aria-hidden="true" />
               <h1 className="font-display text-3xl text-foreground">Espace Game</h1>
             </div>
-            <div className="mb-8 mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
-              {NIVEAUX_JEU.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={n.id === niveau}
-                  onClick={() => aller({ classe: n.id })}
-                  className={`rounded-full px-5 py-2 font-display text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                    n.id === niveau ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  {n.titre}
-                </button>
-              ))}
-            </div>
+            <OngletsClasses onglets classes={NIVEAUX_JEU} choisie={niveau} onChoisir={(classe) => aller({ classe })} className="mb-5 mt-3" />
 
             {(() => {
               const jour = graineDuJour();

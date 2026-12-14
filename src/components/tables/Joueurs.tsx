@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Delete, Dices, X } from "lucide-react";
 import { Avatar } from "@/components/quiz/direct/Avatar";
 import { ANIMAUX } from "../../../supabase/functions/_shared/quiz/avatars.ts";
-import { jouer, vibrer } from "@/lib/tables/sons";
+import { jouer, vibrer } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { RELIEF } from "./Commun";
 
