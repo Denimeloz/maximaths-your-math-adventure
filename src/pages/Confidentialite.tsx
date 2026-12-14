@@ -47,7 +47,8 @@ const Confidentialite: React.FC = () => (
             <li>le type de compte (élève, parent, enseignant), la ou les classes suivies, l’établissement, la ville et le pays ;</li>
             <li>facultativement : une photo de profil, un numéro de téléphone, une courte présentation ;</li>
             <li>la date de création du compte et de la dernière connexion ;</li>
-            <li>pour les quiz faits en étant connecté : les questions posées, les réponses tapées, les notes et leur date.</li>
+            <li>pour les quiz faits en étant connecté : les questions posées, les réponses tapées, les notes et leur date ;</li>
+            <li>pour les exercices interactifs, les jeux et les tables de multiplication faits en étant connecté : pour chaque notion ou calcul, le nombre de fois travaillé et réussi.</li>
           </ul>
           <p>Les mots de passe et les codes sont enregistrés sous une forme chiffrée : personne, pas même l’administration, ne peut les lire.</p>
         </Bloc>
@@ -70,7 +71,7 @@ const Confidentialite: React.FC = () => (
         <Bloc titre="À quoi servent ces informations">
           <ul className="list-disc pl-6 space-y-1">
             <li>vous connecter et vous montrer les ressources de votre classe ;</li>
-            <li>suivre vos progrès aux quiz, pour vous et pour l’enseignant ;</li>
+            <li>montrer vos points forts et vos points faibles, à vous et à l’enseignant ;</li>
             <li>permettre à l’enseignant de reconnaître ses élèves et de gérer les accès ;</li>
             <li>vous prévenir des nouveaux documents, si vous l’avez accepté.</li>
           </ul>

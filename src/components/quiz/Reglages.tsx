@@ -1,7 +1,8 @@
 // Les choix avant de commencer : la classe, les chapitres, puis le nombre de questions et le temps.
-import { Check, Hourglass, Infinity as SansLimite, Timer, type LucideIcon } from "lucide-react";
+import { Check, Hourglass, Infinity as SansLimite, Sparkles, Timer, X, Zap, type LucideIcon } from "lucide-react";
+import OngletsClasses from "@/components/classes/OngletsClasses";
 import type { Niveau } from "@/lib/quiz/api";
-import { LEVEL_IDS, levelLabel, type LevelId } from "@/lib/levels";
+import { LEVEL_IDS, type LevelId } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 export type Temps = "question" | "total" | "aucun";
@@ -46,9 +47,14 @@ interface Props {
   onNombre: (nombre: number) => void;
   onTemps?: (temps: Temps) => void;
   onSecondes?: (secondes: number) => void;
+  /** Élève connecté qui a déjà des réponses : ses chapitres faibles et ceux qu'il n'a pas vus. */
+  raccourcis?: { faibles: string[]; nonVus: string[] };
 }
 
-const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, onThemes, onNombre, onTemps, onSecondes }: Props) => {
+const PASTILLE =
+  "inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring";
+
+const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, onThemes, onNombre, onTemps, onSecondes, raccourcis }: Props) => {
   const plusieursClasses = niveaux.length > 1;
   const decalage = plusieursClasses ? 1 : 0;
   // de la 6e à la terminale, quel que soit l’ordre reçu du serveur
@@ -60,21 +66,34 @@ const Reglages = ({ niveaux, niveau, themes, nombre, temps, secondes, onClasse, 
     <div className="space-y-7">
       {plusieursClasses && (
         <Etape numero={1} titre="Ta classe">
-          <div className="grid grid-cols-3 gap-2">
-            {[...niveaux].sort((a, b) => rang(a) - rang(b)).map((n) => {
-              const actif = n.level === niveau.level;
-              return (
-                <button key={n.level} type="button" aria-pressed={actif} onClick={() => onClasse(n.level)}
-                  className={cn(CASE, "px-1 py-3.5 text-center", actif ? cn(CHOISIE, "shadow-md") : LIBRE)}>
-                  <span className="block font-display text-base font-semibold sm:text-lg">{levelLabel(n.level)}</span>
-                </button>
-              );
-            })}
-          </div>
+          <OngletsClasses
+            classes={[...niveaux].sort((a, b) => rang(a) - rang(b)).map((n) => ({ id: n.level }))}
+            choisie={niveau.level}
+            onChoisir={onClasse}
+          />
         </Etape>
       )}
 
       <Etape numero={1 + decalage} titre="Les chapitres">
+        {raccourcis && (raccourcis.faibles.length > 0 || raccourcis.nonVus.length > 0) && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {raccourcis.faibles.length > 0 && (
+              <button type="button" className={PASTILLE} onClick={() => onThemes(raccourcis.faibles)}>
+                <Zap className="h-4 w-4 text-rainbow-orange" aria-hidden="true" /> Mes points faibles
+              </button>
+            )}
+            {raccourcis.nonVus.length > 0 && (
+              <button type="button" className={PASTILLE} onClick={() => onThemes(raccourcis.nonVus)}>
+                <Sparkles className="h-4 w-4 text-rainbow-orange" aria-hidden="true" /> Ce que je n'ai pas encore vu
+              </button>
+            )}
+            {themes.length > 0 && (
+              <button type="button" className={PASTILLE} onClick={() => onThemes([])}>
+                <X className="h-4 w-4" aria-hidden="true" /> Tout décocher
+              </button>
+            )}
+          </div>
+        )}
         <button type="button" aria-pressed={!themes.length} onClick={() => onThemes([])}
           className={cn(CASE, "mb-2 flex w-full items-center justify-between gap-3 px-4 py-3 text-left", !themes.length ? CHOISIE : LIBRE)}>
           <span className="font-semibold">Tous les chapitres</span>

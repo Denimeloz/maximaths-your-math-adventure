@@ -6,6 +6,7 @@ import Maths from "@/components/quiz/Maths";
 import { DUREE_CHRONO, genererCalculs } from "@/lib/jeux/chrono";
 import type { NiveauJeu } from "@/lib/jeux/enquetes";
 import { lireReel } from "@/lib/exercices/commun";
+import { useSuivi } from "@/lib/suivi/suivi";
 
 interface Props {
   niveau: NiveauJeu;
@@ -29,6 +30,7 @@ const ChronoJeu = ({ niveau, graine, meilleur, onTermine, onNouvelle, onQuitter 
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
   const fin = useRef(0);
   const champ = useRef<HTMLInputElement>(null);
+  const suivre = useSuivi();
   // le record d'avant la partie : la page enregistre le nouveau score dès la fin
   const recordAvant = useRef(meilleur);
 
@@ -49,7 +51,10 @@ const ChronoJeu = ({ niveau, graine, meilleur, onTermine, onNouvelle, onQuitter 
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "fin") onTermine(justes);
+    if (phase !== "fin") return;
+    onTermine(justes);
+    // une partie compte pour une fois, avec sa part de bonnes réponses
+    if (justes + rates) suivre("jeux", niveau, "Calcul éclair", justes / (justes + rates));
     // le score ne change plus une fois le temps écoulé
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);

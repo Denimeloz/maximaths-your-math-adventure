@@ -12,6 +12,8 @@ import ChronoJeu from "@/components/jeux/ChronoJeu";
 import MemoryJeu from "@/components/jeux/MemoryJeu";
 import MotMystereJeu from "@/components/jeux/MotMystereJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
+import OngletsClasses from "@/components/classes/OngletsClasses";
+import { useSuivi } from "@/lib/suivi/suivi";
 import { chapitreRituel } from "@/lib/exercices/catalogue";
 import { fr } from "@/lib/exercices/commun";
 import { NB_ENIGMES, genererEnigme, genererSerieEnigmes, graineDuJour } from "@/lib/jeux/enigmes";
@@ -91,6 +93,7 @@ const initiales = (nom: string) => nom.replace(/^(M\.|Mme)\s*/, "").slice(0, 2).
 type Phase = "indices" | "fin";
 
 const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNouvelle: () => void; onQuitter: () => void }) => {
+  const suivre = useSuivi();
   const [obtenus, setObtenus] = useState(0);
   const [saisie, setSaisie] = useState("");
   const [essais, setEssais] = useState(0);
@@ -118,7 +121,12 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
 
   const verifier = () => {
     if (!problemeEnCours || !saisie.trim()) return;
-    if (estJuste(saisie, problemeEnCours)) {
+    const juste = estJuste(saisie, problemeEnCours);
+    // noté une fois par problème : trouvé, ou pas trouvé au bout de trois essais
+    if (juste ? essais < 3 : essais === 2) {
+      suivre("jeux", enquete.niveau, "Problèmes des enquêtes", !juste ? 0 : essais === 0 && !aideVue ? 1 : 0.5);
+    }
+    if (juste) {
       setExplication(problemeEnCours.explication);
       setMessage({ ok: true, texte: `Indice débloqué : ${texteIndice(enquete, obtenus)}` });
       if (essais === 0 && !aideVue) setPremiersCoups((n) => n + 1);
@@ -398,6 +406,7 @@ const EspaceGame = () => {
           </div>
         ) : enigmes ? (
           <EnigmesJeu
+            niveau={niveau}
             titre={modeEnigmes === "jour" ? "Énigme du jour" : "Série d'énigmes"}
             enigmes={enigmes}
             onTermine={(score) => (modeEnigmes === "jour" ? ecrire(cleJour(niveau, graineDuJour()), score) : ecrire(cleSerie(niveau), score, true))}
@@ -417,22 +426,7 @@ const EspaceGame = () => {
               <Gamepad2 className="h-8 w-8 text-rainbow-purple" aria-hidden="true" />
               <h1 className="font-display text-3xl text-foreground">Espace Game</h1>
             </div>
-            <div className="mb-8 mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Classe">
-              {NIVEAUX_JEU.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={n.id === niveau}
-                  onClick={() => aller({ classe: n.id })}
-                  className={`rounded-full px-5 py-2 font-display text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                    n.id === niveau ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-foreground ring-1 ring-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  {n.titre}
-                </button>
-              ))}
-            </div>
+            <OngletsClasses onglets classes={NIVEAUX_JEU} choisie={niveau} onChoisir={(classe) => aller({ classe })} className="mb-5 mt-3" />
 
             {(() => {
               const jour = graineDuJour();

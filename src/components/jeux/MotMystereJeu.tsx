@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Heart, Lightbulb, Trophy, Type } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { NB_MOTS, NB_VIES, afficher, choisirMots, lettreManquante, motComplet, normaliser } from "@/lib/jeux/mots";
 import type { NiveauJeu } from "@/lib/jeux/enquetes";
+import { useSuivi } from "@/lib/suivi/suivi";
 
 interface Props {
   niveau: NiveauJeu;
@@ -25,6 +26,7 @@ const MotMystereJeu = ({ niveau, graine, meilleur, onTermine, onNouvelle, onQuit
   const [finiMot, setFiniMot] = useState<"jeu" | "gagne" | "perdu">("jeu");
   const [partieFinie, setPartieFinie] = useState(false);
   const recordAvant = useRef(meilleur);
+  const suivre = useSuivi();
 
   useEffect(() => {
     recordAvant.current = meilleur;
@@ -83,6 +85,7 @@ const MotMystereJeu = ({ niveau, graine, meilleur, onTermine, onNouvelle, onQuit
     if (n + 1 >= mots.length) {
       setPartieFinie(true);
       onTermine(reussis);
+      suivre("jeux", niveau, "Vocabulaire des maths (mot mystère)", reussis / mots.length);
       return;
     }
     setN(n + 1); setEssayees(new Set()); setVies(NB_VIES); setFiniMot("jeu");

@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import Maths from "@/components/quiz/Maths";
 import { ETOILE, type Enigme } from "@/lib/jeux/enigmes";
 import { NB_ESSAIS, fr, lireReel, mention, points, total } from "@/lib/exercices/commun";
+import { useSuivi } from "@/lib/suivi/suivi";
 
 interface Props {
+  niveau: string;
   titre: string;
   enigmes: Enigme[];
   /** Appelé une fois la série terminée, avec le score. */
@@ -36,7 +38,7 @@ const Grille = ({ grille }: { grille: (number | null)[][] }) => (
   </table>
 );
 
-const EnigmesJeu = ({ titre, enigmes, onTermine, onNouvelle, onQuitter }: Props) => {
+const EnigmesJeu = ({ niveau, titre, enigmes, onTermine, onNouvelle, onQuitter }: Props) => {
   const [n, setN] = useState(0);
   const [saisie, setSaisie] = useState("");
   const [essais, setEssais] = useState(0);
@@ -49,6 +51,7 @@ const EnigmesJeu = ({ titre, enigmes, onTermine, onNouvelle, onQuitter }: Props)
     setN(0); setSaisie(""); setEssais(0); setAide(false); setStatut("cours"); setMessage(""); setResultats([]);
   }, [enigmes]);
 
+  const suivre = useSuivi();
   const fini = n >= enigmes.length;
   const score = total(resultats);
   const e = enigmes[n];
@@ -63,7 +66,9 @@ const EnigmesJeu = ({ titre, enigmes, onTermine, onNouvelle, onQuitter }: Props)
     const v = lireReel(saisie);
     if (v === null) { setMessage("Écris un nombre, par exemple 12 ou 3,5."); return; }
     const essai = essais + 1;
-    if (Math.abs(v - e.reponse) < 1e-9) {
+    const juste = Math.abs(v - e.reponse) < 1e-9;
+    if (juste || essai >= NB_ESSAIS) suivre("jeux", niveau, `Énigme : ${e.titre}`, juste ? points(essai) : 0);
+    if (juste) {
       setResultats((r) => [...r, points(essai)]);
       setStatut("juste");
       setMessage(essai === 1 ? "Bravo, du premier coup !" : "Bravo !");

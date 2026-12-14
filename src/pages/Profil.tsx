@@ -7,7 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Camera, KeyRound, LogOut, Save, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Camera, Grid3x3, KeyRound, LogOut, Save, ShieldCheck, Target, Trash2, UserRound } from 'lucide-react';
+import Resultats from '@/components/quiz/Resultats';
+import BilanGlobal from '@/components/suivi/BilanGlobal';
+import { MesTables } from '@/components/tables/MesTables';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -226,6 +229,24 @@ const Profil: React.FC = () => {
             <LogOut className="w-4 h-4" /> Déconnexion
           </Button>
         </div>
+
+        {!isAdmin && (
+          <Section titre="Mes points forts et mes points faibles" icone={Target}>
+            <BilanGlobal userId={user.id} entrainer vide="Fais un quiz, un exercice interactif ou un jeu : tes points forts et tes points faibles apparaîtront ici." />
+          </Section>
+        )}
+
+        {!isAdmin && (
+          <Section titre="Le détail de mes quiz" icone={Target}>
+            <Resultats userId={user.id} classes={champs.classes} entrainer vide="Ton premier quiz apparaîtra ici." />
+          </Section>
+        )}
+
+        {!isAdmin && (
+          <Section titre="Ma carte des tables" icone={Grid3x3}>
+            <MesTables userId={user.id} />
+          </Section>
+        )}
 
         <Section titre="Identité">
           <div className="grid sm:grid-cols-2 gap-3">

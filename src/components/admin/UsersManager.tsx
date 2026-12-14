@@ -5,7 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Copy, Hash, KeyRound, MessageCircle, Pencil, RefreshCw, Shield, ShieldOff, Trash2, UserPlus } from 'lucide-react';
+import { Copy, Hash, KeyRound, MessageCircle, Pencil, RefreshCw, Shield, ShieldOff, Target, Trash2, UserPlus } from 'lucide-react';
+import Resultats from '@/components/quiz/Resultats';
+import BilanGlobal from '@/components/suivi/BilanGlobal';
+import { TablesDuCompte } from '@/components/tables/MesTables';
 import { LEVEL_IDS, LEVEL_LABELS } from '@/lib/levels';
 import { estCompteEleve, identifiantAffiche } from '@/lib/eleves';
 import { InscriptionsManager } from '@/components/admin/InscriptionsManager';
@@ -102,6 +105,8 @@ export const UsersManager: React.FC = () => {
   const [invitation, setInvitation] = useState<Formulaire | null>(null);
   const [edition, setEdition] = useState<{ compte: Compte; form: Formulaire } | null>(null);
   const [suppression, setSuppression] = useState<{ compte: Compte; saisie: string } | null>(null);
+  // Points forts, points faibles et notes d'un compte
+  const [suivi, setSuivi] = useState<Compte | null>(null);
   const [lien, setLien] = useState<{ pour: string; url: string; bienvenue: boolean } | null>(null);
   // Compte élève (pseudo, sans e-mail) : nouveau code de 6 chiffres à lui envoyer (28/10/2026)
   const [codeEleve, setCodeEleve] = useState<{ pour: string; pseudo: string; code: string } | null>(null);
@@ -246,6 +251,11 @@ export const UsersManager: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 lg:justify-end">
+                  {!c.admin && (
+                    <Button variant="outline" size="sm" className="gap-1" onClick={() => setSuivi(c)}>
+                      <Target className="w-4 h-4" /> Points forts et faibles
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -305,6 +315,21 @@ export const UsersManager: React.FC = () => {
           })}
         </div>
       )}
+
+      {/* Suivi d'un élève : les comptes administrateurs ne sont pas enregistrés */}
+      <Dialog open={!!suivi} onOpenChange={(o) => !o && setSuivi(null)}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{suivi && (nom(suivi) || identifiantAffiche(suivi.email))}</DialogTitle>
+            <DialogDescription>Tout ce que l'élève a fait en étant connecté : quiz, exercices interactifs, tables et jeux.</DialogDescription>
+          </DialogHeader>
+          {suivi && <BilanGlobal userId={suivi.id} vide="Rien d'enregistré pour ce compte." />}
+          <h3 className="font-display text-lg">Détail des quiz</h3>
+          {suivi && <Resultats userId={suivi.id} classes={suivi.profil?.classes ?? []} vide="Aucun quiz enregistré pour ce compte." />}
+          <h3 className="font-display text-lg">Tables de multiplication</h3>
+          {suivi && <TablesDuCompte userId={suivi.id} />}
+        </DialogContent>
+      </Dialog>
 
       {/* Inviter un compte */}
       <Dialog open={!!invitation} onOpenChange={(o) => !o && setInvitation(null)}>

@@ -63,7 +63,7 @@ export const InstallAppBanner = () => {
   const { pathname } = useLocation();
 
   // pas pendant un quiz : le bandeau cacherait la question alors que le temps tourne
-  if (mode === 'none' || hidden || pathname.startsWith('/quiz')) return null;
+  if (mode === 'none' || hidden || pathname.startsWith('/quiz') || pathname.startsWith('/tables')) return null;
 
   const close = () => {
     try {
