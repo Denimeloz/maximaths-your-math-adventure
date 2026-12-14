@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Camera, KeyRound, LogOut, Save, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Camera, KeyRound, LogOut, Save, ShieldCheck, Target, Trash2, UserRound } from 'lucide-react';
+import Resultats from '@/components/quiz/Resultats';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -226,6 +227,12 @@ const Profil: React.FC = () => {
             <LogOut className="w-4 h-4" /> Déconnexion
           </Button>
         </div>
+
+        {!isAdmin && (
+          <Section titre="Mes points forts et mes points faibles" icone={Target}>
+            <Resultats userId={user.id} classes={champs.classes} entrainer vide="Fais un quiz d’automatismes : tes points forts et tes points faibles apparaîtront ici." />
+          </Section>
+        )}
 
         <Section titre="Identité">
           <div className="grid sm:grid-cols-2 gap-3">

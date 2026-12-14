@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ListChecks, Users, XCircle } from "lucide-react";
 import Header from "@/components/Header";
@@ -22,6 +22,8 @@ import {
   type QuestionPublique,
 } from "@/lib/quiz/api";
 import { lireEssais, lireHistorique, noterEssai, noterPassage } from "@/lib/quiz/historique";
+import { lireChapitres, type Chapitre } from "@/lib/quiz/notes";
+import { bilan } from "@/lib/quiz/maitrise";
 import { lienDemandeCompte, lienDemandeCompteMail } from "@/lib/eleves";
 import { levelLabel, quizLevels } from "@/lib/levels";
 import { cn } from "@/lib/utils";
@@ -73,6 +75,40 @@ const Quiz = () => {
 
   const question = questions[index];
   const enJeu = !fini && !!question;
+
+  // Élève connecté : ses chapitres déjà travaillés, relus au retour sur les réglages
+  const [chapitres, setChapitres] = useState<Chapitre[]>([]);
+  const surReglages = !questions.length;
+  const idEleve = user && !isAdmin ? user.id : undefined;
+  useEffect(() => {
+    if (!idEleve || !surReglages) return;
+    let actuel = true;
+    lireChapitres(idEleve)
+      .then((c) => actuel && setChapitres(c))
+      .catch(() => undefined); // sans le bilan, les raccourcis ne paraissent pas
+    return () => {
+      actuel = false;
+    };
+  }, [idEleve, surReglages]);
+
+  const raccourcis = useMemo(() => {
+    if (!idEleve || !chapitres.length) return undefined;
+    const b = bilan(chapitres, niveaux ?? [], [level]).find((x) => x.level === level);
+    if (!b) return undefined;
+    // tout est nouveau : « Tous les chapitres » suffit
+    const dejaVu = b.faibles.length + b.moyens.length + b.forts.length + b.peu.length > 0;
+    return { faibles: b.faibles.map((c) => c.theme), nonVus: dejaVu ? b.nonVus : [] };
+  }, [idEleve, chapitres, niveaux, level]);
+
+  // /quiz?revoir=faibles (ou nouveau), depuis le profil : les chapitres sont cochés une fois
+  const revoir = params.get("revoir");
+  const coche = useRef(false);
+  useEffect(() => {
+    if (coche.current || !revoir || !raccourcis || level !== classeVoulue) return;
+    coche.current = true;
+    const voulus = revoir === "faibles" ? raccourcis.faibles : raccourcis.nonVus;
+    if (voulus.length) setThemes(voulus);
+  }, [revoir, raccourcis, level, classeVoulue]);
 
   useEffect(() => {
     lireInfos()
@@ -253,6 +289,7 @@ const Quiz = () => {
                   onThemes={setThemes}
                   onNombre={setNombre}
                   onTemps={setTemps}
+                  raccourcis={raccourcis}
                 />
                 {bloque && !isLoading ? (
                   <div className="space-y-3 rounded-xl border-2 border-border bg-muted/40 p-4 text-center">
@@ -314,7 +351,7 @@ const Quiz = () => {
         {!questions.length && eleve && (
           <section className="card-sticker mt-6 space-y-3 border-rainbow-purple/30 bg-card p-5">
             <h2 className="font-display text-xl">Mes notes</h2>
-            <Resultats userId={user.id} vide="Ton premier quiz apparaîtra ici." />
+            <Resultats userId={user.id} classes={profile?.classes ?? undefined} entrainer vide="Ton premier quiz apparaîtra ici." />
           </section>
         )}
 

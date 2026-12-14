@@ -55,7 +55,7 @@ export const QuizResultats = () => {
             </button>
             {ouvert === e.user_id && (
               <div className="border-t border-border p-3">
-                <Resultats userId={e.user_id} vide="Aucune réponse." />
+                <Resultats userId={e.user_id} classes={e.classes} vide="Aucune réponse." />
               </div>
             )}
           </li>
