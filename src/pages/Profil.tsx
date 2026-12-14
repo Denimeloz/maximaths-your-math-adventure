@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Camera, Grid3x3, KeyRound, LogOut, Save, ShieldCheck, Target, Trash2, UserRound } from 'lucide-react';
 import Resultats from '@/components/quiz/Resultats';
+import BilanGlobal from '@/components/suivi/BilanGlobal';
 import { MesTables } from '@/components/tables/MesTables';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -231,7 +232,13 @@ const Profil: React.FC = () => {
 
         {!isAdmin && (
           <Section titre="Mes points forts et mes points faibles" icone={Target}>
-            <Resultats userId={user.id} classes={champs.classes} entrainer vide="Fais un quiz d’automatismes : tes points forts et tes points faibles apparaîtront ici." />
+            <BilanGlobal userId={user.id} entrainer vide="Fais un quiz, un exercice interactif ou un jeu : tes points forts et tes points faibles apparaîtront ici." />
+          </Section>
+        )}
+
+        {!isAdmin && (
+          <Section titre="Le détail de mes quiz" icone={Target}>
+            <Resultats userId={user.id} classes={champs.classes} entrainer vide="Ton premier quiz apparaîtra ici." />
           </Section>
         )}
 

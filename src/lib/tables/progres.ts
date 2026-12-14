@@ -1,16 +1,11 @@
-// Où la progression est gardée : sur l'appareil pour tout le monde, et dans le compte d'un élève connecté.
-// Tant que la base n'a pas la table `tables_faits`, seul l'appareil est utilisé, sans erreur visible.
+// Où la progression aux tables est gardée : sur l'appareil pour tout le monde, et dans le compte d'un élève connecté.
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { envoyer, lireSuivi } from "@/lib/suivi/suivi";
 import { cle, noter, type Progres, type Reponse } from "./moteur";
-
-// Table et fonction pas encore dans les types générés
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const base = supabase as any;
 
 const cleLocale = (userId?: string) => `maximaths-tables-v1:${userId ?? "visiteur"}`;
 
-function lireLocal(userId?: string): Progres {
+export function lireLocal(userId?: string): Progres {
   try {
     const brut = JSON.parse(localStorage.getItem(cleLocale(userId)) ?? "{}");
     return brut && typeof brut === "object" ? brut : {};
@@ -21,11 +16,9 @@ function lireLocal(userId?: string): Progres {
 
 /** La progression gardée dans le compte ; `null` si elle n'est pas lisible. */
 export async function lireDuCompte(userId: string): Promise<Progres | null> {
-  const { data, error } = await base.from("tables_faits").select("a, b, vues, reussies, serie").eq("user_id", userId);
-  if (error) return null;
-  const progres: Progres = {};
-  for (const l of data ?? []) progres[cle(l.a, l.b)] = { vues: l.vues, reussies: l.reussies, serie: l.serie };
-  return progres;
+  const lignes = await lireSuivi(userId, "tables");
+  if (!lignes) return null;
+  return Object.fromEntries(lignes.map((l) => [l.notion, { vues: l.vues, reussies: l.points, serie: l.serie }]));
 }
 
 /** Ma progression et de quoi l'enrichir. */
@@ -55,7 +48,7 @@ export function useProgres(userId?: string) {
       } catch {
         // stockage plein ou refusé : le jeu marche quand même
       }
-      if (userId) void base.rpc("tables_noter", { reponses }).then(() => undefined, () => undefined);
+      if (userId) envoyer(reponses.map((r) => ({ domaine: "tables", niveau: "", notion: cle(r.a, r.b), points: r.juste ? 1 : 0 })));
     },
     [userId],
   );

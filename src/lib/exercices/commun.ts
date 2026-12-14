@@ -72,6 +72,8 @@ export type Reponse =
 
 export interface Question {
   type: string;
+  /** La notion travaillée (l'exercice, et le chapitre quand la série en mélange plusieurs), pour le suivi de l'élève. */
+  origine?: string;
   /** Texte avec formules entre $...$. */
   enonce: string;
   /** La forme attendue de la réponse. */
@@ -269,10 +271,10 @@ export function genererSerieAvec(
       const cle = cleQuestion(q);
       if (!vus.has(cle)) {
         vus.add(cle);
-        return q;
+        return { ...q, origine: type };
       }
     }
-    return generateurs[type](h);
+    return { ...generateurs[type](h), origine: type };
   });
 }
 

@@ -12,6 +12,7 @@ import ChronoJeu from "@/components/jeux/ChronoJeu";
 import MemoryJeu from "@/components/jeux/MemoryJeu";
 import MotMystereJeu from "@/components/jeux/MotMystereJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
+import { useSuivi } from "@/lib/suivi/suivi";
 import { chapitreRituel } from "@/lib/exercices/catalogue";
 import { fr } from "@/lib/exercices/commun";
 import { NB_ENIGMES, genererEnigme, genererSerieEnigmes, graineDuJour } from "@/lib/jeux/enigmes";
@@ -91,6 +92,7 @@ const initiales = (nom: string) => nom.replace(/^(M\.|Mme)\s*/, "").slice(0, 2).
 type Phase = "indices" | "fin";
 
 const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNouvelle: () => void; onQuitter: () => void }) => {
+  const suivre = useSuivi();
   const [obtenus, setObtenus] = useState(0);
   const [saisie, setSaisie] = useState("");
   const [essais, setEssais] = useState(0);
@@ -118,7 +120,12 @@ const EnqueteJeu = ({ enquete, onNouvelle, onQuitter }: { enquete: Enquete; onNo
 
   const verifier = () => {
     if (!problemeEnCours || !saisie.trim()) return;
-    if (estJuste(saisie, problemeEnCours)) {
+    const juste = estJuste(saisie, problemeEnCours);
+    // noté une fois par problème : trouvé, ou pas trouvé au bout de trois essais
+    if (juste ? essais < 3 : essais === 2) {
+      suivre("jeux", enquete.niveau, "Problèmes des enquêtes", !juste ? 0 : essais === 0 && !aideVue ? 1 : 0.5);
+    }
+    if (juste) {
       setExplication(problemeEnCours.explication);
       setMessage({ ok: true, texte: `Indice débloqué : ${texteIndice(enquete, obtenus)}` });
       if (essais === 0 && !aideVue) setPremiersCoups((n) => n + 1);
@@ -398,6 +405,7 @@ const EspaceGame = () => {
           </div>
         ) : enigmes ? (
           <EnigmesJeu
+            niveau={niveau}
             titre={modeEnigmes === "jour" ? "Énigme du jour" : "Série d'énigmes"}
             enigmes={enigmes}
             onTermine={(score) => (modeEnigmes === "jour" ? ecrire(cleJour(niveau, graineDuJour()), score) : ecrire(cleSerie(niveau), score, true))}

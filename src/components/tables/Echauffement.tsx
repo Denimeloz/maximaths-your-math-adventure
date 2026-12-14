@@ -1,10 +1,12 @@
 // L'échauffement : des calculs un par un, directs ou à trous, avec ou sans temps limite.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { tirer, type Fait, type Progres, type Reponse } from "@/lib/tables/moteur";
+import { motion } from "motion/react";
+import { CheckCircle2, Flame, XCircle } from "lucide-react";
+import { etoiles, tirer, type Fait, type Progres, type Reponse } from "@/lib/tables/moteur";
+import { jouer, vibrer } from "@/lib/tables/sons";
 import { cn } from "@/lib/utils";
-import { Cadre, Choix, Pave } from "./Commun";
+import { BoutonJouer, Cadre, Choix, Pave, RELIEF } from "./Commun";
+import { FinDePartie, confettis } from "./Fete";
 
 interface Props {
   tables: number[];
@@ -43,6 +45,7 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
   const [resultat, setResultat] = useState<boolean>();
   const [erreurs, setErreurs] = useState<Question[]>([]);
   const [restant, setRestant] = useState(0);
+  const [serie, setSerie] = useState(0);
   const attente = useRef<number>();
   const q = questions[index];
   const fini = questions.length > 0 && index >= questions.length;
@@ -57,6 +60,7 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
     setValeur("");
     setResultat(undefined);
     setRestant(delai);
+    setSerie(0);
     window.scrollTo({ top: 0 });
   };
 
@@ -76,9 +80,21 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
     setResultat(juste);
     garder([{ a: q.a, b: q.b, juste }]);
     // une bonne réponse enchaîne seule ; une erreur laisse le temps de lire la correction
-    if (juste) attente.current = window.setTimeout(suivant, 600);
-    else setErreurs((e) => [...e, q]);
-  }, [q, resultat, valeur, garder, suivant]);
+    if (juste) {
+      const suite = serie + 1;
+      setSerie(suite);
+      // tous les cinq sans faute, un petit feu de joie
+      if (suite % 5 === 0) confettis(0.5, 0.45, 50);
+      jouer(suite % 5 === 0 ? "serie" : "juste");
+      vibrer(30);
+      attente.current = window.setTimeout(suivant, 700);
+    } else {
+      setSerie(0);
+      jouer("faux");
+      vibrer(150);
+      setErreurs((e) => [...e, q]);
+    }
+  }, [q, resultat, valeur, serie, garder, suivant]);
 
   const tourne = !!q && resultat === undefined && delai > 0;
   useEffect(() => {
@@ -101,9 +117,9 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
           options={[{ valeur: 5, label: "5 s" }, { valeur: 10, label: "10 s" }, { valeur: 20, label: "20 s" }, { valeur: 0, label: "Sans chrono" }]} />
         <Choix<Forme> titre="Forme des calculs" valeur={forme} onChange={setForme}
           options={[{ valeur: "direct", label: "6 × 7 = ?" }, { valeur: "trous", label: "6 × ? = 42" }, { valeur: "mixte", label: "Les deux" }]} />
-        <Button size="lg" className="w-full" onClick={commencer} disabled={!tables.length}>
+        <BoutonJouer onClick={commencer} disabled={!tables.length} className="disabled:opacity-50">
           {tables.length ? "Commencer" : "Choisis au moins une table"}
-        </Button>
+        </BoutonJouer>
       </Cadre>
     );
   }
@@ -112,8 +128,9 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
     const justes = questions.length - erreurs.length;
     return (
       <Cadre className="text-center">
-        <p className="font-display text-6xl text-rainbow-purple">{justes} / {questions.length}</p>
-        <p className="text-muted-foreground">{erreurs.length ? "Les calculs à revoir :" : "Sans faute, bravo !"}</p>
+        <FinDePartie etoiles={etoiles(justes, questions.length)} titre={`${justes} / ${questions.length}`}>
+          <p className="text-muted-foreground">{erreurs.length ? "Les calculs à revoir :" : "Sans faute, bravo !"}</p>
+        </FinDePartie>
         {erreurs.length > 0 && (
           <ul className="flex flex-wrap justify-center gap-2">
             {erreurs.map((e, i) => (
@@ -123,9 +140,12 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
           {erreurs.length > 0 && (
-            <Button variant="outline" size="lg" className="flex-1" onClick={() => lancer(erreurs)}>Refaire mes erreurs</Button>
+            <button type="button" onClick={() => lancer(erreurs)}
+              className={cn(RELIEF, "w-full rounded-2xl border-amber-600 bg-amber-300 px-4 py-3.5 font-display text-lg font-bold text-amber-950")}>
+              Refaire mes erreurs
+            </button>
           )}
-          <Button size="lg" className="flex-1" onClick={() => setQuestions([])}>Nouvelle partie</Button>
+          <BoutonJouer onClick={() => setQuestions([])}>Nouvelle partie</BoutonJouer>
         </div>
       </Cadre>
     );
@@ -133,16 +153,31 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
 
   return (
     <Cadre>
-      <p className="text-sm font-semibold text-muted-foreground">Calcul {index + 1} / {questions.length}</p>
+      <div className="flex items-center justify-between gap-3 text-sm font-bold text-muted-foreground">
+        <span>Calcul {index + 1} / {questions.length}</span>
+        {serie >= 2 && (
+          <motion.span key={serie} initial={{ scale: 1.6 }} animate={{ scale: 1 }}
+            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-0.5 text-white">
+            <Flame className="h-4 w-4 fill-amber-300 text-amber-300" aria-hidden="true" /> {serie} d'affilée
+          </motion.span>
+        )}
+      </div>
       {delai > 0 && (
-        <div className="h-2 overflow-hidden rounded-full bg-muted" role="timer" aria-label={`${Math.max(0, Math.ceil(restant))} secondes`}>
-          <div className={cn("h-full", restant <= 3 ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.max(0, (100 * restant) / delai)}%` }} />
+        <div className="h-3 overflow-hidden rounded-full bg-muted" role="timer" aria-label={`${Math.max(0, Math.ceil(restant))} secondes`}>
+          <div className={cn("h-full rounded-full", restant <= 3 ? "bg-red-500" : "bg-gradient-to-r from-green-500 to-lime-400")}
+            style={{ width: `${Math.max(0, (100 * restant) / delai)}%` }} />
         </div>
       )}
-      <Calcul q={q} valeur={valeur} resultat={resultat} />
+      <motion.div key={index} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+        <motion.div animate={resultat === false ? { x: [-12, 12, -8, 8, 0] } : resultat ? { scale: [1, 1.12, 1] } : {}}>
+          <Calcul q={q} valeur={valeur} resultat={resultat} />
+        </motion.div>
+      </motion.div>
       <div aria-live="polite" className="min-h-14 text-center">
         {resultat === true && (
-          <p className="flex items-center justify-center gap-2 font-display text-xl text-green-700"><CheckCircle2 className="h-6 w-6" /> Bravo !</p>
+          <motion.p initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex items-center justify-center gap-2 font-display text-2xl text-green-600">
+            <CheckCircle2 className="h-7 w-7" /> Bravo !
+          </motion.p>
         )}
         {resultat === false && (
           <p className="flex items-center justify-center gap-2 font-display text-xl text-destructive">
@@ -151,7 +186,7 @@ const Echauffement = ({ tables, progres, garder, choix }: Props) => {
         )}
       </div>
       {resultat === false ? (
-        <Button size="lg" className="w-full" onClick={suivant} autoFocus>Continuer</Button>
+        <BoutonJouer onClick={suivant} autoFocus>Continuer</BoutonJouer>
       ) : (
         <Pave valeur={valeur} onValeur={setValeur} onValider={valider} desactive={resultat !== undefined} clavier />
       )}

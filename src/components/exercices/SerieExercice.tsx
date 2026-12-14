@@ -9,6 +9,7 @@ import SchemaExercice from "@/components/exercices/SchemaExercice";
 import { NB_ESSAIS, corriger, fr, lireNombre, mention, points, total, type Chapitre, type Pt } from "@/lib/exercices/commun";
 import { genererSerieChapitre } from "@/lib/exercices/catalogue";
 import { enregistrerMeilleur } from "@/lib/exercices/scores";
+import { useSuivi } from "@/lib/suivi/suivi";
 
 interface Props {
   chapitre: Chapitre;
@@ -36,6 +37,7 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
   const [resultats, setResultats] = useState<(number | null)[]>(() => questions.map(() => null));
   const [fini, setFini] = useState(false);
   const premier = useRef<HTMLInputElement>(null);
+  const suivre = useSuivi();
 
   // nouvelle série : on repart de zéro
   useEffect(() => {
@@ -63,6 +65,10 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
   const tester = () => {
     if (terminee) return;
     const verdict = corriger(q, q.reponse.genre === "choix" ? { choix } : { champs });
+    // la question est finie : trouvée, ou ratée après tous les essais
+    if (verdict.juste || essai >= NB_ESSAIS) {
+      suivre("exercices", chapitre.niveau, q.origine ?? `${chapitre.id}/${exerciceId}`, verdict.juste ? points(essai) : 0);
+    }
     if (verdict.juste) {
       const gagnes = points(essai);
       setResultats((r) => r.map((v, i) => (i === index ? gagnes : v)));

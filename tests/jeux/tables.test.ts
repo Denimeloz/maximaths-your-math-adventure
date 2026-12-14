@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  TABLES, chaine, cible, cle, faitsDe, noter, panier, parTable, points, poids, propositions, tablesFaibles, tablesNonVues, tirer,
+  TABLES, anneau, boucle, cible, cle, etoiles, faitsDe, jointuresFausses, noter, panier, parTable, points, poids, propositions, tablesFaibles, tablesNonVues, tirer,
 } from "../../src/lib/tables/moteur.ts";
 
 /** Un hasard reproductible. */
@@ -63,15 +63,37 @@ test("la récolte peut toujours être vidée", () => {
   assert.equal(cible([], [3], alea), null);
 });
 
-test("la chaîne n'a qu'une carte possible à chaque étape", () => {
-  const { depart, cartes } = chaine([4, 6], 8, {}, hasard(3));
-  assert.equal(cartes.length, 8);
-  assert.equal(new Set(cartes.map((c) => c.nombre)).size, 8);
-  assert.equal(cartes[0].nombre, depart.a * depart.b);
-  for (let i = 0; i < 7; i++) assert.equal(cartes[i].calcul!.a * cartes[i].calcul!.b, cartes[i + 1].nombre);
-  assert.equal(cartes[7].calcul, null);
-  // une seule table : la chaîne est plus courte mais complète
-  assert.equal(chaine([2], 20, {}, hasard(3)).cartes.length, 9);
+test("la boucle de dominos se ferme, avec une seule solution", () => {
+  const b = boucle([4, 6], 12, {}, hasard(3));
+  assert.equal(b.length, 12);
+  assert.equal(new Set(b.map((d) => d.valeur)).size, 12);
+  assert.deepEqual(jointuresFausses(b), []);
+  // deux dominos échangés : des jointures fausses
+  const melange = [...b];
+  [melange[1], melange[4]] = [melange[4], melange[1]];
+  assert.deepEqual(jointuresFausses(melange), [0, 1, 3, 4]);
+  // une place vide n'est pas comptée fausse
+  assert.deepEqual(jointuresFausses([b[0], undefined, b[2], undefined]), []);
+  // une seule table n'a que neuf résultats : huit dominos, toujours en boucle
+  const petite = boucle([2], 16, {}, hasard(3));
+  assert.equal(petite.length, 8);
+  assert.deepEqual(jointuresFausses(petite), []);
+});
+
+test("l'anneau : chaque place est distincte et la boucle tient dans la largeur", () => {
+  for (const n of [4, 6, 8, 10, 12, 14, 16]) {
+    const { places, largeur, hauteur } = anneau(n);
+    assert.equal(places.length, n);
+    const cases = places.flatMap((p) =>
+      p.vers === "droite" || p.vers === "gauche" ? [`${p.x},${p.y}`, `${p.x + 1},${p.y}`] : [`${p.x},${p.y}`, `${p.x},${p.y + 1}`],
+    );
+    assert.equal(new Set(cases).size, 2 * n, `recouvrement à ${n}`);
+    assert.equal(cases.length, 2 * (largeur + hauteur) - 4, `anneau incomplet à ${n}`);
+  }
+});
+
+test("étoiles", () => {
+  assert.deepEqual([etoiles(10, 10), etoiles(8, 10), etoiles(5, 10), etoiles(1, 10)], [3, 2, 1, 0]);
 });
 
 test("quatre propositions différentes, dont la bonne", () => {

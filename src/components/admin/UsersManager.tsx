@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from 'sonner';
 import { Copy, Hash, KeyRound, MessageCircle, Pencil, RefreshCw, Shield, ShieldOff, Target, Trash2, UserPlus } from 'lucide-react';
 import Resultats from '@/components/quiz/Resultats';
+import BilanGlobal from '@/components/suivi/BilanGlobal';
 import { TablesDuCompte } from '@/components/tables/MesTables';
 import { LEVEL_IDS, LEVEL_LABELS } from '@/lib/levels';
 import { estCompteEleve, identifiantAffiche } from '@/lib/eleves';
@@ -320,8 +321,10 @@ export const UsersManager: React.FC = () => {
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{suivi && (nom(suivi) || identifiantAffiche(suivi.email))}</DialogTitle>
-            <DialogDescription>Points forts, points faibles et derniers quiz (quiz faits en étant connecté).</DialogDescription>
+            <DialogDescription>Tout ce que l'élève a fait en étant connecté : quiz, exercices interactifs, tables et jeux.</DialogDescription>
           </DialogHeader>
+          {suivi && <BilanGlobal userId={suivi.id} vide="Rien d'enregistré pour ce compte." />}
+          <h3 className="font-display text-lg">Détail des quiz</h3>
           {suivi && <Resultats userId={suivi.id} classes={suivi.profil?.classes ?? []} vide="Aucun quiz enregistré pour ce compte." />}
           <h3 className="font-display text-lg">Tables de multiplication</h3>
           {suivi && <TablesDuCompte userId={suivi.id} />}

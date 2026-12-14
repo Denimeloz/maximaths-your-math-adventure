@@ -129,31 +129,60 @@ export function cible(restants: Fruit[], tables: number[], alea: Alea = Math.ran
   return { valeur: premier.n * second.n, paire: [premier.n, second.n] };
 }
 
-// La Chaîne : le résultat d'un maillon désigne la carte suivante.
+// La Chaîne : des dominos « résultat | calcul » qui se ferment en boucle.
 
-export interface Carte {
-  /** Le résultat du calcul précédent. */
-  nombre: number;
-  /** Le calcul à continuer ; `null` sur la dernière carte. */
-  calcul: Fait | null;
+export interface Domino extends Fait {
+  /** Le résultat du calcul du domino précédent. */
+  valeur: number;
 }
 
-export function chaine(tables: number[], longueur: number, progres: Progres, alea: Alea = Math.random): { depart: Fait; cartes: Carte[] } {
-  // des résultats tous différents : une seule carte convient à chaque étape
-  const maillons: Fait[] = [];
+/** `longueur` dominos au plus, en nombre pair et aux résultats tous différents : la boucle n'a qu'une solution. */
+export function boucle(tables: number[], longueur: number, progres: Progres, alea: Alea = Math.random): Domino[] {
+  const calculs: Fait[] = [];
   const produits = new Set<number>();
   for (const f of tirer(tables, faitsDe(tables).length, progres, alea)) {
-    if (maillons.length === longueur) break;
+    if (calculs.length === longueur) break;
     if (!produits.has(f.a * f.b)) {
       produits.add(f.a * f.b);
-      maillons.push(f);
+      calculs.push(f);
     }
   }
-  return {
-    depart: maillons[0],
-    cartes: maillons.map((f, i) => ({ nombre: f.a * f.b, calcul: maillons[i + 1] ?? null })),
-  };
+  if (calculs.length % 2) calculs.pop();
+  return calculs.map((f, i) => {
+    const avant = calculs[(i + calculs.length - 1) % calculs.length];
+    return { ...f, valeur: avant.a * avant.b };
+  });
 }
+
+/** Les jointures fausses d'une boucle posée : `i` désigne celle entre la place `i` et la suivante. */
+export function jointuresFausses(poses: (Domino | undefined)[]): number[] {
+  return poses.flatMap((d, i) => {
+    const suivant = poses[(i + 1) % poses.length];
+    return d && suivant && d.a * d.b !== suivant.valeur ? [i] : [];
+  });
+}
+
+/** Où dessiner chaque place d'un anneau de dominos, en demi-dominos ; `vers` : le sens de lecture. */
+export interface Place {
+  x: number;
+  y: number;
+  vers: "droite" | "bas" | "gauche" | "haut";
+}
+
+export function anneau(n: number): { places: Place[]; largeur: number; hauteur: number } {
+  const hauts = n >= 10 ? 3 : n >= 6 ? 2 : 1;
+  const cotes = n / 2 - hauts;
+  const places: Place[] = [
+    ...Array.from({ length: hauts }, (_, i): Place => ({ x: 2 * i, y: 0, vers: "droite" })),
+    ...Array.from({ length: cotes }, (_, i): Place => ({ x: 2 * hauts - 1, y: 1 + 2 * i, vers: "bas" })),
+    ...Array.from({ length: hauts }, (_, i): Place => ({ x: 2 * (hauts - 1 - i), y: 2 * cotes + 1, vers: "gauche" })),
+    ...Array.from({ length: cotes }, (_, i): Place => ({ x: 0, y: 2 * (cotes - 1 - i) + 1, vers: "haut" })),
+  ];
+  return { places, largeur: 2 * hauts, hauteur: 2 * cotes + 2 };
+}
+
+/** Trois étoiles pour un sans-faute, puis deux, puis une. */
+export const etoiles = (justes: number, total: number) => (justes >= total ? 3 : justes >= total * 0.8 ? 2 : justes >= total * 0.5 ? 1 : 0);
 
 /** Quatre réponses proposées, des erreurs vraisemblables autour de la bonne. */
 export function propositions({ a, b }: Fait, alea: Alea = Math.random): number[] {
