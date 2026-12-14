@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from 'sonner';
 import { Copy, Hash, KeyRound, MessageCircle, Pencil, RefreshCw, Shield, ShieldOff, Target, Trash2, UserPlus } from 'lucide-react';
 import Resultats from '@/components/quiz/Resultats';
+import { TablesDuCompte } from '@/components/tables/MesTables';
 import { LEVEL_IDS, LEVEL_LABELS } from '@/lib/levels';
 import { estCompteEleve, identifiantAffiche } from '@/lib/eleves';
 import { InscriptionsManager } from '@/components/admin/InscriptionsManager';
@@ -322,6 +323,8 @@ export const UsersManager: React.FC = () => {
             <DialogDescription>Points forts, points faibles et derniers quiz (quiz faits en étant connecté).</DialogDescription>
           </DialogHeader>
           {suivi && <Resultats userId={suivi.id} classes={suivi.profil?.classes ?? []} vide="Aucun quiz enregistré pour ce compte." />}
+          <h3 className="font-display text-lg">Tables de multiplication</h3>
+          {suivi && <TablesDuCompte userId={suivi.id} />}
         </DialogContent>
       </Dialog>
 

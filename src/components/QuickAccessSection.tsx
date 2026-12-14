@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FileText, LifeBuoy, Link as LinkIcon, Presentation, Puzzle, Route, Spline, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import { FileText, LifeBuoy, Link as LinkIcon, Presentation, Puzzle, Route, Spline, UsersRound, Zap, Grid3x3, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcademicYears } from "@/contexts/AcademicYearContext";
 import { usesNewArchitecture } from "@/lib/levelMenus";
@@ -44,6 +44,7 @@ const QuickAccessSection = () => {
   }, []);
 
   const tiles: Tile[] = [
+    { to: '/tables', title: 'Maxi Tables', text: 'Les tables de multiplication en six jeux, seul ou à deux.', icon: Grid3x3 },
     ...(hasNewArchitectureYear
       ? [{ to: '/videos-et-conseils-pour-progresser', title: 'Vidéos et conseils pour progresser', text: 'Des vidéos et des conseils pour progresser en mathématiques.', icon: LifeBuoy }]
       : []),
@@ -121,7 +122,7 @@ const QuickAccessSection = () => {
           </Link>
         </div>
 
-        <div className={`mt-5 grid gap-5 sm:grid-cols-2 ${tiles.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        <div className={`mt-5 grid gap-5 sm:grid-cols-2 ${tiles.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           {tiles.map(tile => (
             <Link
               key={tile.to}
