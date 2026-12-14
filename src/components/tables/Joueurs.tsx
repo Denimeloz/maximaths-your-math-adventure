@@ -1,6 +1,6 @@
 // Avant une partie à deux : chacun choisit son pseudo, sa couleur et son personnage, puis se déclare prêt.
 import { useState } from "react";
-import { Check, Dices, X } from "lucide-react";
+import { Check, Delete, Dices, X } from "lucide-react";
 import { Avatar } from "@/components/quiz/direct/Avatar";
 import { ANIMAUX } from "../../../supabase/functions/_shared/quiz/avatars.ts";
 import { jouer, vibrer } from "@/lib/tables/sons";
@@ -42,20 +42,71 @@ export function lireJoueurs(): Profil[] {
   return DEFAUT;
 }
 
+const RANGEES = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBNÉÈÇ"];
+const LONGUEUR = 12;
+
+/** Une majuscule au début et après un espace ou un tiret, des minuscules ensuite. */
+const ajouter = (pseudo: string, lettre: string) =>
+  (pseudo + (!pseudo || /[ -]$/.test(pseudo) ? lettre : lettre.toLocaleLowerCase("fr-FR"))).slice(0, LONGUEUR);
+
+/**
+ * Le clavier de chaque joueur, dans sa moitié : celui du téléphone ne s'ouvrirait
+ * que d'un côté, à l'envers pour la personne d'en face.
+ */
+const Clavier = ({ valeur, onChange, onFini }: { valeur: string; onChange: (v: string) => void; onFini: () => void }) => {
+  const touche = cn(RELIEF, "h-11 rounded-lg border-black/30 bg-white font-display text-lg font-bold text-indigo-950");
+  const taper = (v: string) => {
+    jouer("touche");
+    vibrer(15);
+    onChange(v);
+  };
+  return (
+    <div className="w-full max-w-sm space-y-1.5" role="group" aria-label="Clavier">
+      {RANGEES.map((rangee) => (
+        <div key={rangee} className="flex justify-center gap-1">
+          {[...rangee].map((l) => (
+            <button key={l} type="button" className={cn(touche, "min-w-0 flex-1")} onClick={() => taper(ajouter(valeur, l))}>
+              {l}
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="flex gap-1">
+        <button type="button" aria-label="Effacer" className={cn(touche, "flex w-16 items-center justify-center bg-amber-300")}
+          onClick={() => taper(valeur.slice(0, -1))}>
+          <Delete className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button type="button" className={cn(touche, "flex-1 text-sm")} onClick={() => taper(`${valeur} `.slice(0, LONGUEUR))}
+          disabled={!valeur || valeur.endsWith(" ")}>
+          Espace
+        </button>
+        <button type="button" className={cn(touche, "w-20 border-green-900 bg-green-600 text-white")} onClick={onFini}>
+          OK
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const Fiche = ({ profil, autre, pret, onChange, onPret }: {
   profil: Profil;
   autre: Profil;
   pret: boolean;
   onChange: (p: Profil) => void;
   onPret: () => void;
-}) => (
+}) => {
+  const [saisie, setSaisie] = useState(false);
+  return (
   <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-3 text-white transition-colors"
     style={{ background: `linear-gradient(160deg, ${profil.couleur}, ${profil.couleur}cc)` }}>
     <div className="flex w-full max-w-sm items-center gap-2">
       <Avatar valeur={`${profil.animal}.rien`} className="h-14 w-14 rounded-full ring-4 ring-white" />
       <label className="min-w-0 flex-1">
         <span className="sr-only">Ton pseudo</span>
-        <input value={profil.pseudo} maxLength={12} placeholder="Ton pseudo" autoComplete="off" disabled={pret}
+        {/* inputMode « none » : pas de clavier du téléphone, mais celui d'un ordinateur marche */}
+        <input value={profil.pseudo} maxLength={LONGUEUR} placeholder="Ton pseudo" autoComplete="off" disabled={pret} inputMode="none"
+          onFocus={() => setSaisie(true)} onClick={() => setSaisie(true)}
+          onKeyDown={(e) => e.key === "Enter" && (setSaisie(false), e.currentTarget.blur())}
           onChange={(e) => onChange({ ...profil, pseudo: e.target.value })}
           className="w-full rounded-2xl border-2 border-white bg-white px-4 py-2.5 font-display text-xl font-bold text-indigo-950 outline-none placeholder:text-indigo-950/40 focus-visible:ring-4 focus-visible:ring-white/60" />
       </label>
@@ -65,34 +116,41 @@ const Fiche = ({ profil, autre, pret, onChange, onPret }: {
         <Dices className="h-6 w-6" aria-hidden="true" />
       </button>
     </div>
-    <div className="flex gap-2.5" role="group" aria-label="Ta couleur">
-      {COULEURS.map((c) => (
-        <button key={c.id} type="button" title={c.nom} aria-label={c.nom} aria-pressed={profil.couleur === c.hex}
-          disabled={pret || autre.couleur === c.hex} onClick={() => onChange({ ...profil, couleur: c.hex })}
-          className={cn("flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white shadow-md transition-transform",
-            profil.couleur === c.hex && "scale-125", autre.couleur === c.hex && "opacity-25")}
-          style={{ backgroundColor: c.hex }}>
-          {profil.couleur === c.hex ? <Check className="h-5 w-5" aria-hidden="true" />
-            : autre.couleur === c.hex ? <X className="h-5 w-5" aria-hidden="true" /> : null}
-        </button>
-      ))}
-    </div>
-    <div className="grid w-full max-w-sm grid-cols-6 gap-1.5" role="group" aria-label="Ton personnage">
-      {ANIMAUX.map((a) => (
-        <button key={a.id} type="button" title={a.nom} aria-pressed={profil.animal === a.id} disabled={pret}
-          onClick={() => { jouer("touche"); onChange({ ...profil, animal: a.id }); }}
-          className={cn("rounded-full p-0.5 transition-transform", profil.animal === a.id ? "scale-110 bg-white" : "opacity-80")}>
-          <Avatar valeur={`${a.id}.rien`} className="h-auto w-full max-w-12" />
-        </button>
-      ))}
-    </div>
-    <button type="button" aria-pressed={pret} onClick={onPret}
-      className={cn(RELIEF, "w-full max-w-sm rounded-2xl py-2.5 font-display text-xl font-bold",
-        pret ? "border-green-900 bg-green-600 text-white" : "border-black/30 bg-white text-indigo-950")}>
-      {pret ? "Prêt ! On attend l'autre" : "Je suis prêt"}
-    </button>
+    {saisie && !pret ? (
+      <Clavier valeur={profil.pseudo} onChange={(pseudo) => onChange({ ...profil, pseudo })} onFini={() => setSaisie(false)} />
+    ) : (
+      <>
+      <div className="flex gap-2.5" role="group" aria-label="Ta couleur">
+        {COULEURS.map((c) => (
+          <button key={c.id} type="button" title={c.nom} aria-label={c.nom} aria-pressed={profil.couleur === c.hex}
+            disabled={pret || autre.couleur === c.hex} onClick={() => onChange({ ...profil, couleur: c.hex })}
+            className={cn("flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white shadow-md transition-transform",
+              profil.couleur === c.hex && "scale-125", autre.couleur === c.hex && "opacity-25")}
+            style={{ backgroundColor: c.hex }}>
+            {profil.couleur === c.hex ? <Check className="h-5 w-5" aria-hidden="true" />
+              : autre.couleur === c.hex ? <X className="h-5 w-5" aria-hidden="true" /> : null}
+          </button>
+        ))}
+      </div>
+      <div className="grid w-full max-w-sm grid-cols-6 gap-1.5" role="group" aria-label="Ton personnage">
+        {ANIMAUX.map((a) => (
+          <button key={a.id} type="button" title={a.nom} aria-pressed={profil.animal === a.id} disabled={pret}
+            onClick={() => { jouer("touche"); onChange({ ...profil, animal: a.id }); }}
+            className={cn("rounded-full p-0.5 transition-transform", profil.animal === a.id ? "scale-110 bg-white" : "opacity-80")}>
+            <Avatar valeur={`${a.id}.rien`} className="h-auto w-full max-w-12" />
+          </button>
+        ))}
+      </div>
+      <button type="button" aria-pressed={pret} onClick={onPret}
+        className={cn(RELIEF, "w-full max-w-sm rounded-2xl py-2.5 font-display text-xl font-bold",
+          pret ? "border-green-900 bg-green-600 text-white" : "border-black/30 bg-white text-indigo-950")}>
+        {pret ? "Prêt ! On attend l'autre" : "Je suis prêt"}
+      </button>
+      </>
+    )}
   </div>
-);
+  );
+};
 
 const Joueurs = ({ onPrets, onQuitter }: { onPrets: (p: Profil[]) => void; onQuitter: () => void }) => {
   const [profils, setProfils] = useState(lireJoueurs);
@@ -119,7 +177,7 @@ const Joueurs = ({ onPrets, onQuitter }: { onPrets: (p: Profil[]) => void; onQui
   );
 
   return (
-    <>
+      <>
       <div className="flex min-h-0 flex-1 rotate-180 flex-col">{fiche(1)}</div>
       <div className="relative z-10 h-0">
         <button type="button" aria-label="Quitter" onClick={onQuitter}
