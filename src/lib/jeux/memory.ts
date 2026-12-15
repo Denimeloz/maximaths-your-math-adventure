@@ -54,6 +54,48 @@ const troisieme: Generateur[] = [
     const a = entre(h, 2, 9);
     return { a: `$(x + ${a})^2$`, b: `$x^2 + ${2 * a}x + ${a * a}$`, fa: (x) => (x + a) ** 2, fb: (x) => x * x + 2 * a * x + a * a };
   },
+  () => ({ a: "$\\sin 30^\\circ$", b: "$0{,}5$", fa: () => Math.sin(Math.PI / 6), fb: () => 0.5 }),
+  (h) => {
+    const k = entre(h, 2, 6);
+    return { a: `Hypoténuse d'un triangle rectangle de côtés $${3 * k}$ et $${4 * k}$`, b: `$${5 * k}$`, fa: () => Math.hypot(3 * k, 4 * k), fb: () => 5 * k };
+  },
+  (h) => {
+    const k = entre(h, 2, 9);
+    const a = entre(h, 2, 9);
+    return { a: `$${k}(x + ${a})$`, b: `$${k}x + ${k * a}$`, fa: (x) => k * (x + a), fb: (x) => k * x + k * a };
+  },
+  (h) => {
+    const a = entre(h, 1, 9);
+    return { a: `$${a}{,}5 \\times 10^{3}$`, b: `$${a * 1000 + 500}$`, fa: () => (a + 0.5) * 1000, fb: () => a * 1000 + 500 };
+  },
+  (h) => {
+    const k = entre(h, 1, 8);
+    return { a: `$${18 * k}$ km/h`, b: `$${5 * k}$ m/s`, fa: () => (18 * k) / 3.6, fb: () => 5 * k };
+  },
+  (h) => {
+    const a = entre(h, 2, 9);
+    const b = entre(h, 3, 12);
+    return { a: `Aire d'un triangle de base $${2 * a}$ et de hauteur $${b}$`, b: `$${a * b}$`, fa: () => (2 * a * b) / 2, fb: () => a * b };
+  },
+  (h) => {
+    const a = entre(h, 2, 9);
+    return { a: `Volume d'un cube d'arête $${a}$`, b: `$${a ** 3}$`, fa: () => a ** 3, fb: () => a ** 3 };
+  },
+  (h) => {
+    const a = entre(h, 1, 4);
+    const b = parmi(h, [10, 15, 20, 30, 45]);
+    return { a: `$${a}$ h $${b}$ min`, b: `$${60 * a + b}$ min`, fa: () => 60 * a + b, fb: () => 60 * a + b };
+  },
+  (h) => {
+    const [p, q] = parmi(h, [[2, 3], [3, 4], [3, 5], [4, 5], [2, 5], [5, 6], [3, 7]] as const);
+    const k = entre(h, 2, 7);
+    return { a: frac(p * k, q * k), b: frac(p, q), fa: () => (p * k) / (q * k), fb: () => p / q };
+  },
+  (h) => {
+    const a = entre(h, 1, 4);
+    const b = entre(h, 1, 3);
+    return { a: `$2^{${a}} \\times 3^{${b}}$`, b: `$${2 ** a * 3 ** b}$`, fa: () => 2 ** a * 3 ** b, fb: () => 2 ** a * 3 ** b };
+  },
 ];
 
 const seconde: Generateur[] = [
@@ -95,6 +137,44 @@ const seconde: Generateur[] = [
     const n = entre(h, 3, 8);
     return { a: `PGCD de $${6 * n}$ et $${9 * n}$`, b: `$${3 * n}$`, fa: () => 3 * n, fb: () => 3 * n };
   },
+  (h) => {
+    const k = entre(h, 2, 7);
+    const b = parmi(h, [2, 3, 5, 6, 7]);
+    return { a: `$\\sqrt{${k * k * b}}$`, b: `$${k}\\sqrt{${b}}$`, fa: () => Math.sqrt(k * k * b), fb: () => k * Math.sqrt(b) };
+  },
+  (h) => {
+    const c = entre(h, 1, 6) * parmi(h, [-1, 1]);
+    const r = entre(h, 1, 5);
+    return { a: `$[${c - r}\\,;\\,${c + r}]$`, b: `$|x ${c < 0 ? "+" : "-"} ${Math.abs(c)}| \\leqslant ${r}$`, fa: () => (c - r + (c + r)) / 2, fb: () => c };
+  },
+  (h) => {
+    const [a, b] = parmi(h, [[3, 4], [5, 12], [6, 8]] as const);
+    const k = entre(h, 1, 3);
+    return { a: `Norme de $\\vec{u}(${a * k}\\,;\\,${b * k})$`, b: `$${Math.hypot(a, b) * k}$`, fa: () => Math.hypot(a * k, b * k), fb: () => Math.hypot(a, b) * k };
+  },
+  (h) => {
+    const [a, b, c, d] = [entre(h, 1, 6), entre(h, 1, 6), entre(h, 1, 6), entre(h, 1, 6)];
+    return { a: `$\\det(\\vec{u}, \\vec{v})$ pour $\\vec{u}(${a}\\,;\\,${b})$ et $\\vec{v}(${c}\\,;\\,${d})$`, b: `$${a * d - c * b}$`, fa: () => a * d - c * b, fb: () => a * d - c * b };
+  },
+  (h) => {
+    const a = entre(h, -5, 2);
+    const b = a + entre(h, 2, 7);
+    return { a: `$${a} < x \\leqslant ${b}$`, b: `$]${a}\\,;\\,${b}]$`, fa: () => a * 100 + b, fb: () => a * 100 + b };
+  },
+  (h) => {
+    const a = entre(h, 2, 6);
+    const b = entre(h, 2, 6);
+    return { a: `$10^{${a}} \\times 10^{${b}}$`, b: `$10^{${a + b}}$`, fa: () => a + b, fb: () => a + b };
+  },
+  (h) => {
+    const k = entre(h, 2, 12);
+    return { a: `$x^2 = ${k * k}$`, b: `$x = -${k}$ ou $x = ${k}$`, fa: () => k, fb: () => k };
+  },
+  (h) => {
+    const n = entre(h, 3, 9);
+    const k = entre(h, 2, 9);
+    return { a: `Python : $s = 0$ puis $s = s + ${k}$ répété $${n}$ fois`, b: `$s = ${n * k}$`, fa: () => n * k, fb: () => n * k };
+  },
 ];
 
 const premiere: Generateur[] = [
@@ -133,6 +213,44 @@ const premiere: Generateur[] = [
   (h) => {
     const [a, b] = [entre(h, 1, 4), entre(h, -4, 5)];
     return { a: `$\\vec{u}(${a}\\,;\\,${b}) \\cdot \\vec{v}(${b}\\,;\\,${-a})$`, b: "$0$", fa: () => a * b + b * -a, fb: () => 0 };
+  },
+  (h) => {
+    const a = entre(h, -4, 5);
+    const b = entre(h, -4, 5);
+    return { a: `$\\mathrm{e}^{${a}} \\times \\mathrm{e}^{${b}}$`, b: `$\\mathrm{e}^{${a + b}}$`, fa: () => Math.E ** (a + b), fb: () => Math.E ** (a + b) };
+  },
+  () => ({ a: "$f(x) = \\mathrm{e}^{x}$", b: "$f'(x) = \\mathrm{e}^{x}$", fa: (x) => Math.exp(x), fb: (x) => Math.exp(x), derivee: true }),
+  (h) => {
+    const a = entre(h, 2, 5);
+    return { a: `$f(x) = \\mathrm{e}^{${a}x}$`, b: `$f'(x) = ${a}\\mathrm{e}^{${a}x}$`, fa: (x) => Math.exp(a * x), fb: (x) => a * Math.exp(a * x), derivee: true };
+  },
+  () => ({ a: "$f(x) = x\\mathrm{e}^{x}$", b: "$f'(x) = (x + 1)\\mathrm{e}^{x}$", fa: (x) => x * Math.exp(x), fb: (x) => (x + 1) * Math.exp(x), derivee: true }),
+  (h) => {
+    const [a, b, v] = parmi(h, [
+      ["\\cos\\dfrac{\\pi}{3}", "\\dfrac{1}{2}", 0.5],
+      ["\\sin\\dfrac{\\pi}{6}", "\\dfrac{1}{2}", 0.5],
+      ["\\sin\\dfrac{\\pi}{4}", "\\dfrac{\\sqrt{2}}{2}", Math.SQRT2 / 2],
+      ["\\cos\\dfrac{\\pi}{6}", "\\dfrac{\\sqrt{3}}{2}", Math.sqrt(3) / 2],
+      ["\\cos\\dfrac{2\\pi}{3}", "-\\dfrac{1}{2}", -0.5],
+      ["\\cos \\pi", "-1", -1],
+      ["\\sin\\dfrac{\\pi}{2}", "1", 1],
+    ] as const);
+    return { a: `$${a}$`, b: `$${b}$`, fa: () => v, fb: () => v };
+  },
+  (h) => {
+    const [d, k, b] = parmi(h, [[30, 1, 6], [45, 1, 4], [60, 1, 3], [120, 2, 3], [135, 3, 4], [150, 5, 6]] as const);
+    return { a: `$${d}^\\circ$ en radians`, b: `$\\dfrac{${k === 1 ? "" : k}\\pi}{${b}}$`, fa: () => d, fb: () => (180 * k) / b };
+  },
+  (h) => {
+    const r = entre(h, 2, 9);
+    const a = entre(h, 1, 4) * parmi(h, [-1, 1]);
+    const b = entre(h, 1, 4) * parmi(h, [-1, 1]);
+    return { a: `Centre du cercle $(x ${a < 0 ? "+" : "-"} ${Math.abs(a)})^2 + (y ${b < 0 ? "+" : "-"} ${Math.abs(b)})^2 = ${r * r}$`, b: `$\\Omega(${a}\\,;\\,${b})$`, fa: () => a * 10 + b, fb: () => a * 10 + b };
+  },
+  (h) => {
+    const m1 = entre(h, 1, 5);
+    const v = entre(h, 1, 9);
+    return { a: `$E(X^2) = ${v + m1 * m1}$ et $E(X) = ${m1}$ : $V(X)$`, b: `$${v}$`, fa: () => v + m1 * m1 - m1 * m1, fb: () => v };
   },
 ];
 

@@ -164,6 +164,66 @@ const troisieme: Generateur[] = [
       explication: `$${n} \\times ${k} = ${n * k}$ cm.`,
     };
   },
+  (h) => {
+    const k = entre(h, 2, 9);
+    return {
+      enonce: `Un triangle ABC est rectangle en A. On a $BC = ${2 * k}$ cm et $\\widehat{ABC} = 30^\\circ$. Quelle est la longueur de $AC$, en cm ?`,
+      reponse: k,
+      indice: "Dans un triangle rectangle, $\\sin(30^\\circ) = 0{,}5$ et $\\sin = \\dfrac{\\text{côté opposé}}{\\text{hypoténuse}}$.",
+      explication: `$AC = BC \\times \\sin 30^\\circ = ${2 * k} \\times 0{,}5 = ${k}$ cm.`,
+    };
+  },
+  (h) => {
+    const [a, b] = parmi(h, [[2, 3], [3, 4], [3, 5], [4, 5], [5, 6], [2, 5], [3, 7]] as const);
+    const k = entre(h, 2, 9);
+    return {
+      enonce: `Une fleuriste a ${a * k} roses et ${b * k} tulipes. Elle veut faire le plus grand nombre possible de bouquets identiques en utilisant toutes les fleurs. Combien de bouquets fait-elle ?`,
+      reponse: k,
+      indice: "Cherche le plus grand diviseur commun des deux nombres.",
+      explication: `Le PGCD de ${a * k} et ${b * k} est ${k} : elle fait ${k} bouquets.`,
+    };
+  },
+  (h) => {
+    const [a, b, c] = [entre(h, 2, 6), entre(h, 3, 8), entre(h, 2, 5)];
+    return {
+      enonce: `Un aquarium en forme de pavé droit mesure ${a} dm de long, ${b} dm de large et ${c} dm de haut. Quelle est sa contenance, en litres ?`,
+      reponse: a * b * c,
+      indice: "$1\\ \\text{dm}^3 = 1$ litre.",
+      explication: `$${a} \\times ${b} \\times ${c} = ${a * b * c}$ dm³, soit ${a * b * c} litres.`,
+    };
+  },
+  (h) => {
+    const v = parmi(h, [12, 18, 24, 30, 36]);
+    const t = parmi(h, [15, 20, 30, 40, 45]);
+    const d = (v * t) / 60;
+    return {
+      enonce: `Un cycliste parcourt ${nb(d)} km en ${t} minutes à vitesse constante. Quelle est sa vitesse, en km/h ?`,
+      reponse: v,
+      indice: "Vitesse = distance ÷ durée, avec la durée exprimée en heures.",
+      explication: `$${nb(d)} \\div \\dfrac{${t}}{60} = ${v}$ km/h.`,
+    };
+  },
+  (h) => {
+    const k = entre(h, 2, 5);
+    const s = entre(h, 2, 9);
+    return {
+      enonce: `On agrandit une figure en multipliant ses longueurs par ${k}. Son aire initiale est ${s} cm². Quelle est l'aire de l'agrandissement, en cm² ?`,
+      reponse: s * k * k,
+      indice: "Les aires sont multipliées par le carré du rapport.",
+      explication: `$${s} \\times ${k}^2 = ${s * k * k}$ cm².`,
+    };
+  },
+  (h) => {
+    const x = entre(h, -5, 9);
+    const k = entre(h, 2, 6);
+    const c = entre(h, 1, 12);
+    return {
+      enonce: `Programme de calcul : on choisit un nombre, on le multiplie par ${k}, puis on ajoute ${c}. On obtient ${nb(k * x + c)}. Quel nombre a-t-on choisi ?`,
+      reponse: x,
+      indice: "Remonte le programme à l'envers : soustrais, puis divise.",
+      explication: `$(${nb(k * x + c)} - ${c}) \\div ${k} = ${x}$.`,
+    };
+  },
 ];
 
 const seconde: Generateur[] = [
@@ -251,6 +311,76 @@ const seconde: Generateur[] = [
       reponse: final,
       indice: "Multiplie les deux coefficients multiplicateurs.",
       explication: `$${v1} \\times ${nb((100 + t1) / 100)} \\times ${nb((100 - t2) / 100)} = ${nb(final)}$.`,
+    };
+  },
+  (h) => {
+    const [a, b, c] = parmi(h, TRIPLETS);
+    const k = entre(h, 1, 3);
+    const [x1, y1] = [entre(h, -4, 3), entre(h, -4, 3)];
+    return {
+      enonce: `Dans un repère orthonormé, $A(${m(x1)}\\,;\\,${m(y1)})$ et $B(${m(x1 + a * k)}\\,;\\,${m(y1 + b * k)})$. Quelle est la distance $AB$ ?`,
+      reponse: c * k,
+      indice: "$AB = \\sqrt{(x_B - x_A)^2 + (y_B - y_A)^2}$.",
+      explication: `$AB = \\sqrt{${a * k}^2 + ${b * k}^2} = \\sqrt{${(a * a + b * b) * k * k}} = ${c * k}$.`,
+    };
+  },
+  (h) => {
+    const a = entre(h, 2, 6);
+    const b = entre(h, 2, 6);
+    const k = parmi(h, [-3, -2, 2, 3]);
+    return {
+      enonce: `Les vecteurs $\\vec{u}(${a}\\,;\\,${b})$ et $\\vec{v}(x\\,;\\,${m(k * b)})$ sont colinéaires. Quelle est la valeur de $x$ ?`,
+      reponse: k * a,
+      indice: "Colinéaires : le déterminant $a\\,y' - x'\\,b$ est nul.",
+      explication: `$${a} \\times ${par(k * b)} - x \\times ${b} = 0$ donne $x = ${m(k * a)}$.`,
+    };
+  },
+  (h) => {
+    const a = entre(h, -6, 7);
+    const r = entre(h, 1, 8);
+    return {
+      enonce: `L'équation $|x ${a < 0 ? "+" : "-"} ${Math.abs(a)}| = ${r}$ a deux solutions. Quelle est leur somme ?`,
+      reponse: 2 * a,
+      indice: "Les deux solutions sont à la même distance du centre : elles sont symétriques.",
+      explication: `Les solutions sont $${m(a - r)}$ et $${m(a + r)}$ ; leur somme vaut $${m(2 * a)}$.`,
+    };
+  },
+  (h) => {
+    const n = entre(h, 4, 12);
+    return {
+      enonce: `En Python : $s = 0$ puis, pour $i$ allant de 1 à ${n}, $s = s + i$. Quelle est la valeur finale de $s$ ?`,
+      reponse: (n * (n + 1)) / 2,
+      indice: "Additionne les entiers de 1 à n, ou utilise $\\dfrac{n(n+1)}{2}$.",
+      explication: `$1 + 2 + \\dots + ${n} = \\dfrac{${n} \\times ${n + 1}}{2} = ${(n * (n + 1)) / 2}$.`,
+    };
+  },
+  (h) => {
+    const k = entre(h, 2, 9);
+    const a = entre(h, 2, 6);
+    return {
+      enonce: `Pour $x = ${k}$, calcule $(x + ${a})^2 - x^2$.`,
+      reponse: (k + a) ** 2 - k * k,
+      indice: "Calcule chaque carré séparément, ou développe : $(x + a)^2 - x^2 = 2ax + a^2$.",
+      explication: `$${k + a}^2 - ${k}^2 = ${(k + a) ** 2} - ${k * k} = ${(k + a) ** 2 - k * k}$.`,
+    };
+  },
+  (h) => {
+    const k = entre(h, 2, 12);
+    return {
+      enonce: `Quel est l'antécédent positif de $\\dfrac{1}{${k}}$ par la fonction inverse ?`,
+      reponse: k,
+      indice: "Résous $\\dfrac{1}{x} = \\dfrac{1}{" + k + "}$.",
+      explication: `$\\dfrac{1}{x} = \\dfrac{1}{${k}}$ donne $x = ${k}$.`,
+    };
+  },
+  (h) => {
+    const n = entre(h, 5, 9);
+    const p = entre(h, 1, 4);
+    return {
+      enonce: `Calcule $\\dfrac{2^{${n}}}{2^{${p}}}$.`,
+      reponse: 2 ** (n - p),
+      indice: "Un quotient de puissances du même nombre : on soustrait les exposants.",
+      explication: `$2^{${n}-${p}} = 2^{${n - p}} = ${2 ** (n - p)}$.`,
     };
   },
 ];
@@ -342,6 +472,72 @@ const premiere: Generateur[] = [
       explication: `$${n * 5} \\times ${nb(p)} = ${nb(Math.round(n * 5 * p * 100) / 100)}$.`,
     };
   },
+  (h) => {
+    const a = entre(h, -5, 5);
+    return {
+      enonce: `Soit $f(x) = (x ${a < 0 ? "-" : "+"} ${Math.abs(a)})\\mathrm{e}^{x}$. Sa dérivée est $f'(x) = (x ${a + 1 < 0 ? "-" : "+"} ${Math.abs(a + 1)})\\mathrm{e}^{x}$. Pour quelle valeur de $x$ la dérivée s'annule-t-elle ?`,
+      reponse: -a - 1,
+      indice: "L'exponentielle ne s'annule jamais : résous $x + a + 1 = 0$.",
+      explication: `$x ${a + 1 < 0 ? "-" : "+"} ${Math.abs(a + 1)} = 0$ donne $x = ${m(-a - 1)}$.`,
+    };
+  },
+  (h) => {
+    const [d, k, b] = parmi(h, [[30, 1, 6], [45, 1, 4], [60, 1, 3], [120, 2, 3], [135, 3, 4], [150, 5, 6]] as const);
+    return {
+      enonce: `Un angle mesure $\\dfrac{${k === 1 ? "" : k}\\pi}{${b}}$ radians. Quelle est sa mesure en degrés ?`,
+      reponse: d,
+      indice: "$\\pi$ radians correspondent à $180^\\circ$.",
+      explication: `$\\dfrac{${k}}{${b}} \\times 180 = ${d}$ degrés.`,
+    };
+  },
+  (h) => {
+    const [p, q, r] = parmi(h, [[3, 4, 5], [6, 8, 10], [5, 12, 13]]);
+    const [a, b] = [entre(h, -4, 4), entre(h, -4, 4)];
+    return {
+      enonce: `Un cercle a pour centre $\\Omega(${m(a)}\\,;\\,${m(b)})$ et passe par $A(${m(a + p)}\\,;\\,${m(b + q)})$. Quel est son rayon ?`,
+      reponse: r,
+      indice: "Le rayon est la distance $\\Omega A$.",
+      explication: `$\\Omega A = \\sqrt{${p}^2 + ${q}^2} = ${r}$.`,
+    };
+  },
+  (h) => {
+    const m1 = entre(h, 1, 5);
+    const v = entre(h, 1, 9);
+    return {
+      enonce: `Pour une variable aléatoire $X$, $E(X^2) = ${v + m1 * m1}$ et $E(X) = ${m1}$. Calcule la variance $V(X)$.`,
+      reponse: v,
+      indice: "$V(X) = E(X^2) - (E(X))^2$.",
+      explication: `$${v + m1 * m1} - ${m1}^2 = ${v}$.`,
+    };
+  },
+  (h) => {
+    const p = parmi(h, [0.1, 0.2, 0.3, 0.4, 0.5]);
+    return {
+      enonce: `$X$ suit la loi binomiale $\\mathcal{B}(2\\,;\\,${nb(p)})$. Calcule $P(X = 0)$.`,
+      reponse: Math.round((1 - p) * (1 - p) * 100) / 100,
+      indice: "$P(X = 0) = (1 - p)^n$.",
+      explication: `$(1 - ${nb(p)})^2 = ${nb(Math.round((1 - p) * (1 - p) * 100) / 100)}$.`,
+    };
+  },
+  (h) => {
+    const [a, b] = [entre(h, 1, 5), entre(h, -5, 5) || 2];
+    const [x0, y0] = [entre(h, -4, 4), entre(h, -4, 4)];
+    return {
+      enonce: `La droite $d$ d'équation $${a}x ${b < 0 ? "-" : "+"} ${Math.abs(b)}y + c = 0$ passe par le point $A(${m(x0)}\\,;\\,${m(y0)})$. Quelle est la valeur de $c$ ?`,
+      reponse: -(a * x0 + b * y0),
+      indice: "Remplace $x$ et $y$ par les coordonnées de $A$ et résous en $c$.",
+      explication: `$${a} \\times ${par(x0)} ${b < 0 ? "-" : "+"} ${Math.abs(b)} \\times ${par(y0)} + c = 0$ donne $c = ${m(-(a * x0 + b * y0))}$.`,
+    };
+  },
+  (h) => {
+    const a = entre(h, -4, 5);
+    return {
+      enonce: `Soit $f(x) = x^3 - 3x$. Calcule le nombre dérivé $f'(${m(a)})$.`,
+      reponse: 3 * a * a - 3,
+      indice: "$f'(x) = 3x^2 - 3$.",
+      explication: `$3 \\times ${par(a)}^2 - 3 = ${3 * a * a - 3}$.`,
+    };
+  },
 ];
 
 // Première tronc commun et STMG : le programme est plus court qu'en spé maths (ni trigonométrie, ni produit scalaire,
@@ -372,6 +568,9 @@ export const SCENARIOS: Scenario[] = [
   { id: "compas", titre: "Qui a pris le compas d'or ?", accroche: "Le compas d'or du club de maths a disparu pendant la récréation. Six personnes étaient dans la salle. Résous les problèmes pour obtenir des indices et démasque le coupable.", objet: "le compas d'or", lieu: "la salle de maths" },
   { id: "calculatrice", titre: "La calculatrice mystère", accroche: "La calculatrice du professeur a disparu juste avant le contrôle. Chaque indice se cache derrière un calcul.", objet: "la calculatrice du professeur", lieu: "le bureau du professeur" },
   { id: "theoreme", titre: "Le théorème volé", accroche: "Le cahier qui contient la démonstration du grand théorème a été volé au CDI. Un seul suspect colle à tous les indices.", objet: "le cahier de démonstrations", lieu: "le CDI" },
+  { id: "cle", titre: "La clé du laboratoire", accroche: "La clé de la salle d'informatique a disparu juste avant le cours d'algorithmique. Chaque indice se cache derrière un calcul.", objet: "la clé du laboratoire", lieu: "la salle d'informatique" },
+  { id: "trophee", titre: "Le trophée du tournoi", accroche: "Le trophée du grand tournoi de maths a disparu pendant la remise des prix. Retrouve celui qui l'a emporté, indice après indice.", objet: "le trophée du tournoi", lieu: "le hall du lycée" },
+  { id: "cartable", titre: "Le cartable des copies", accroche: "Le cartable qui contenait toutes les copies du dernier devoir a disparu. Un seul suspect colle à tous les indices.", objet: "le cartable des copies", lieu: "la salle des professeurs" },
 ];
 
 const NOMS = ["Euclide", "Pascal", "Fermat", "Gauss", "Germain", "Noether", "Descartes", "Thalès", "Fibonacci", "Lovelace", "Ramanujan", "Hypatie"] as const;

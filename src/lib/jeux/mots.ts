@@ -46,6 +46,21 @@ const troisieme: Mot[] = [
   { mot: "pyramide", definition: "Solide dont la base est un polygone et dont les faces latérales sont des triangles." },
   { mot: "sphère", definition: "Surface formée de tous les points situés à la même distance d'un centre." },
   { mot: "vitesse", definition: "Distance parcourue pendant une unité de temps." },
+  { mot: "sinus", definition: "Dans un triangle rectangle, rapport du côté opposé à un angle sur l'hypoténuse." },
+  { mot: "rotation", definition: "Transformation qui fait tourner une figure autour d'un point, selon un angle donné." },
+  { mot: "premier", definition: "Se dit d'un entier supérieur à 1 qui n'a que deux diviseurs : 1 et lui-même." },
+  { mot: "irréductible", definition: "Se dit d'une fraction que l'on ne peut plus simplifier." },
+  { mot: "décomposition", definition: "Écriture d'un nombre entier sous la forme d'un produit de facteurs premiers." },
+  { mot: "volume", definition: "Mesure de la place qu'occupe un solide dans l'espace." },
+  { mot: "boule", definition: "Solide formé de tous les points situés à l'intérieur ou à la surface d'une sphère." },
+  { mot: "variable", definition: "Case mémoire d'un programme qui porte un nom et contient une valeur." },
+  { mot: "boucle", definition: "Instruction d'un programme qui répète plusieurs fois le même bloc d'instructions." },
+  { mot: "rayon", definition: "Distance entre le centre d'un cercle et n'importe lequel de ses points." },
+  { mot: "adjacent", definition: "Se dit du côté d'un angle aigu qui touche cet angle sans être l'hypoténuse." },
+  { mot: "échelle", definition: "Rapport entre une longueur sur un plan et la longueur réelle correspondante." },
+  { mot: "pythagore", definition: "Mathématicien grec dont le théorème relie les trois côtés d'un triangle rectangle." },
+  { mot: "thalès", definition: "Mathématicien grec dont le théorème compare les longueurs dans des triangles emboîtés." },
+  { mot: "réduction", definition: "Transformation où toutes les longueurs sont multipliées par un nombre compris entre 0 et 1." },
 ];
 
 const seconde: Mot[] = [
@@ -78,6 +93,20 @@ const seconde: Mot[] = [
   { mot: "médiane", definition: "Valeur qui partage une série ordonnée en deux groupes de même effectif." },
   { mot: "parallélogramme", definition: "Quadrilatère dont les côtés opposés ont deux à deux la même direction." },
   { mot: "hypothèse", definition: "Ce que l'on suppose vrai au départ d'une démonstration." },
+  { mot: "rationnel", definition: "Nombre qui peut s'écrire comme quotient de deux entiers, le dénominateur n'étant pas nul." },
+  { mot: "réel", definition: "Nombre qui se place sur la droite graduée, qu'il soit rationnel ou non." },
+  { mot: "inverse", definition: "Nombre par lequel on multiplie un nombre non nul pour obtenir 1." },
+  { mot: "identité", definition: "Égalité vraie quelle que soit la valeur donnée à la lettre qu'elle contient." },
+  { mot: "distributivité", definition: "Propriété qui permet de transformer k(a + b) en ka + kb." },
+  { mot: "python", definition: "Langage de programmation utilisé au lycée pour écrire des algorithmes." },
+  { mot: "condition", definition: "Test qui décide si un bloc d'instructions est exécuté dans un programme." },
+  { mot: "affectation", definition: "Instruction qui donne une valeur à une variable dans un programme." },
+  { mot: "déterminant", definition: "Nombre xy' − x'y qui est nul quand deux vecteurs sont colinéaires." },
+  { mot: "borne", definition: "Nombre qui limite un intervalle à gauche ou à droite." },
+  { mot: "distance", definition: "Longueur du plus court chemin entre deux points." },
+  { mot: "image", definition: "Résultat obtenu quand on applique une fonction à un nombre." },
+  { mot: "décimal", definition: "Nombre qui s'écrit avec un nombre fini de chiffres après la virgule." },
+  { mot: "entier", definition: "Nombre sans partie décimale, positif ou négatif." },
 ];
 
 const premiere: Mot[] = [
@@ -111,6 +140,19 @@ const premiere: Mot[] = [
   { mot: "bernoulli", definition: "Épreuve aléatoire qui n'a que deux issues possibles : succès ou échec." },
   { mot: "arbre", definition: "Schéma qui représente les issues successives d'une expérience aléatoire avec leurs probabilités." },
   { mot: "affine", definition: "Se dit de la fonction dont la courbe est une droite." },
+  { mot: "sinus", definition: "Ordonnée du point du cercle trigonométrique associé à un angle." },
+  { mot: "cosinus", definition: "Abscisse du point du cercle trigonométrique associé à un angle." },
+  { mot: "cercle", definition: "Ensemble des points situés à égale distance d'un point appelé centre." },
+  { mot: "normal", definition: "Se dit d'un vecteur orthogonal à une droite donnée." },
+  { mot: "directeur", definition: "Se dit du vecteur qui indique dans quel sens va une droite." },
+  { mot: "dérivable", definition: "Se dit d'une fonction qui admet un nombre dérivé en chaque point de son intervalle." },
+  { mot: "pascal", definition: "Mathématicien dont le triangle donne les coefficients binomiaux." },
+  { mot: "épreuve", definition: "Expérience aléatoire à laquelle on associe une loi de probabilité." },
+  { mot: "monotone", definition: "Se dit d'une fonction qui est soit croissante, soit décroissante sur un intervalle." },
+  { mot: "périodique", definition: "Se dit d'une fonction dont la courbe se répète à l'identique à intervalles réguliers." },
+  { mot: "enroulement", definition: "Procédé qui associe à un réel un point du cercle trigonométrique." },
+  { mot: "équiprobabilité", definition: "Situation où toutes les issues ont la même chance de se produire." },
+  { mot: "paramètre", definition: "Nombre qui précise une loi, comme n et p pour la loi binomiale." },
 ];
 
 const lesMots = (...noms: string[]): Mot[] => premiere.filter((m) => noms.includes(m.mot));

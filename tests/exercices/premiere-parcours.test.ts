@@ -33,7 +33,17 @@ test("les anciens liens « premiere » mènent à la spé maths", () => {
 });
 
 test("les chapitres de chaque parcours suivent son programme", () => {
-  assert.deepEqual(titres("premiere_spe"), ["Second degré", "Dérivation", "Suites", "Produit scalaire", "Probabilités"]);
+  assert.deepEqual(titres("premiere_spe"), [
+    "Second degré",
+    "Dérivation",
+    "Fonction exponentielle",
+    "Suites",
+    "Trigonométrie",
+    "Produit scalaire",
+    "Géométrie repérée",
+    "Probabilités",
+    "Variables aléatoires",
+  ]);
   assert.deepEqual(titres("premiere_tc"), ["Suites", "Probabilités"]);
   assert.deepEqual(titres("premiere_stmg"), ["Second degré", "Dérivation", "Suites", "Probabilités"]);
 });
