@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useAcademicYears } from "@/contexts/AcademicYearContext";
 import { fetchSiteLabels } from "@/lib/siteLabels";
 import QuizAccueil from "@/components/quiz/QuizAccueil";
+import TablesAccueil from "@/components/tables/TablesAccueil";
 import { getLevelMenu, usesNewArchitecture } from "@/lib/levelMenus";
 
 const HeroSection = () => {
@@ -106,6 +107,7 @@ const HeroSection = () => {
         </Dialog>
 
         <QuizAccueil />
+        <TablesAccueil />
 
         {/* Choix de la classe, toutes années confondues */}
         <div id="classes" className="scroll-mt-28 mt-6 md:mt-8 rounded-3xl border-2 border-primary/15 bg-card p-5 md:p-8 shadow-[0_18px_40px_-24px_hsl(218_81%_18%/0.35)]">

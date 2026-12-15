@@ -43,6 +43,7 @@ import {
   Route,
   Presentation,
   ListChecks,
+  Grid3x3,
   Library,
   Flag,
   Radio,
@@ -248,6 +249,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <ListChecks className="w-4 h-4 mr-2" />
                   <span>Résultats des quiz</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('tables-resultats', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'tables-resultats' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <Grid3x3 className="w-4 h-4 mr-2" />
+                  <span>Maxi Tables</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
