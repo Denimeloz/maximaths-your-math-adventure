@@ -11,24 +11,28 @@ import { cn } from "@/lib/utils";
 export const TablesResultats = () => {
   const [eleves, setEleves] = useState<EleveTables[] | null>(null);
   const [echec, setEchec] = useState("");
-  const [ouvert, setOuvert] = useState<string | null>(null);
-  const [recherche, setRecherche] = useState("");
 
   useEffect(() => {
     lireTablesDesEleves().then(setEleves).catch((e) => setEchec(e.message));
   }, []);
 
+  if (echec) return <p className="text-destructive">Maxi Tables indisponible : {echec}</p>;
+  if (!eleves) return <p className="text-muted-foreground">Chargement...</p>;
+  return <TablesResultatsVue eleves={eleves} />;
+};
+
+export const TablesResultatsVue = ({ eleves }: { eleves: EleveTables[] }) => {
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState("");
+
   // les tables que tout le monde retient le moins bien, d'après tous les élèves ensemble
   const aTravailler = useMemo(() => {
-    if (!eleves?.length) return [];
+    if (!eleves.length) return [];
     return parTable(progresDeLaClasse(eleves))
       .filter((t) => t.vues >= 10)
       .sort((a, b) => a.taux - b.taux)
       .slice(0, 3);
   }, [eleves]);
-
-  if (echec) return <p className="text-destructive">Maxi Tables indisponible : {echec}</p>;
-  if (!eleves) return <p className="text-muted-foreground">Chargement...</p>;
 
   const visibles = eleves.filter((e) => e.nom.toLowerCase().includes(recherche.trim().toLowerCase()));
 
