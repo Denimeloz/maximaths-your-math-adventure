@@ -1,6 +1,7 @@
 // Mot mystère : retrouver un mot du vocabulaire de maths à partir de sa définition (jeu du pendu).
 import { hasard, melanger } from "../exercices/commun.ts";
 import type { NiveauJeu } from "./enquetes.ts";
+import * as autres from "./contenu-mots.ts";
 
 export interface Mot {
   /** Le mot, avec ses accents, en un seul morceau de lettres. */
@@ -166,7 +167,17 @@ const premiereStmg: Mot[] = avecRappels(lesMots(
   "conditionnelle", "indépendants", "espérance", "arbre", "sommet", "factoriser", "variation", "affine", "algorithme",
 ));
 
-const MOTS: Record<NiveauJeu, Mot[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
+const MOTS: Record<NiveauJeu, Mot[]> = {
+  "6eme": autres.sixieme,
+  "5eme": autres.cinquieme,
+  "4eme": autres.quatrieme,
+  "3eme": troisieme,
+  seconde,
+  premiere_spe: premiere,
+  premiere_tc: premiereTc,
+  premiere_stmg: premiereStmg,
+  terminale: autres.terminale,
+};
 
 export const motsDuNiveau = (niveau: NiveauJeu): Mot[] => MOTS[niveau];
 

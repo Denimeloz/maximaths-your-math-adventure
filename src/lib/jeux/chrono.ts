@@ -1,6 +1,7 @@
 // Calcul éclair : le plus de bonnes réponses possible en 60 secondes.
 import { entre, hasard, melanger, parmi, type Hasard } from "../exercices/commun.ts";
 import { choisir, type NiveauJeu } from "./enquetes.ts";
+import * as autres from "./contenu-chrono.ts";
 
 export const DUREE_CHRONO = 60;
 
@@ -87,7 +88,17 @@ const premiere: Generateur[] = [
 const premiereTc: Generateur[] = [...choisir(premiere, [2, 4, 5, 9]), ...choisir(seconde, [1, 2, 5, 6, 8])];
 const premiereStmg: Generateur[] = [...choisir(premiere, [0, 1, 2, 4, 5, 8, 9]), ...choisir(seconde, [2, 5])];
 
-const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
+const GENERATEURS: Record<NiveauJeu, Generateur[]> = {
+  "6eme": autres.sixieme,
+  "5eme": autres.cinquieme,
+  "4eme": autres.quatrieme,
+  "3eme": troisieme,
+  seconde,
+  premiere_spe: premiere,
+  premiere_tc: premiereTc,
+  premiere_stmg: premiereStmg,
+  terminale: autres.terminale,
+};
 
 /** La suite de calculs d'une partie : assez longue pour ne jamais s'arrêter avant la fin du temps, sans répétition. */
 export function genererCalculs(niveau: NiveauJeu, graine: number, n = 80): Calcul[] {

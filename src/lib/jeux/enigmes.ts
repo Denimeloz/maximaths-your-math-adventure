@@ -53,8 +53,11 @@ function proprietes(h: Hasard, secret: number): Propriete[] {
   return liste;
 }
 
+/** Les énigmes un peu plus simples du collège. */
+const college = (niveau: NiveauJeu) => ["6eme", "5eme", "4eme", "3eme"].includes(niveau);
+
 const nombreMystere: Generateur = (h, niveau) => {
-  const max = niveau === "3eme" ? 99 : niveau === "seconde" ? 150 : 250;
+  const max = college(niveau) ? 99 : niveau === "seconde" ? 150 : 250;
   for (let essai = 0; essai < 300; essai++) {
     const secret = entre(h, 12, max);
     // les propriétés avec une borne sont construites à part pour rester vraies
@@ -90,7 +93,7 @@ const nombreMystere: Generateur = (h, niveau) => {
 // ---------------------------------------------------------------- suites logiques
 
 const suiteLogique: Generateur = (h, niveau) => {
-  const types = niveau === "3eme" ? ["arith", "carres", "diff"] : ["arith", "carres", "diff", "geo", "fibo"];
+  const types = college(niveau) ? ["arith", "carres", "diff"] : ["arith", "carres", "diff", "geo", "fibo"];
   const t = parmi(h, types);
   let termes: number[] = [];
   let regle = "";
@@ -139,7 +142,7 @@ const FRUITS: [string, string][] = [["🍎", "pomme"], ["🍌", "banane"], ["�
 
 const balance: Generateur = (h, niveau) => {
   const [f1, f2, f3] = melanger(h, FRUITS);
-  const max = niveau === "3eme" ? 9 : 14;
+  const max = college(niveau) ? 9 : 14;
   const a = entre(h, 2, max);
   const b = entre(h, 2, max);
   const c = entre(h, 2, max);
@@ -213,7 +216,7 @@ const parking: Generateur = (h) => {
 const poignees: Generateur = (h, niveau) => {
   const n = entre(h, 5, 14);
   const total = (n * (n - 1)) / 2;
-  if (niveau === "3eme" || h() < 0.4) {
+  if (college(niveau) || h() < 0.4) {
     return {
       type: "poignees",
       titre: "Poignées de main",
@@ -264,12 +267,16 @@ const unites: Generateur = (h) => {
 };
 
 const GENERATEURS: Record<NiveauJeu, Generateur[]> = {
+  "6eme": [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees],
+  "5eme": [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees],
+  "4eme": [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees],
   "3eme": [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees],
   seconde: [nombreMystere, suiteLogique, balance, carreMagique, parking, poignees, sommeProduit],
   // des énigmes de logique : les trois parcours de Première jouent les mêmes types
   premiere_spe: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
   premiere_tc: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
   premiere_stmg: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
+  terminale: [nombreMystere, suiteLogique, balance, carreMagique, poignees, sommeProduit, unites],
 };
 
 /** Une énigme au hasard, du type demandé si on le précise. */

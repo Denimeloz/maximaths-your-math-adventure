@@ -14,8 +14,8 @@ import MotMystereJeu from "@/components/jeux/MotMystereJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import OngletsClasses from "@/components/classes/OngletsClasses";
 import { useSuivi } from "@/lib/suivi/suivi";
-import { chapitreRituel } from "@/lib/exercices/catalogue";
-import { fr } from "@/lib/exercices/commun";
+import { chapitreRituel, chapitresDuNiveau } from "@/lib/exercices/catalogue";
+import { fr, type Niveau } from "@/lib/exercices/commun";
 import { NB_ENIGMES, genererEnigme, genererSerieEnigmes, graineDuJour } from "@/lib/jeux/enigmes";
 import {
   NB_INDICES_ENQUETE,
@@ -330,7 +330,9 @@ const EspaceGame = () => {
   const classeParam = params.get("classe");
   const niveau: NiveauJeu = niveauJeuDepuis(classeParam) ?? "3eme";
   const scenario = SCENARIOS.find((s) => s.id === params.get("enquete"));
-  const rituel = params.get("rituel") === "jour";
+  // le rituel puise dans les exercices interactifs : il n'existe que pour les classes qui en ont
+  const aUnRituel = chapitresDuNiveau(niveau as Niveau).length > 0;
+  const rituel = params.get("rituel") === "jour" && aUnRituel;
   const jeuRapide = ["chrono", "memory", "mot"].includes(params.get("jeu") ?? "") ? (params.get("jeu") as "chrono" | "memory" | "mot") : null;
   const modeEnigmes = params.get("enigmes") === "jour" ? "jour" : params.get("enigmes") === "serie" ? "serie" : null;
   const graine = Number(params.get("serie")) || 0;
@@ -396,7 +398,7 @@ const EspaceGame = () => {
           <div>
             <Button variant="ghost" onClick={() => aller({ classe: niveau })} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Espace Game</Button>
             <SerieExercice
-              chapitre={chapitreRituel(niveau)}
+              chapitre={chapitreRituel(niveau as Niveau)}
               exerciceId="melange"
               graine={graineDuJour()}
               onTermine={(score) => ecrire(cleJour(niveau, graineDuJour(), "rituel"), score, true)}
@@ -428,7 +430,7 @@ const EspaceGame = () => {
             </div>
             <OngletsClasses onglets classes={NIVEAUX_JEU} choisie={niveau} onChoisir={(classe) => aller({ classe })} className="mb-5 mt-3" />
 
-            {(() => {
+            {aUnRituel && (() => {
               const jour = graineDuJour();
               const fait = lire(cleJour(niveau, jour, "rituel"));
               const jours = serieDeJours(niveau, "rituel");
