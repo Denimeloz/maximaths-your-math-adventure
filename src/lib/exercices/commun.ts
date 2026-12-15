@@ -252,7 +252,11 @@ export const NB_QUESTIONS = 5;
 export const NB_ESSAIS = 3;
 
 /** Ce qui distingue deux questions : l'énoncé seul ne suffit pas (la figure porte les données du premier exercice). */
-export const cleQuestion = (q: Question) => JSON.stringify([q.enonce, q.figure?.points, q.schema, q.options, q.reponse]);
+export const cleQuestion = (q: Question) => {
+  // l’ordre des propositions est mélangé : on compare leur contenu et le texte de la bonne réponse
+  const reponse = q.reponse.genre === "choix" ? q.options?.[q.reponse.bonne] : q.reponse;
+  return JSON.stringify([q.enonce, q.figure?.points, q.schema, q.options && [...q.options].sort(), reponse]);
+};
 
 /** Les cinq questions d'une série. Une même question ne revient jamais dans une série. */
 export function genererSerieAvec(
