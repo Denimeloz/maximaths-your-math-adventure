@@ -27,6 +27,7 @@ import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
 import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
 import { NotificationsManager } from '@/components/admin/NotificationsManager';
 import { QuizResultats } from '@/components/admin/QuizResultats';
+import { TablesResultats } from '@/components/admin/TablesResultats';
 import { DossiersManager } from '@/components/admin/DossiersManager';
 import { QuizSignalements } from '@/components/admin/QuizSignalements';
 import { QuizBanque } from '@/components/admin/QuizBanque';
@@ -653,6 +654,8 @@ const AdminInner = () => {
               <QuizResultats />
             </>
           )}
+          {/* Maxi Tables : ce que les élèves connectés savent de leurs tables (15/12/2026) */}
+          {activeTab === 'tables-resultats' && !activeLevel && <TablesResultats />}
           {/* Dossiers d'exercices donnés aux classes et suivi des élèves (08/12/2026) */}
           {activeTab === 'dossiers' && !activeLevel && <DossiersManager />}
           {activeTab === 'quiz-signalements' && !activeLevel && <QuizSignalements />}
