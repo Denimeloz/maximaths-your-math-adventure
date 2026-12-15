@@ -187,10 +187,6 @@ const SerieExercice = ({ chapitre, exerciceId, graine, onNouvelle, onQuitter, on
 
         <p className="text-lg leading-relaxed text-foreground"><Maths texte={q.enonce} /></p>
 
-        {q.code && (
-          <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 font-mono text-sm leading-relaxed text-slate-100"><code>{q.code}</code></pre>
-        )}
-
         {q.schema && <SchemaExercice schema={q.schema} />}
 
         {q.figure && (

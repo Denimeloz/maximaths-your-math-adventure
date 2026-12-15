@@ -24,7 +24,7 @@ const MELANGE = { id: "melange", titre: "Série mixte", description: "Un peu de 
 
 // ================================================================ Pythagore
 
-export const NOMS_TRIANGLES: [string, string, string][] = [
+const NOMS_TRIANGLES: [string, string, string][] = [
   ["A", "B", "C"],
   ["E", "F", "G"],
   ["K", "L", "M"],
@@ -47,7 +47,7 @@ function triple(h: Hasard, kmax = 3): [number, number, number] {
 }
 
 /** Triangle rectangle au premier sommet, jambes horizontale puis verticale, à l'échelle. */
-export function dessinRectangle(n: [string, string, string], a: number, b: number, labels: { ab?: string; ac?: string; bc?: string }): Dessin {
+function dessinRectangle(n: [string, string, string], a: number, b: number, labels: { ab?: string; ac?: string; bc?: string }): Dessin {
   return {
     genre: "dessin",
     points: [

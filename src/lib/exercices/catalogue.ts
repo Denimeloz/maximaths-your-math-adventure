@@ -4,18 +4,14 @@ import { chapitre as vecteurs } from "./vecteurs.ts";
 import { CHAPITRES_3EME } from "./troisieme.ts";
 import { CHAPITRES_2NDE } from "./seconde.ts";
 import { CHAPITRES_1RE, CHAPITRES_1RE_STMG, CHAPITRES_1RE_TC } from "./premiere.ts";
-import { arithmetique3, calculs3, litteral3, trigonometrie, grandeurs, transformations, algorithmique } from "./troisieme-compl.ts";
-import { nombres, puissancesRacines, reference, colinearite, litteral, python } from "./seconde-nombres.ts";
 import { exponentielle, trigonometrie1, variables, geometrie } from "./premiere-compl.ts";
 
-// Dans l'ordre où on les rencontre dans l'année.
-const CHAPITRES_3EME_TOUS = [arithmetique3, calculs3, litteral3, ...CHAPITRES_3EME, trigonometrie, grandeurs, transformations, algorithmique];
-const CHAPITRES_2NDE_TOUS = [nombres, puissancesRacines, litteral, ...CHAPITRES_2NDE, reference, colinearite, python];
 
 const [secondDegre, derivation, suites, produitScalaire, probabilites] = CHAPITRES_1RE;
+// Dans l'ordre où on les rencontre dans l'année.
 const CHAPITRES_1RE_TOUS = [secondDegre, derivation, exponentielle, suites, trigonometrie1, produitScalaire, geometrie, probabilites, variables];
 
-export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME_TOUS, vecteurs, ...CHAPITRES_2NDE_TOUS, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG];
+export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG];
 
 export const NIVEAUX: { id: Niveau; titre: string }[] = [
   { id: "3eme", titre: "3ème" },

@@ -78,8 +78,6 @@ export interface Question {
   enonce: string;
   /** La forme attendue de la réponse. */
   consigne: string;
-  /** Un programme affiché sous l’énoncé, en gardant ses lignes et son retrait. */
-  code?: string;
   figure?: Figure;
   schema?: Schema;
   options?: string[];
@@ -257,7 +255,7 @@ export const NB_ESSAIS = 3;
 export const cleQuestion = (q: Question) => {
   // l’ordre des propositions est mélangé : on compare leur contenu et le texte de la bonne réponse
   const reponse = q.reponse.genre === "choix" ? q.options?.[q.reponse.bonne] : q.reponse;
-  return JSON.stringify([q.enonce, q.code, q.figure?.points, q.schema, q.options && [...q.options].sort(), reponse]);
+  return JSON.stringify([q.enonce, q.figure?.points, q.schema, q.options && [...q.options].sort(), reponse]);
 };
 
 /** Les cinq questions d'une série. Une même question ne revient jamais dans une série. */
