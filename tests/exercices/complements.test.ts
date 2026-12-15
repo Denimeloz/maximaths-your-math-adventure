@@ -1,12 +1,15 @@
 // node --test tests/exercices/
-// Vérification indépendante des chapitres ajoutés en première spé : on relit l'énoncé,
+// Vérification indépendante des chapitres ajoutés (première spé et terminale) : on relit l'énoncé,
 // on refait le calcul d'une autre façon, et on compare avec la réponse annoncée.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHAPITRES, genererSerieChapitre } from "../../src/lib/exercices/catalogue.ts";
 import type { Question } from "../../src/lib/exercices/commun.ts";
 
-const NOUVEAUX = ["exponentielle", "trigonometrie", "variables-aleatoires", "geometrie-reperee"];
+const NOUVEAUX = [
+  "exponentielle", "trigonometrie", "variables-aleatoires", "geometrie-reperee",
+  "suites-limites", "logarithme", "exponentielle-terminale", "integrales", "probabilites-terminale", "geometrie-espace",
+];
 
 const PAR_TYPE = new Map<string, Question[]>();
 for (const id of NOUVEAUX) {
@@ -30,11 +33,11 @@ const qs = (type: string) => {
 /** LaTeX simple -> fonction de x. Petit analyseur : on ne passe pas par eval (le moins unaire et les puissances s'y gênent). */
 function tex(source: string): (x?: number) => number {
   const t = source.replace(/\\left|\\right|\\,|\\leqslant|\\geqslant/g, "").replace(/\{,\}/g, ".").replace(/\\mathrm\{e\}/g, "e").replace(/\s+/g, "");
-  const jetons = [...t.matchAll(/\\dfrac|\\sqrt|\\cos|\\sin|\\pi|\\times|\d+(?:\.\d+)?|[a-z]|[-+()^{}|*]/g)].map((m) => m[0]);
+  const jetons = [...t.matchAll(/\\dfrac|\\sqrt|\\cos|\\sin|\\ln|\\pi|\\times|\d+(?:\.\d+)?|[a-z]|[-+()^{}|*]/g)].map((m) => m[0]);
   assert.equal(jetons.join("").length >= 0, true);
   let p = 0;
   type F = (x: number) => number;
-  const debutAtome = (j: string | undefined) => j !== undefined && (/^(\d|[a-z]|\()/.test(j) || ["\\dfrac", "\\sqrt", "\\cos", "\\sin", "\\pi"].includes(j));
+  const debutAtome = (j: string | undefined) => j !== undefined && (/^(\d|[a-z]|\()/.test(j) || ["\\dfrac", "\\sqrt", "\\cos", "\\sin", "\\ln", "\\pi"].includes(j));
   function expr(): F {
     let g = terme();
     while (jetons[p] === "+" || jetons[p] === "-") {
@@ -107,9 +110,9 @@ function tex(source: string): (x?: number) => number {
       const a = groupe();
       return (x) => Math.sqrt(a(x));
     }
-    if (j === "\\cos" || j === "\\sin") {
+    if (j === "\\cos" || j === "\\sin" || j === "\\ln") {
       const a = atome();
-      return j === "\\cos" ? (x) => Math.cos(a(x)) : (x) => Math.sin(a(x));
+      return j === "\\cos" ? (x) => Math.cos(a(x)) : j === "\\sin" ? (x) => Math.sin(a(x)) : (x) => Math.log(a(x));
     }
     throw new Error(`jeton inattendu « ${j} » dans ${source}`);
   }
@@ -310,5 +313,179 @@ test("première : géométrie repérée", () => {
     const [p, r] = normale(d2, v(q));
     if (/parallèles/.test(q.enonce)) assert.equal(a * r - p * b, 0, q.enonce);
     else assert.equal(a * p + b * r, 0, q.enonce);
+  }
+});
+
+// ---------------------------------------------------------------- terminale
+
+/** Intégrale numérique (Simpson) d'une fonction de x. */
+const integrale = (f: (x: number) => number, a: number, b: number) => {
+  const n = 2000;
+  const h = (b - a) / n;
+  let somme = f(a) + f(b);
+  for (let i = 1; i < n; i++) somme += f(a + i * h) * (i % 2 ? 4 : 2);
+  return (somme * h) / 3;
+};
+const derivee = (f: (x: number) => number, x: number) => (f(x + 1e-6) - f(x - 1e-6)) / 2e-6;
+const virgule = (t: string) => Number(t.replace("{,}", ".").replace(",", "."));
+
+test("terminale : suites et limites", () => {
+  for (const q of qs("su-limite")) {
+    const f = tex(dollars(q.enonce).find((d) => d.startsWith("u_n="))!.replace(/^u_n=/, "").replace(/n/g, "x"));
+    assert.ok(Math.abs(f(1e7) - v(q)) < 1e-4, q.enonce);
+  }
+  for (const q of qs("su-geometrique")) {
+    const r = virgule(q.enonce.match(/q=(-?[\d,{}]+)\$/)![1].replace(/[{}]/g, ""));
+    const attendu = Math.abs(r) < 1 ? "0" : r > 1 ? "+∞" : "n’existe pas";
+    assert.equal(option(q), attendu, q.enonce);
+  }
+  for (const q of qs("su-somme")) {
+    const [, r, n] = q.enonce.match(/1\+(\d+)\+(?:\d+)\^2\+\\dots\+\d+\^\{(\d+)\}/)!.map(Number);
+    let s = 0;
+    for (let i = 0; i <= n; i++) s += r ** i;
+    assert.equal(v(q), s, q.enonce);
+  }
+  for (const q of qs("su-seuil")) {
+    const [, u0, r, S] = q.enonce.match(/u_n=(\d+)\\times (\d+)\^n\$\. .*\$u_n>(\d+)\$/)!.map(Number);
+    const n = v(q);
+    assert.ok(u0 * r ** n > S && (n === 0 || u0 * r ** (n - 1) <= S), q.enonce);
+  }
+  for (const q of qs("su-limite-rec")) {
+    const [, a, b] = q.enonce.match(/u_\{n\+1\}=([\d,]+)u_n\+(\d+)/)!;
+    let u = 0;
+    for (let i = 0; i < 400; i++) u = virgule(a) * u + Number(b);
+    assert.ok(Math.abs(u - v(q)) < 1e-9, q.enonce);
+  }
+});
+
+test("terminale : logarithme", () => {
+  for (const q of qs("ln-valeurs")) assert.ok(Math.abs(val(dollars(q.enonce)[0]) - v(q)) < 1e-9, q.enonce);
+  for (const q of qs("ln-regles")) {
+    const e = dollars(q.enonce)[0];
+    const [g] = e.split("=");
+    assert.ok(Math.abs(val(g) - Math.log(v(q))) < 1e-9, q.enonce);
+  }
+  for (const q of qs("ln-equation")) {
+    const [g, d] = dollars(q.enonce)[0].split("=");
+    assert.ok(Math.abs(tex(g)(v(q)) - tex(d)(v(q))) < 1e-9, q.enonce);
+  }
+  for (const q of qs("ln-derivee")) {
+    const f = tex(dollars(q.enonce)[0].replace(/^f\(x\)=/, ""));
+    const x0 = Number(dollars(q.enonce)[1].match(/f'\((-?\d+)\)/)?.[1] ?? q.enonce.match(/f'\((-?\d+)\)/)![1]);
+    assert.ok(Math.abs(derivee(f, x0) - v(q)) < 1e-4, q.enonce);
+  }
+  for (const q of qs("ln-signe")) {
+    const x = virgule(q.enonce.match(/\\ln\(([\d,{}]+)\)/)![1].replace(/[{}]/g, ""));
+    const attendu = x > 1 ? "strictement positif" : x === 1 ? "nul" : "strictement négatif";
+    assert.equal(option(q), attendu, q.enonce);
+  }
+});
+
+test("terminale : exponentielle", () => {
+  for (const q of qs("ex2-derivee")) {
+    const e = dollars(q.enonce)[0].replace(/^f\(x\)=/, "");
+    if (/^\(/.test(e)) {
+      const f = tex(e);
+      const { a: p, b: qq } = ab(q);
+      for (const x of [-0.5, 0.4, 1.2]) assert.ok(Math.abs(derivee(f, x) - (p * x + qq) * Math.exp(-x)) < 1e-4, q.enonce);
+    } else {
+      const f = tex(e);
+      for (const x of [-0.5, 0.4]) assert.ok(Math.abs(derivee(f, x) - v(q) * f(x)) < 1e-4, q.enonce);
+    }
+  }
+  for (const q of qs("ex2-limite")) {
+    const f = tex(dollars(q.enonce)[0].replace(/^f\(x\)=/, ""))(40);
+    const attendu = f > 1e10 ? "+∞" : f < -1e10 ? "−∞" : Math.abs(f) < 1e-6 ? "0" : Math.abs(f - 1) < 1e-6 ? "1" : "?";
+    assert.equal(option(q), attendu, q.enonce);
+  }
+  for (const q of qs("ex2-equation")) {
+    const [g, d] = dollars(q.enonce)[0].split("=");
+    assert.ok(Math.abs(tex(g)(v(q)) - tex(d)(v(q))) < 1e-9, q.enonce);
+  }
+  for (const q of qs("ex2-primitive")) {
+    const a = Number(q.enonce.match(/\\mathrm\{e\}\^\{(-?\d+)x\}/)![1]);
+    assert.ok(Math.abs(v(q) * a - 1) < 1e-9, q.enonce);
+  }
+});
+
+test("terminale : intégrales", () => {
+  for (const q of qs("in-primitive")) {
+    const [, k, n] = q.enonce.match(/f\(x\)=(-?\d+)x\^\{(\d+)\}/)!.map(Number);
+    assert.equal(v(q) * (n + 1), k, q.enonce);
+  }
+  for (const q of qs("in-calcul")) {
+    const [, a, b, e] = q.enonce.match(/int_\{(\d+)\}\^\{(\d+)\}\((.+?)\)\\,/) as unknown as [string, string, string, string];
+    assert.ok(Math.abs(integrale(tex(e), Number(a), Number(b)) - v(q)) < 1e-6, q.enonce);
+  }
+  for (const q of qs("in-aire")) {
+    const [, k, b] = q.enonce.match(/f\(x\)=(\d+)x\^2\$.*x=(\d+)\$ \?/)!.map(Number);
+    assert.ok(Math.abs(integrale((x) => k * x * x, 0, b) - v(q)) < 1e-6, q.enonce);
+  }
+  for (const q of qs("in-moyenne")) {
+    const [, e, a, b] = q.enonce.match(/f\(x\)=(.+?)\$ sur \$\[(\d+)\\,;\\,(\d+)\]/) as unknown as [string, string, string, string];
+    assert.ok(Math.abs(integrale(tex(e), Number(a), Number(b)) / (Number(b) - Number(a)) - v(q)) < 1e-6, q.enonce);
+  }
+});
+
+test("terminale : probabilités et dénombrement", () => {
+  const f = (n: number): number => (n <= 1 ? 1 : n * f(n - 1));
+  for (const q of qs("pb-denombrement")) {
+    if (/Combien vaut/.test(q.enonce)) assert.equal(v(q), f(Number(q.enonce.match(/\$(\d+)!\$/)![1])));
+    else if (/dbinom/.test(q.enonce)) {
+      const [, n, k] = q.enonce.match(/dbinom\{(\d+)\}\{(\d+)\}/)!.map(Number);
+      let c = 1;
+      for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i;
+      assert.equal(v(q), c);
+    } else {
+      const k = Number(q.enonce.match(/de (\d+) personnes/)![1]);
+      const n = Number(q.enonce.match(/avec \$(\d+)\$ coureurs/)![1]);
+      let a = 1;
+      for (let i = 0; i < k; i++) a *= n - i;
+      assert.equal(v(q), a);
+    }
+  }
+  for (const q of qs("pb-binomiale")) {
+    const [, n, p, k] = q.enonce.match(/\\mathcal\{B\}\((\d+)\\,;\\,([\d,]+)\)\$\. Calcule \$P\(X=(\d+)\)/)!;
+    let c = 1;
+    for (let i = 1; i <= +k; i++) c = (c * (+n - +k + i)) / i;
+    const pp = virgule(p);
+    assert.ok(Math.abs(c * pp ** +k * (1 - pp) ** (+n - +k) - v(q)) < 1e-9, q.enonce);
+  }
+  for (const q of qs("pb-esperance")) {
+    const [, n, p] = q.enonce.match(/\\mathcal\{B\}\((\d+)\\,;\\,([\d,]+)\)/)!;
+    const [pp, nn] = [virgule(p), Number(n)];
+    assert.ok(Math.abs((/espérance/.test(q.enonce) ? nn * pp : nn * pp * (1 - pp)) - v(q)) < 1e-9, q.enonce);
+  }
+  for (const q of qs("pb-intersection")) {
+    const [pa, pb] = [...q.enonce.matchAll(/=([\d,]+)\$/g)].map((m) => virgule(m[1]));
+    assert.ok(Math.abs(pa * pb - v(q)) < 1e-9, q.enonce);
+  }
+});
+
+test("terminale : géométrie dans l'espace", () => {
+  const trois = (s: string) => [...s.matchAll(/\((-?\d+)\\,;\\,(-?\d+)\\,;\\,(-?\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+  for (const q of qs("es-norme")) assert.equal(v(q), Math.hypot(...trois(q.enonce)[0]), q.enonce);
+  for (const q of qs("es-scalaire")) {
+    const [u, w] = trois(q.enonce);
+    assert.equal(v(q), u[0] * w[0] + u[1] * w[1] + u[2] * w[2]);
+  }
+  for (const q of qs("es-orthogonaux")) {
+    const [u] = trois(q.enonce);
+    const m = q.enonce.match(/vec\{v\}\((-?\d+)\\,;\\,(-?\d+)\\,;\\,z\)/)!;
+    assert.equal(u[0] * Number(m[1]) + u[1] * Number(m[2]) + u[2] * v(q), 0, q.enonce);
+  }
+  for (const q of qs("es-milieu")) {
+    const [, , za, , , zb] = [...q.enonce.matchAll(/\((-?\d+)\\,;\\,(-?\d+)\\,;\\,(-?\d+)\)/g)].flatMap((m) => [m[1], m[2], m[3]]).map(Number);
+    assert.equal(v(q), (za + zb) / 2, q.enonce);
+  }
+  for (const q of qs("es-colineaires")) {
+    const [u, w] = trois(q.enonce);
+    const k = w[0] / u[0];
+    const oui = u.every((c, i) => w[i] === k * c);
+    assert.equal((q.reponse as { bonne: number }).bonne, oui ? 0 : 1, q.enonce);
+  }
+  for (const q of qs("es-distance")) {
+    const m = [...q.enonce.matchAll(/\((-?\d+)\\,;\\,(-?\d+)\\,;\\,(-?\d+)\)/g)].map((x) => [Number(x[1]), Number(x[2]), Number(x[3])]);
+    assert.equal(v(q), Math.hypot(m[0][0] - m[1][0], m[0][1] - m[1][1], m[0][2] - m[1][2]), q.enonce);
   }
 });

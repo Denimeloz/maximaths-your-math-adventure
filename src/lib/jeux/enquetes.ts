@@ -1,14 +1,20 @@
 // Enquêtes de maths (façon cluedo) : chaque indice se gagne en résolvant un petit problème.
 // Tout est tiré d'une graine : même graine, même enquête ; les réponses sont calculées par le code.
 
-export type NiveauJeu = "3eme" | "seconde" | "premiere_spe" | "premiere_tc" | "premiere_stmg";
+import * as college from "./contenu-enquetes.ts";
+
+export type NiveauJeu = "6eme" | "5eme" | "4eme" | "3eme" | "seconde" | "premiere_spe" | "premiere_tc" | "premiere_stmg" | "terminale";
 
 export const NIVEAUX_JEU: { id: NiveauJeu; titre: string }[] = [
+  { id: "6eme", titre: "6ème" },
+  { id: "5eme", titre: "5ème" },
+  { id: "4eme", titre: "4ème" },
   { id: "3eme", titre: "3ème" },
   { id: "seconde", titre: "Seconde" },
   { id: "premiere_spe", titre: "Première spé maths" },
   { id: "premiere_tc", titre: "Première tronc commun" },
   { id: "premiere_stmg", titre: "Première STMG" },
+  { id: "terminale", titre: "Terminale" },
 ];
 
 export const niveauJeuValide = (v: string | null): v is NiveauJeu => NIVEAUX_JEU.some((n) => n.id === v);
@@ -545,7 +551,17 @@ const premiere: Generateur[] = [
 const premiereTc: Generateur[] = [...choisir(premiere, [2, 3]), ...choisir(seconde, [1, 2, 5, 7])];
 const premiereStmg: Generateur[] = [...choisir(premiere, [0, 1, 2, 3, 4, 6]), ...choisir(seconde, [1])];
 
-const GENERATEURS: Record<NiveauJeu, Generateur[]> = { "3eme": troisieme, seconde, premiere_spe: premiere, premiere_tc: premiereTc, premiere_stmg: premiereStmg };
+const GENERATEURS: Record<NiveauJeu, Generateur[]> = {
+  "6eme": college.sixieme,
+  "5eme": college.cinquieme,
+  "4eme": college.quatrieme,
+  "3eme": troisieme,
+  seconde,
+  premiere_spe: premiere,
+  premiere_tc: premiereTc,
+  premiere_stmg: premiereStmg,
+  terminale: college.terminale,
+};
 
 // ---------------------------------------------------------------- enquêtes
 

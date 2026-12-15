@@ -5,13 +5,14 @@ import { CHAPITRES_3EME } from "./troisieme.ts";
 import { CHAPITRES_2NDE } from "./seconde.ts";
 import { CHAPITRES_1RE, CHAPITRES_1RE_STMG, CHAPITRES_1RE_TC } from "./premiere.ts";
 import { exponentielle, trigonometrie1, variables, geometrie } from "./premiere-compl.ts";
+import { CHAPITRES_TERMINALE } from "./terminale.ts";
 
 
 const [secondDegre, derivation, suites, produitScalaire, probabilites] = CHAPITRES_1RE;
 // Dans l'ordre où on les rencontre dans l'année.
 const CHAPITRES_1RE_TOUS = [secondDegre, derivation, exponentielle, suites, trigonometrie1, produitScalaire, geometrie, probabilites, variables];
 
-export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG];
+export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG, ...CHAPITRES_TERMINALE];
 
 export const NIVEAUX: { id: Niveau; titre: string }[] = [
   { id: "3eme", titre: "3ème" },
@@ -19,6 +20,7 @@ export const NIVEAUX: { id: Niveau; titre: string }[] = [
   { id: "premiere_spe", titre: "Première spé maths" },
   { id: "premiere_tc", titre: "Première tronc commun" },
   { id: "premiere_stmg", titre: "Première STMG" },
+  { id: "terminale", titre: "Terminale" },
 ];
 
 export const chapitresDuNiveau = (niveau: Niveau) => CHAPITRES.filter((c) => c.niveau === niveau);

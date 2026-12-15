@@ -13,6 +13,7 @@ import { CHAPTER_SECTIONS, getLevelMenu, isLevelContentType, levelMenuPath, uses
 
 import { Button } from '@/components/ui/button';
 import { ResourceLinks } from '@/components/ResourceLinks';
+import { niveauJeuDepuis } from '@/lib/jeux/enquetes';
 import { 
   BookOpen, 
   FileText, 
@@ -1090,7 +1091,7 @@ const LevelContent = () => {
     } else if (type === 'classe-activite') {
       return classPhotos.length > 0 ? renderClassPhotos() : renderEmptyState();
     } else if (type === 'jeux-genially') {
-      const classeJeu = level === '3eme' || level === 'seconde' || level === 'premiere_spe' || level === 'premiere_tc' || level === 'premiere_stmg' ? level : level === 'premiere' ? 'premiere_spe' : null;
+      const classeJeu = niveauJeuDepuis(level ?? null);
       if (!classeJeu) return gamesGenially.length > 0 ? renderGamesGenially() : renderEmptyState();
       return (
         <div className="space-y-8">
