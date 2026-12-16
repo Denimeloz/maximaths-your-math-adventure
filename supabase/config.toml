@@ -24,3 +24,7 @@ verify_jwt = false
 # Suppression de son propre compte : personne connectée, vérifiée dans la fonction
 [functions.supprimer-mon-compte]
 verify_jwt = false
+
+# MaxiEnquête : publique (les joueurs n'ont qu'un pseudo et un code secret), la correction reste dans la fonction
+[functions.enquete]
+verify_jwt = false
