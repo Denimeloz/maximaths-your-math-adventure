@@ -9,7 +9,7 @@ const QuizAccueil = () => (
     <div className="md:max-w-xl">
       <h2 id="quiz-accueil" className="flex items-center gap-2.5 font-display text-2xl font-semibold text-white md:text-3xl">
         <ListChecks className="h-7 w-7 shrink-0 text-amber-300" aria-hidden="true" />
-        Quiz d'automatismes
+        MaxiQuiz
       </h2>
       <p className="mt-1.5 font-body text-indigo-100">Chrono, séries, étoiles : réponds à l'écran, la correction est immédiate.</p>
     </div>

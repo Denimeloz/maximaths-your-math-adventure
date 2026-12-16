@@ -222,7 +222,7 @@ export const AdminDashboard: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between gap-2">
         <Link to="/quiz/direct?role=anime" className="inline-flex items-center gap-2 text-sm font-semibold rounded-full bg-primary text-primary-foreground px-4 py-2 hover:bg-primary/90">
-          <Radio className="w-4 h-4" /> Créer un quiz en direct
+          <Radio className="w-4 h-4" /> Créer un MaxiQuiz en direct
         </Link>
         <button type="button" onClick={charger} className="inline-flex items-center gap-2 text-sm font-semibold rounded-full border px-4 py-2 hover:bg-muted">
           <RefreshCw className="w-4 h-4" /> Actualiser

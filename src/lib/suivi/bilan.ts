@@ -29,7 +29,7 @@ export interface SeriePassee {
   created_at: string;
 }
 
-export type Source = "Quiz" | "Exercices" | "Tables" | "Jeux";
+export type Source = "MaxiQuiz" | "Exercices" | "MaxiTables" | "Jeux";
 
 export interface Notion {
   cle: string;
@@ -66,7 +66,7 @@ export function bilanGeneral(
   for (const c of donnees.chapitres) {
     const j = juger(c);
     notions.push({
-      cle: `quiz:${c.level}:${c.theme}`, source: "Quiz", titre: c.theme, detail: libelles.classe(c.level),
+      cle: `quiz:${c.level}:${c.theme}`, source: "MaxiQuiz", titre: c.theme, detail: libelles.classe(c.level),
       taux: j.taux, statut: j.statut, lien: `/quiz?classe=${c.level}`,
     });
   }
@@ -95,7 +95,7 @@ export function bilanGeneral(
   for (const t of parTable(donnees.tables)) {
     if (t.statut === "nonVu") continue;
     notions.push({
-      cle: `tables:${t.table}`, source: "Tables", titre: `Table de ${t.table}`, detail: "Maxi Tables",
+      cle: `tables:${t.table}`, source: "MaxiTables", titre: `Table de ${t.table}`, detail: "MaxiTables",
       taux: t.taux, statut: t.statut, lien: "/tables?jeu=echauffement",
     });
   }

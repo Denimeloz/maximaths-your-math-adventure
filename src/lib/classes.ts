@@ -15,7 +15,7 @@ export interface FicheClasse {
 const premiere: FicheClasse = {
   nom: "première",
   accroche: "Choisir son parcours et préparer le bac",
-  description: "Spécialité maths, tronc commun ou STMG : chaque parcours a ses cours, ses exercices et ses quiz.",
+  description: "Spécialité maths, tronc commun ou STMG : chaque parcours a ses cours, ses exercices et ses MaxiQuiz.",
   notions: ["Dérivation", "Suites", "Probabilités", "Évolutions"],
   de: "#7c3aed",
   a: "#4c1d95",

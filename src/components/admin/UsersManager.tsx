@@ -321,10 +321,10 @@ export const UsersManager: React.FC = () => {
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{suivi && (nom(suivi) || identifiantAffiche(suivi.email))}</DialogTitle>
-            <DialogDescription>Tout ce que l'élève a fait en étant connecté : quiz, exercices interactifs, tables et jeux.</DialogDescription>
+            <DialogDescription>Tout ce que l'élève a fait en étant connecté : MaxiQuiz, exercices interactifs, MaxiTables et jeux.</DialogDescription>
           </DialogHeader>
           {suivi && <BilanGlobal userId={suivi.id} vide="Rien d'enregistré pour ce compte." />}
-          <h3 className="font-display text-lg">Détail des quiz</h3>
+          <h3 className="font-display text-lg">Détail des MaxiQuiz</h3>
           {suivi && <Resultats userId={suivi.id} classes={suivi.profil?.classes ?? []} vide="Aucun quiz enregistré pour ce compte." />}
           <h3 className="font-display text-lg">Tables de multiplication</h3>
           {suivi && <TablesDuCompte userId={suivi.id} />}

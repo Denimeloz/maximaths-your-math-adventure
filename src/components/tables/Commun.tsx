@@ -1,4 +1,4 @@
-// Les pièces communes des jeux de Maxi Tables : touches en relief, pavé de chiffres, choix des tables.
+// Les pièces communes des jeux de MaxiTables : touches en relief, pavé de chiffres, choix des tables.
 import { useEffect, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Check, Delete, Sparkles, Volume2, VolumeX, X, Zap } from "lucide-react";

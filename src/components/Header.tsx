@@ -25,7 +25,7 @@ interface ResourceEntry {
 
 const RESOURCE_ENTRIES: ResourceEntry[] = [
   { to: '/automatismes', label: 'Automatismes', description: 'Entraînement régulier', icon: Zap, newArchitectureOnly: true },
-  { to: '/tables', label: 'Maxi Tables', description: 'Les tables en jouant', icon: Grid3x3 },
+  { to: '/tables', label: 'MaxiTables', description: 'Les tables en jouant', icon: Grid3x3 },
   { to: '/videos-et-conseils-pour-progresser', label: 'Vidéos et conseils pour progresser', description: 'Méthodes et conseils pour progresser en mathématiques', icon: LifeBuoy, newArchitectureOnly: true },
   { to: '/projets-eleves', label: 'Projets des élèves', description: 'Les élèves expliquent le cours', icon: Presentation, newArchitectureOnly: true },
   { to: '/parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route, newArchitectureOnly: true },

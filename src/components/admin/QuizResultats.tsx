@@ -31,7 +31,7 @@ export const QuizResultats = () => {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-2xl font-display text-foreground">Résultats des quiz</h2>
+      <h2 className="text-2xl font-display text-foreground">Résultats des MaxiQuiz</h2>
       <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un nom" className="max-w-sm" />
       <ul className="space-y-2">
         {visibles.map((e) => (
@@ -45,7 +45,7 @@ export const QuizResultats = () => {
               <span className="min-w-40 flex-1">
                 <span className="block font-semibold">{e.nom}</span>
                 <span className="text-xs text-muted-foreground">
-                  {e.classes.map((c) => levelLabel(c)).join(", ") || "Classe non précisée"} · dernier quiz le{" "}
+                  {e.classes.map((c) => levelLabel(c)).join(", ") || "Classe non précisée"} · dernier MaxiQuiz le{" "}
                   {new Date(e.dernier).toLocaleDateString("fr-FR")}
                 </span>
               </span>

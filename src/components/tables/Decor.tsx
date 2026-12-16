@@ -1,4 +1,4 @@
-// L'univers de Maxi Tables : une lagune au coucher du soleil, et un dessin par jeu (SVG, aucune image à télécharger).
+// L'univers de MaxiTables : une lagune au coucher du soleil, et un dessin par jeu (SVG, aucune image à télécharger).
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
@@ -26,7 +26,7 @@ const Palmier = ({ className }: { className: string }) => (
   </svg>
 );
 
-/** Le fond de toutes les pages de Maxi Tables. */
+/** Le fond de toutes les pages de MaxiTables. */
 export const Lagune = ({ children }: { children: ReactNode }) => (
   <div className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-indigo-950 via-fuchsia-800 to-orange-400">
     <div className="pointer-events-none fixed inset-x-0 bottom-0 h-64" aria-hidden="true">
