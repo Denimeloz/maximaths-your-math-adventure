@@ -1,4 +1,4 @@
-import { Menu, X, Home, Info, ChevronDown, FileText, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, FolderOpen, Grid3x3, type LucideIcon } from "lucide-react";
+import { Menu, X, Home, Info, ChevronDown, FileText, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, FolderOpen, Grid3x3, Fingerprint, type LucideIcon } from "lucide-react";
 import { estNatif } from "@/lib/natif";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
@@ -26,6 +26,7 @@ interface ResourceEntry {
 const RESOURCE_ENTRIES: ResourceEntry[] = [
   { to: '/automatismes', label: 'Automatismes', description: 'Entraînement régulier', icon: Zap, newArchitectureOnly: true },
   { to: '/tables', label: 'MaxiTables', description: 'Les tables en jouant', icon: Grid3x3 },
+  { to: '/enquete', label: 'MaxiEnquête', description: 'Une enquête de maths, un épisode par jour', icon: Fingerprint },
   { to: '/videos-et-conseils-pour-progresser', label: 'Vidéos et conseils pour progresser', description: 'Méthodes et conseils pour progresser en mathématiques', icon: LifeBuoy, newArchitectureOnly: true },
   { to: '/projets-eleves', label: 'Projets des élèves', description: 'Les élèves expliquent le cours', icon: Presentation, newArchitectureOnly: true },
   { to: '/parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route, newArchitectureOnly: true },

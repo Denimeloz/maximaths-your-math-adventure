@@ -11,10 +11,12 @@ interface Props {
   verrouille: boolean;
   onSaisies: (saisies: string[]) => void;
   onValider: () => void;
+  /** Met le curseur dans le premier champ (vrai par défaut ; faux quand plusieurs questions sont sur la page). */
+  focusAuto?: boolean;
 }
 
 /** L'énoncé, la figure, les champs de réponse et le clavier de maths. */
-const Question = ({ question, saisies, verrouille, onSaisies, onValider }: Props) => {
+const Question = ({ question, saisies, verrouille, onSaisies, onValider, focusAuto = true }: Props) => {
   const champs = useRef<(HTMLInputElement | null)[]>([]);
   const [actif, setActif] = useState(0);
   const champActif = question.champs[actif] ?? question.champs[0];
@@ -68,7 +70,7 @@ const Question = ({ question, saisies, verrouille, onSaisies, onValider }: Props
                 onChange={(e) => changer(i, e.target.value)}
                 onFocus={() => setActif(i)}
                 readOnly={verrouille}
-                autoFocus={i === 0}
+                autoFocus={focusAuto && i === 0}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="none"
