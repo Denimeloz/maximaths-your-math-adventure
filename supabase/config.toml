@@ -28,3 +28,7 @@ verify_jwt = false
 # MaxiEnquête : publique (les joueurs n'ont qu'un pseudo et un code secret), la correction reste dans la fonction
 [functions.enquete]
 verify_jwt = false
+
+# MaxiJOA : publique (pas de compte), le tirage et la correction restent dans la fonction
+[functions.joa]
+verify_jwt = false
