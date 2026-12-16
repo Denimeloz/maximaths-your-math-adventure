@@ -164,7 +164,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
     if (isMobile) setOpenMobile(false);
   };
   const { profile, signOut } = useAuth();
-  // Erreurs du quiz en attente : le compteur se met à jour à chaque changement de rubrique
+  // Erreurs du MaxiQuiz en attente : le compteur se met à jour à chaque changement de rubrique
   const [signalements, setSignalements] = useState(0);
   useEffect(() => {
     compterSignalements().then(setSignalements).catch(() => setSignalements(0));
@@ -239,7 +239,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={() => navigate('/quiz/direct?role=anime')} className="cursor-pointer transition-colors hover:bg-muted/50">
                   <Radio className="w-4 h-4 mr-2" />
-                  <span>Créer un quiz en direct</span>
+                  <span>Créer un MaxiQuiz en direct</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -248,7 +248,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   className={`cursor-pointer transition-colors ${activeTab === 'quiz-resultats' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
                 >
                   <ListChecks className="w-4 h-4 mr-2" />
-                  <span>Résultats des quiz</span>
+                  <span>Résultats des MaxiQuiz</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -257,7 +257,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   className={`cursor-pointer transition-colors ${activeTab === 'tables-resultats' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
                 >
                   <Grid3x3 className="w-4 h-4 mr-2" />
-                  <span>Maxi Tables</span>
+                  <span>MaxiTables</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -275,7 +275,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   className={`cursor-pointer transition-colors ${activeTab === 'quiz-banque' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
                 >
                   <Library className="w-4 h-4 mr-2" />
-                  <span>Questions du quiz</span>
+                  <span>Questions du MaxiQuiz</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -284,7 +284,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   className={`cursor-pointer transition-colors ${activeTab === 'quiz-signalements' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
                 >
                   <Flag className="w-4 h-4 mr-2" />
-                  <span>Erreurs du quiz</span>
+                  <span>Erreurs du MaxiQuiz</span>
                   {signalements > 0 && (
                     <span className="ml-auto rounded-full bg-destructive px-2 text-xs font-semibold text-destructive-foreground">
                       {signalements}

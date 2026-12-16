@@ -41,7 +41,7 @@ export const QuizBanque = () => {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-2xl font-display text-foreground">Banque de questions du quiz</h2>
+      <h2 className="text-2xl font-display text-foreground">Banque de questions du MaxiQuiz</h2>
       {visee && <QuizEditeur questionId={visee} onFermer={() => setParams({}, { replace: true })} />}
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setRecherche(mots.trim()); }}>
         <label htmlFor="chercher-question" className="sr-only">Chercher une question</label>

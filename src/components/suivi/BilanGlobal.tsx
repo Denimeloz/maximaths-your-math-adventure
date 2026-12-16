@@ -29,9 +29,9 @@ const libelles: Libelles = {
 };
 
 const SOURCES: Record<Source, string> = {
-  Quiz: "bg-sky-100 text-sky-800",
+  MaxiQuiz: "bg-sky-100 text-sky-800",
   Exercices: "bg-violet-100 text-violet-800",
-  Tables: "bg-amber-100 text-amber-900",
+  MaxiTables: "bg-amber-100 text-amber-900",
   Jeux: "bg-pink-100 text-pink-800",
 };
 

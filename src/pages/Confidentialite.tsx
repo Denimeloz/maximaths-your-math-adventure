@@ -34,8 +34,8 @@ const Confidentialite: React.FC = () => (
 
         <Bloc titre="Sans compte">
           <p>On peut consulter les cours et les documents publics sans créer de compte. Dans ce cas, le site n’enregistre aucune information personnelle.</p>
-          <p>Si vous signalez une erreur dans un quiz, nous gardons la question, la réponse tapée, votre message et la date, sans votre nom : n’y écrivez pas d’informations personnelles.</p>
-          <p>Un quiz en direct à plusieurs ne demande pas de compte : nous gardons le pseudo et le personnage choisis, les réponses justes ou fausses, les points et l’heure de la partie, effacés à partir du lendemain. Choisissez un pseudo qui n’est pas votre nom complet. Si vous utilisez le bouton « Scanner », l’image de la caméra est lue sur votre appareil pour trouver le code : elle n’est ni enregistrée ni envoyée.</p>
+          <p>Si vous signalez une erreur dans un MaxiQuiz, nous gardons la question, la réponse tapée, votre message et la date, sans votre nom : n’y écrivez pas d’informations personnelles.</p>
+          <p>Un MaxiQuiz en direct à plusieurs ne demande pas de compte : nous gardons le pseudo et le personnage choisis, les réponses justes ou fausses, les points et l’heure de la partie, effacés à partir du lendemain. Choisissez un pseudo qui n’est pas votre nom complet. Si vous utilisez le bouton « Scanner », l’image de la caméra est lue sur votre appareil pour trouver le code : elle n’est ni enregistrée ni envoyée.</p>
           <p>Nous suivons le nombre de visites grâce aux statistiques de notre hébergeur (Cloudflare), sous forme de totaux : elles ne servent pas à identifier les visiteurs.</p>
         </Bloc>
 
@@ -47,7 +47,7 @@ const Confidentialite: React.FC = () => (
             <li>le type de compte (élève, parent, enseignant), la ou les classes suivies, l’établissement, la ville et le pays ;</li>
             <li>facultativement : une photo de profil, un numéro de téléphone, une courte présentation ;</li>
             <li>la date de création du compte et de la dernière connexion ;</li>
-            <li>pour les quiz faits en étant connecté : les questions posées, les réponses tapées, les notes et leur date ;</li>
+            <li>pour les MaxiQuiz faits en étant connecté : les questions posées, les réponses tapées, les notes et leur date ;</li>
             <li>pour les exercices interactifs, les jeux et les tables de multiplication faits en étant connecté : pour chaque notion ou calcul, le nombre de fois travaillé et réussi.</li>
           </ul>
           <p>Les mots de passe et les codes sont enregistrés sous une forme chiffrée : personne, pas même l’administration, ne peut les lire.</p>

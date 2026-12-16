@@ -139,7 +139,7 @@ const Accueil = () => {
   };
 
   return (
-    <Cadre titre="Quiz en direct" retour={{ vers: "/quiz", texte: "Quiz seul" }}>
+    <Cadre titre="MaxiQuiz en direct" retour={{ vers: "/quiz", texte: "MaxiQuiz seul" }}>
       <form onSubmit={rejoindre} className={cn(CARTE, "mb-6 space-y-3")}>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="code" className="font-display text-lg">J'ai un code</label>
@@ -224,7 +224,7 @@ const Partie = ({ code }: { code: string }) => {
     setOccupe(false);
   };
 
-  const titre = etat ? `Quiz en direct · ${levelLabel(etat.level)}` : "Quiz en direct";
+  const titre = etat ? `MaxiQuiz en direct · ${levelLabel(etat.level)}` : "MaxiQuiz en direct";
 
   return (
     <Cadre titre={titre} retour={{ vers: "/quiz/direct", texte: "Quitter" }}>

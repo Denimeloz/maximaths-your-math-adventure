@@ -270,7 +270,7 @@ const Quiz = () => {
       <Header />
       <main className="container mx-auto max-w-2xl px-4 pt-24 pb-12">
         <Button variant="ghost" onClick={() => (questions.length ? setQuestions([]) : navigate("/automatismes"))} className="mb-4">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {questions.length ? "Quitter le quiz" : "Automatismes"}
+          <ArrowLeft className="mr-2 h-4 w-4" /> {questions.length ? "Quitter le MaxiQuiz" : "Automatismes"}
         </Button>
         {/* les réglages : l'entrée de la scène */}
         {!questions.length && (
@@ -280,7 +280,7 @@ const Quiz = () => {
               className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 text-indigo-950 shadow-lg">
               <ListChecks className="h-9 w-9" aria-hidden="true" />
             </motion.span>
-            <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Quiz d'automatismes</h1>
+            <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">MaxiQuiz</h1>
             <p className="mt-1 text-indigo-100">Réponds juste, enchaîne les bonnes réponses, décroche les trois étoiles.</p>
             <Link to={`/quiz/direct?classe=${level}`}
               className={cn(RELIEF, "mt-4 inline-flex items-center gap-2.5 rounded-2xl border-white/40 bg-white/10 px-4 py-3 text-left")}>
@@ -454,7 +454,7 @@ const Quiz = () => {
         {fini && questions.length > 0 && (
           <Scene className="space-y-4 p-3 sm:p-5">
             <div className="flex items-center justify-between px-1">
-              <h1 className="font-display text-xl font-bold text-white">Quiz terminé · {levelLabel(level)}</h1>
+              <h1 className="font-display text-xl font-bold text-white">MaxiQuiz terminé · {levelLabel(level)}</h1>
               <BoutonSon className="border-white/30 bg-white/10 text-white" />
             </div>
             <Score pourcentage={pourcentage} />
@@ -492,7 +492,7 @@ const Quiz = () => {
                     Refaire mes erreurs
                   </Button>
                 )}
-                <Button size="lg" className="flex-1" onClick={() => setQuestions([])}>Nouveau quiz</Button>
+                <Button size="lg" className="flex-1" onClick={() => setQuestions([])}>Nouveau MaxiQuiz</Button>
               </div>
             </section>
           </Scene>

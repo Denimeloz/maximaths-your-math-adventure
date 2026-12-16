@@ -654,7 +654,7 @@ const AdminInner = () => {
               <QuizResultats />
             </>
           )}
-          {/* Maxi Tables : ce que les élèves connectés savent de leurs tables (15/12/2026) */}
+          {/* MaxiTables : ce que les élèves connectés savent de leurs tables (15/12/2026) */}
           {activeTab === 'tables-resultats' && !activeLevel && <TablesResultats />}
           {/* Dossiers d'exercices donnés aux classes et suivi des élèves (08/12/2026) */}
           {activeTab === 'dossiers' && !activeLevel && <DossiersManager />}

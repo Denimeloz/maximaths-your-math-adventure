@@ -1,4 +1,4 @@
-// L'entrée de Maxi Tables sur la page d'accueil, juste sous le quiz : les tables en jouant, seul ou à deux.
+// L'entrée de MaxiTables sur la page d'accueil, juste sous le quiz : les tables en jouant, seul ou à deux.
 import { Link } from "react-router-dom";
 import { ArrowRight, Grid3x3, Swords } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ const TablesAccueil = () => (
       <div className="md:max-w-xl">
         <h2 id="tables-accueil" className="flex items-center gap-2.5 font-display text-2xl font-semibold md:text-3xl">
           <Grid3x3 className="h-7 w-7 shrink-0 text-amber-300" aria-hidden="true" />
-          Maxi Tables
+          MaxiTables
         </h2>
         <p className="mt-1.5 font-body text-emerald-50">
           Les tables de multiplication en six jeux : récolte, dominos, duel à deux… Le site retient ce que tu sais et te fait retravailler ce qui résiste.

@@ -7,7 +7,7 @@ import { lireTablesDesEleves, progresDeLaClasse, type EleveTables } from "@/lib/
 import { parTable } from "@/lib/tables/moteur";
 import { cn } from "@/lib/utils";
 
-/** Administration : Maxi Tables, ce que chaque élève connecté sait de ses tables. */
+/** Administration : MaxiTables, ce que chaque élève connecté sait de ses tables. */
 export const TablesResultats = () => {
   const [eleves, setEleves] = useState<EleveTables[] | null>(null);
   const [echec, setEchec] = useState("");
@@ -16,7 +16,7 @@ export const TablesResultats = () => {
     lireTablesDesEleves().then(setEleves).catch((e) => setEchec(e.message));
   }, []);
 
-  if (echec) return <p className="text-destructive">Maxi Tables indisponible : {echec}</p>;
+  if (echec) return <p className="text-destructive">MaxiTables indisponible : {echec}</p>;
   if (!eleves) return <p className="text-muted-foreground">Chargement...</p>;
   return <TablesResultatsVue eleves={eleves} />;
 };
@@ -41,7 +41,7 @@ export const TablesResultatsVue = ({ eleves }: { eleves: EleveTables[] }) => {
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-display text-foreground">
           <Grid3x3 className="h-6 w-6 text-primary" aria-hidden="true" />
-          Maxi Tables
+          MaxiTables
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Les tables de multiplication des élèves connectés. Seuls les calculs faits avec un compte (hors administrateurs) apparaissent ici : un joueur sans compte garde son suivi sur son appareil.

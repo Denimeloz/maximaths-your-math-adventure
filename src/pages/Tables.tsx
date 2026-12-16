@@ -1,4 +1,4 @@
-// Maxi Tables : les tables de multiplication en six jeux, seul ou à deux (/tables, puis /tables?jeu=...).
+// MaxiTables : les tables de multiplication en six jeux, seul ou à deux (/tables, puis /tables?jeu=...).
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MotionConfig, motion } from "motion/react";

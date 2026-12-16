@@ -1,4 +1,4 @@
-// Maxi Tables : le tirage, les jeux et le suivi, sans rien d'affiché (voir tests/jeux/tables.test.ts).
+// MaxiTables : le tirage, les jeux et le suivi, sans rien d'affiché (voir tests/jeux/tables.test.ts).
 import { juger, type Statut } from "../quiz/maitrise.ts";
 
 export const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];

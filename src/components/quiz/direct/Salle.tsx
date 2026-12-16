@@ -22,7 +22,7 @@ const Salle = ({ etat, occupe, onCommencer, onRetirer }: Props) => {
 
   const partager = async () => {
     try {
-      if (navigator.share) return await navigator.share({ title: "Quiz MAXIMATHS", text: `Viens jouer ! Code : ${etat.code}`, url: lien });
+      if (navigator.share) return await navigator.share({ title: "MaxiQuiz MAXIMATHS", text: `Viens jouer ! Code : ${etat.code}`, url: lien });
       await navigator.clipboard.writeText(lien);
       setCopie(true);
       window.setTimeout(() => setCopie(false), 2000);

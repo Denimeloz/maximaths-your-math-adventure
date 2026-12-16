@@ -44,7 +44,7 @@ const QuickAccessSection = () => {
   }, []);
 
   const tiles: Tile[] = [
-    { to: '/tables', title: 'Maxi Tables', text: 'Les tables de multiplication en six jeux, seul ou à deux.', icon: Grid3x3 },
+    { to: '/tables', title: 'MaxiTables', text: 'Les tables de multiplication en six jeux, seul ou à deux.', icon: Grid3x3 },
     ...(hasNewArchitectureYear
       ? [{ to: '/videos-et-conseils-pour-progresser', title: 'Vidéos et conseils pour progresser', text: 'Des vidéos et des conseils pour progresser en mathématiques.', icon: LifeBuoy }]
       : []),
