@@ -49,6 +49,7 @@ import {
   Flag,
   Radio,
   Fingerprint,
+  ScanLine,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -278,6 +279,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <Video className="w-4 h-4 mr-2" />
                   <span>Lives</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('visu', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'visu' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <ScanLine className="w-4 h-4 mr-2" />
+                  <span>MaxiVisu</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

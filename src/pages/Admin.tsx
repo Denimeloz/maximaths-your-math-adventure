@@ -23,6 +23,7 @@ import { ClassInfoManager } from '@/components/admin/ClassInfoManager';
 import { ClassPhotosManager } from '@/components/admin/ClassPhotosManager';
 import { GamesGeniallyManager } from '@/components/admin/GamesGeniallyManager';
 import { LivesManager } from '@/components/admin/LivesManager';
+import { VisuManager } from '@/components/admin/VisuManager';
 import { EnqueteManager } from '@/components/admin/EnqueteManager';
 import { DnbRevisionResourcesManager } from '@/components/admin/DnbRevisionResourcesManager';
 import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
@@ -1149,6 +1150,9 @@ const AdminInner = () => {
 
           {/* Lives : le planning des séances en direct, toutes classes (la classe se choisit dans le formulaire) */}
           {activeTab === 'lives' && !activeLevel && <LivesManager />}
+
+          {/* MaxiVisu : le téléphone en visualiseur sans fil, hors des classes */}
+          {activeTab === 'visu' && !activeLevel && <VisuManager />}
 
           {/* MaxiEnquête : toutes les saisons, leur bilan, publier ou cacher (comme MaxiTables et MaxiQuiz, hors des classes) */}
           {activeTab === 'enquete-bilan' && !activeLevel && <EnqueteManager />}
