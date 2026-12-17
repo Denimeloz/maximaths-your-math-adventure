@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  TABLES, anneau, boucle, cible, cle, etoiles, faitsDe, jointuresFausses, noter, panier, parTable, points, poids, propositions, tablesFaibles, tablesNonVues, tirer,
+  TABLES, anneau, boucle, cheminLaby, cible, cle, etoiles, faitsDe, jointuresFausses, labyrinthe, voisines, noter, panier, parTable, points, poids, propositions, tablesFaibles, tablesNonVues, tirer,
 } from "../../src/lib/tables/moteur.ts";
 
 /** Un hasard reproductible. */
@@ -109,4 +109,46 @@ test("points : rien si c'est faux, un bonus pour la vitesse", () => {
   assert.equal(points(false, 1), 0);
   assert.equal(points(true, 2), 140);
   assert.equal(points(true, 60), 100);
+});
+
+test("le chemin du labyrinthe va du départ à l'arrivée par des pas orthogonaux, sans repasser", () => {
+  for (const cote of [4, 5, 6]) {
+    for (let g = 1; g <= 30; g++) {
+      const route = cheminLaby(cote, 2 * cote + 1, hasard(g));
+      assert.equal(route[0], 0);
+      assert.equal(route[route.length - 1], cote * cote - 1);
+      assert.ok(route.length <= 2 * cote + 1 && route.length >= 2 * cote - 1);
+      assert.equal(new Set(route).size, route.length);
+      for (let i = 1; i < route.length; i++) assert.ok(voisines(route[i - 1], route[i], cote));
+    }
+  }
+});
+
+test("le labyrinthe : le chemin est fait de multiples, les pièges n'en sont pas", () => {
+  for (const table of [2, 3, 7, 9, 13]) {
+    for (let g = 1; g <= 20; g++) {
+      const l = labyrinthe(table, 5, {}, hasard(g * table));
+      assert.equal(l.cases.length, 25);
+      assert.ok(l.cases[0].chemin && l.cases[24].chemin);
+      for (const c of l.cases) {
+        assert.equal(c.n % table === 0, c.chemin, `${table} : ${c.n}`);
+        assert.equal(c.fait.a, table);
+        if (c.chemin) assert.equal(c.n, table * c.fait.b);
+      }
+      // il existe bien un chemin de multiples de la case 0 à la dernière
+      const vus = new Set([0]);
+      const pile = [0];
+      while (pile.length) {
+        const i = pile.pop()!;
+        for (let j = 0; j < 25; j++) if (!vus.has(j) && l.cases[j].n % table === 0 && voisines(i, j, 5)) { vus.add(j); pile.push(j); }
+      }
+      assert.ok(vus.has(24));
+    }
+  }
+});
+
+test("les facteurs du chemin sont différents quand il y en a assez", () => {
+  const l = labyrinthe(7, 4, {}, hasard(5));
+  const b = l.cases.filter((c) => c.chemin).map((c) => c.fait.b);
+  assert.equal(new Set(b).size, b.length);
 });

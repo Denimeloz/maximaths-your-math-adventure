@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
-export type Jeu = "echauffement" | "recolte" | "chaine" | "face" | "ruses" | "pirogues";
+export type Jeu = "echauffement" | "recolte" | "chaine" | "face" | "ruses" | "pirogues" | "labyrinthe";
 
 /** Les couleurs de chaque jeu : dégradé de sa carte et ombre du relief. */
 export const TEINTES: Record<Jeu, string> = {
@@ -12,6 +12,7 @@ export const TEINTES: Record<Jeu, string> = {
   face: "from-rose-400 to-pink-600 border-pink-800",
   ruses: "from-violet-400 to-purple-700 border-purple-900",
   pirogues: "from-cyan-400 to-teal-600 border-teal-800",
+  labyrinthe: "from-fuchsia-400 to-purple-700 border-purple-900",
 };
 
 const Palmier = ({ className }: { className: string }) => (
@@ -115,6 +116,14 @@ const DESSINS: Record<Jeu, ReactNode> = {
       <path d="M36 18 L49 46" stroke="#fde047" strokeWidth="3" strokeLinecap="round" />
       <path d="M5 37 Q32 56 59 37 Q47 52 32 52 Q17 52 5 37 Z" fill="#7c2d12" />
       <path d="M4 58 q7 -5 14 0 t14 0 t14 0 t14 0" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  labyrinthe: (
+    <>
+      <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff" opacity="0.25" />
+      <path d="M14 14 H38 V26 H20 V38 H44 V50" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <circle cx="14" cy="14" r="4.5" fill="#fde047" />
+      <path d="M44 42 l8 8 l-8 0 Z" fill="#fde047" />
     </>
   ),
 };

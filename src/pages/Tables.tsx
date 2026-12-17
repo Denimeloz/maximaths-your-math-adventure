@@ -1,4 +1,4 @@
-// MaxiTables : les tables de multiplication en six jeux, seul ou à deux (/tables, puis /tables?jeu=...).
+// MaxiTables : les tables de multiplication en sept jeux, seul ou à deux (/tables, puis /tables?jeu=...).
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MotionConfig, motion } from "motion/react";
@@ -11,6 +11,7 @@ import Chaine from "@/components/tables/Dominos";
 import { Illustration, Lagune, TEINTES, type Jeu } from "@/components/tables/Decor";
 import Duo from "@/components/tables/Duo";
 import Echauffement from "@/components/tables/Echauffement";
+import Labyrinthe from "@/components/tables/Labyrinthe";
 import Recolte from "@/components/tables/Recolte";
 import { useAuth } from "@/contexts/AuthContext";
 import { TABLES, tablesFaibles, tablesNonVues } from "@/lib/tables/moteur";
@@ -22,6 +23,7 @@ const JEUX: { id: Jeu; nom: string; detail: string; duo?: boolean }[] = [
   { id: "echauffement", nom: "L'échauffement", detail: "Calculs directs ou à trous" },
   { id: "recolte", nom: "La récolte", detail: "Cueille les deux facteurs" },
   { id: "chaine", nom: "La chaîne", detail: "Ferme la boucle de dominos" },
+  { id: "labyrinthe", nom: "Le labyrinthe", detail: "Suis les multiples jusqu'à la sortie" },
   { id: "face", nom: "Face-à-face", detail: "Juste et plus vite que l'autre", duo: true },
   { id: "ruses", nom: "Coups malins", detail: "Trois réussites, une ruse", duo: true },
   { id: "pirogues", nom: "La course des pirogues", detail: "Premier arrivé au village", duo: true },
@@ -124,7 +126,7 @@ const Tables = () => {
                 <h2 className="font-display text-xl text-foreground">Ma carte des tables</h2>
                 <CarteTables progres={progres} />
                 <p className="text-xs text-muted-foreground">
-                  Elle se remplit avec l'échauffement, la récolte et la chaîne.
+                  Elle se remplit avec l'échauffement, la récolte, la chaîne et le labyrinthe.
                   {!user && " Sans compte, elle reste sur cet appareil."}
                 </p>
               </Cadre>
@@ -134,6 +136,7 @@ const Tables = () => {
           {jeu?.id === "echauffement" && <Echauffement tables={tables} progres={progres} garder={garder} choix={choix} />}
           {jeu?.id === "recolte" && <Recolte tables={tables} progres={progres} garder={garder} choix={choix} />}
           {jeu?.id === "chaine" && <Chaine tables={tables} progres={progres} garder={garder} choix={choix} />}
+          {jeu?.id === "labyrinthe" && <Labyrinthe tables={tables} progres={progres} garder={garder} choix={choix} />}
           {jeu?.duo && <Duo key={jeu.id} tables={tables} mode={jeu.id as "face" | "ruses" | "pirogues"} choix={choix} />}
         </main>
         <Footer />
