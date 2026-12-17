@@ -67,3 +67,68 @@ export function tailleReduite(largeur: number, hauteur: number, max = 1600): { l
   const echelle = Math.min(1, max / Math.max(largeur, hauteur));
   return { largeur: Math.round(largeur * echelle), hauteur: Math.round(hauteur * echelle) };
 }
+
+// ---------------------------------------------------------------- annotations
+
+/** Ce que le professeur dessine sur une photo : les coordonnées sont celles de l'image (en pixels de la photo). */
+export type Trace =
+  | { genre: "trait"; couleur: string; largeur: number; opacite: number; points: [number, number][] }
+  | { genre: "emoji"; emoji: string; x: number; y: number; taille: number };
+
+export const COULEURS_STYLO = [
+  { nom: "Rouge", valeur: "#dc2626" },
+  { nom: "Bleu", valeur: "#2563eb" },
+  { nom: "Vert", valeur: "#16a34a" },
+  { nom: "Noir", valeur: "#111827" },
+] as const;
+
+export const COULEUR_SURLIGNEUR = "#facc15";
+
+/** Pour valoriser un élève ou marquer une erreur. */
+export const EMOJIS = ["✅", "❌", "⭐", "👏", "😊", "❓", "💡", "🔁"] as const;
+
+/** Épaisseurs proportionnelles à la largeur de la photo, pour qu'un trait ait le même aspect sur toutes les photos. */
+export const epaisseur = (largeurPhoto: number, outil: "stylo" | "surligneur") => largeurPhoto * (outil === "stylo" ? 0.008 : 0.03);
+export const tailleEmoji = (largeurPhoto: number) => largeurPhoto * 0.07;
+
+/** Le tracé SVG d'un trait ; un simple appui fait un point. */
+export function cheminSvg(points: [number, number][]): string {
+  if (!points.length) return "";
+  const [x0, y0] = points[0];
+  if (points.length === 1) return `M ${x0} ${y0} l 0.01 0`;
+  return `M ${x0} ${y0} ` + points.slice(1).map(([x, y]) => `L ${x} ${y}`).join(" ");
+}
+
+function distanceSegment(px: number, py: number, [ax, ay]: [number, number], [bx, by]: [number, number]): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const long2 = dx * dx + dy * dy;
+  const t = long2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / long2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** L'indice de la trace la plus proche du point (x, y), à moins de `rayon` ; -1 s'il n'y en a pas. La plus récente l'emporte. */
+export function traceTouchee(traces: Trace[], x: number, y: number, rayon: number): number {
+  for (let i = traces.length - 1; i >= 0; i--) {
+    const t = traces[i];
+    if (t.genre === "emoji") {
+      if (Math.hypot(x - t.x, y - t.y) <= t.taille / 2 + rayon) return i;
+    } else {
+      const marge = rayon + t.largeur / 2;
+      const proche = t.points.length === 1
+        ? Math.hypot(x - t.points[0][0], y - t.points[0][1]) <= marge
+        : t.points.some((p, k) => k > 0 && distanceSegment(x, y, t.points[k - 1], p) <= marge);
+      if (proche) return i;
+    }
+  }
+  return -1;
+}
+
+export type Outil =
+  | { genre: "stylo"; couleur: string }
+  | { genre: "surligneur" }
+  | { genre: "gomme" }
+  | { genre: "emoji"; emoji: string };
+
+export const OUTIL_DEPART: Outil = { genre: "stylo", couleur: COULEURS_STYLO[0].valeur };
+

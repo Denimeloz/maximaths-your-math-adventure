@@ -1,15 +1,19 @@
 // MaxiVisu, côté professeur : le code et le QR code, puis l'image du téléphone en grand avec ses outils.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Contrast, EyeOff, FlipHorizontal2, Loader2, Maximize, Radio, RefreshCw, RotateCw, Snowflake, Smartphone, Sun, ZoomIn, ZoomOut } from "lucide-react";
+import { Contrast, EyeOff, FlipHorizontal2, Loader2, Maximize, Pencil, Radio, RefreshCw, RotateCw, Snowflake, Smartphone, Sun, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BarreAnnotation, CalqueAnnotation } from "@/components/visu/Annotation";
 import { Professeur, type EtatLiaison } from "@/lib/visu/liaison";
-import { REGLAGES_DEPART, nouveauCode, styleImage, tourner, zoomer, type Reglages } from "@/lib/visu/outils";
+import { telechargerPhoto } from "@/lib/visu/export";
+import { OUTIL_DEPART, REGLAGES_DEPART, nouveauCode, styleImage, tourner, zoomer, type Outil as OutilDessin, type Reglages, type Trace } from "@/lib/visu/outils";
 import { cn } from "@/lib/utils";
 
 interface Photo {
   id: number;
   url: string;
+  largeur: number;
+  hauteur: number;
 }
 
 type Vue = { genre: "direct" } | { genre: "photo"; id: number };
@@ -38,25 +42,33 @@ const PageProfesseur = () => {
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_DEPART);
   const [rideau, setRideau] = useState(false);
   const [torche, setTorche] = useState<{ dispo: boolean; allumee: boolean }>({ dispo: false, allumee: false });
+  const [annoter, setAnnoter] = useState(false);
+  const [outil, setOutil] = useState<OutilDessin>(OUTIL_DEPART);
+  const [traces, setTraces] = useState<Record<number, Trace[]>>({});
   const video = useRef<HTMLVideoElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const liaison = useRef<Professeur | null>(null);
   const suivante = useRef(1);
   const urls = useRef<string[]>([]);
 
-  const ajouter = useCallback((jpeg: Blob) => {
+  const ajouter = useCallback((jpeg: Blob, pourAnnoter = false) => {
     const url = URL.createObjectURL(jpeg);
     urls.current.push(url);
-    const id = suivante.current++;
-    setPhotos((p) => [...p, { id, url }]);
-    setVue({ genre: "photo", id });
-    setReglages((r) => ({ ...REGLAGES_DEPART, noirEtBlanc: r.noirEtBlanc }));
+    const image = new Image();
+    image.onload = () => {
+      const id = suivante.current++;
+      setPhotos((p) => [...p, { id, url, largeur: image.naturalWidth, hauteur: image.naturalHeight }]);
+      setVue({ genre: "photo", id });
+      setReglages((r) => ({ ...REGLAGES_DEPART, noirEtBlanc: r.noirEtBlanc }));
+      setAnnoter(pourAnnoter);
+    };
+    image.src = url;
   }, []);
 
   useEffect(() => {
     const l = new Professeur(code, {
       onEtat: setEtat,
-      onPhoto: ajouter,
+      onPhoto: (jpeg) => ajouter(jpeg),
       onFlux: (f) => {
         setFlux(f);
         if (f) setVue({ genre: "direct" });
@@ -77,14 +89,14 @@ const PageProfesseur = () => {
   const photoVue = vue.genre === "photo" ? photos.find((p) => p.id === vue.id) : undefined;
   const style = styleImage(reglages);
 
-  const geler = () => {
+  const geler = (pourAnnoter = false) => {
     const v = video.current;
     if (!v || !v.videoWidth) return;
     const toile = document.createElement("canvas");
     toile.width = v.videoWidth;
     toile.height = v.videoHeight;
     toile.getContext("2d")!.drawImage(v, 0, 0);
-    toile.toBlob((b) => b && ajouter(b), "image/jpeg", 0.9);
+    toile.toBlob((b) => b && ajouter(b, pourAnnoter), "image/jpeg", 0.9);
   };
 
   const nouveauTelephone = () => {
@@ -102,7 +114,11 @@ const PageProfesseur = () => {
           {flux && vue.genre === "direct" ? (
             <video ref={video} autoPlay muted playsInline className="h-full w-full object-contain transition-transform" style={style} aria-label="Le direct du téléphone" />
           ) : photoVue ? (
-            <img src={photoVue.url} alt="La photo envoyée par le téléphone" className="h-full w-full object-contain transition-transform" style={style} />
+            <div className="relative inline-block max-h-full max-w-full transition-transform" style={style}>
+              <img src={photoVue.url} alt="La photo envoyée par le téléphone" draggable={false} className="block max-h-[62vh] max-w-full select-none" />
+              <CalqueAnnotation largeur={photoVue.largeur} hauteur={photoVue.hauteur} traces={traces[photoVue.id] ?? []} outil={outil} actif={annoter}
+                onTraces={(t) => setTraces((x) => ({ ...x, [photoVue.id]: t }))} />
+            </div>
           ) : (
             <p className="max-w-sm px-6 text-center text-white/80">
               {etat === "connecte" ? "Prends une photo avec le téléphone, ou passe en Direct : l'image s'affiche ici." : "Scanne le QR code avec le téléphone pour commencer."}
@@ -118,13 +134,25 @@ const PageProfesseur = () => {
           <Outil titre="Miroir" actif={reglages.miroir} onClick={() => setReglages((r) => ({ ...r, miroir: !r.miroir }))}><FlipHorizontal2 className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Noir et blanc" actif={reglages.noirEtBlanc} onClick={() => setReglages((r) => ({ ...r, noirEtBlanc: !r.noirEtBlanc }))}><Contrast className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Rideau" actif={rideau} onClick={() => setRideau((x) => !x)}><EyeOff className="h-4 w-4" aria-hidden="true" /></Outil>
-          <Outil titre="Geler" disabled={!flux || vue.genre !== "direct"} onClick={geler}><Snowflake className="h-4 w-4" aria-hidden="true" /></Outil>
+          <Outil titre="Annoter" actif={annoter && !!photoVue} disabled={vue.genre === "direct" ? !flux : !photoVue} onClick={() => (vue.genre === "direct" ? geler(true) : setAnnoter((a) => !a))}><Pencil className="h-4 w-4" aria-hidden="true" /></Outil>
+          <Outil titre="Geler" disabled={!flux || vue.genre !== "direct"} onClick={() => geler()}><Snowflake className="h-4 w-4" aria-hidden="true" /></Outil>
           {torche.dispo && (
             <Outil titre="Torche" actif={torche.allumee} onClick={() => { liaison.current?.commande({ torche: !torche.allumee }); setTorche((t) => ({ ...t, allumee: !t.allumee })); }}><Sun className="h-4 w-4" aria-hidden="true" /></Outil>
           )}
           <Outil titre="Plein écran" onClick={() => void scene.current?.requestFullscreen?.()}><Maximize className="h-4 w-4" aria-hidden="true" /></Outil>
           {flux && vue.genre !== "direct" && <Outil titre="Retour au direct" onClick={() => setVue({ genre: "direct" })}><Radio className="h-4 w-4" aria-hidden="true" /></Outil>}
         </div>
+
+        {annoter && photoVue && (
+          <BarreAnnotation
+            outil={outil}
+            onOutil={setOutil}
+            peutAnnuler={(traces[photoVue.id] ?? []).length > 0}
+            onAnnuler={() => setTraces((x) => ({ ...x, [photoVue.id]: (x[photoVue.id] ?? []).slice(0, -1) }))}
+            onToutEffacer={() => setTraces((x) => ({ ...x, [photoVue.id]: [] }))}
+            onEnregistrer={() => void telechargerPhoto(photoVue.url, photoVue.largeur, photoVue.hauteur, traces[photoVue.id] ?? [], `copie-${photoVue.id}.png`).catch((e) => setErreur(e instanceof Error ? e.message : "Enregistrement impossible."))}
+          />
+        )}
 
         {photos.length > 0 && (
           <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Les photos reçues pendant cette séance">
@@ -153,12 +181,12 @@ const PageProfesseur = () => {
           {erreur && <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-sm text-destructive">{erreur}</p>}
           <div className="flex flex-col gap-2">
             {etat !== "attente" && <Button variant="outline" size="sm" onClick={nouveauTelephone}>Changer de téléphone</Button>}
-            <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => { setPhotos([]); setVue({ genre: "direct" }); setFlux(null); setCode(nouveauCode()); }}>
+            <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => { setPhotos([]); setTraces({}); setAnnoter(false); setVue({ genre: "direct" }); setFlux(null); setCode(nouveauCode()); }}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> Nouveau code
             </Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Rien n'est enregistré : les photos restent dans cette page et disparaissent quand tu la fermes.</p>
+        <p className="text-xs text-muted-foreground">Rien n'est envoyé ni enregistré sur un serveur : les photos restent dans cette page et disparaissent quand tu la fermes, sauf celles que tu enregistres toi-même sur ton appareil.</p>
       </aside>
     </div>
   );
