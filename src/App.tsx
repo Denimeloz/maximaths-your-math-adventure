@@ -32,6 +32,7 @@ const Tables = lazy(() => import("./pages/Tables"));
 const Enquete = lazy(() => import("./pages/Enquete"));
 const Joa = lazy(() => import("./pages/Joa"));
 const Pixel = lazy(() => import("./pages/Pixel"));
+const Instruments = lazy(() => import("./pages/Instruments"));
 const Visu = lazy(() => import("./pages/Visu"));
 const Lives = lazy(() => import("./pages/Lives"));
 const ProjetsEleves = lazy(() => import("./pages/ProjetsEleves"));
@@ -97,6 +98,7 @@ const App = () => (
                 <Route path="/enquete/:code" element={<Enquete />} />
                 <Route path="/joa" element={<Joa />} />
                 <Route path="/pixel" element={<Pixel />} />
+                <Route path="/instruments" element={<Instruments />} />
                 <Route path="/visu" element={<Visu />} />
                 <Route path="/lives" element={<Lives />} />
                 <Route path="/videos-et-conseils-pour-progresser" element={<VideosConseils />} />
