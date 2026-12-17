@@ -2,6 +2,7 @@
 // inspirés des voyages de Jules Verne. Le même composant sert au fond de page et aux vignettes du menu.
 import type { CSSProperties, ReactNode } from "react";
 import type { Theme } from "@/lib/themes";
+import DecorSobre from "@/components/decors/DecorsSobres";
 
 const MARINE = "hsl(218 81% 23%)";
 const MARINE_CLAIR = "hsl(218 55% 45%)";
@@ -319,11 +320,11 @@ const SCENES: Record<string, Scene> = {
 };
 
 const Decor = ({ theme, mini = false }: { theme: Theme; mini?: boolean }) => {
-  const scene = SCENES[theme.id];
+  const scene = theme.famille === "sobre" ? undefined : SCENES[theme.id];
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${mini ? "" : "[--decale:30%] sm:[--decale:0%]"}`}>
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${hsl(theme.fonds[0])}, ${hsl(theme.fonds[1])})` }} />
-      {scene?.(theme, mini)}
+      {theme.famille === "sobre" ? <DecorSobre theme={theme} mini={mini} /> : scene?.(theme, mini)}
     </div>
   );
 };
