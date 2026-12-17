@@ -24,6 +24,7 @@ import { ClassPhotosManager } from '@/components/admin/ClassPhotosManager';
 import { GamesGeniallyManager } from '@/components/admin/GamesGeniallyManager';
 import { LivesManager } from '@/components/admin/LivesManager';
 import { VisuManager } from '@/components/admin/VisuManager';
+import { SuiviEleves } from '@/components/admin/SuiviEleves';
 import { EnqueteManager } from '@/components/admin/EnqueteManager';
 import { DnbRevisionResourcesManager } from '@/components/admin/DnbRevisionResourcesManager';
 import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
@@ -659,6 +660,9 @@ const AdminInner = () => {
           )}
           {/* MaxiTables : ce que les élèves connectés savent de leurs tables (15/12/2026) */}
           {activeTab === 'tables-resultats' && !activeLevel && <TablesResultats />}
+
+          {/* Suivi des élèves : exercices et jeux, ce qui est réussi et ce qu'il faut reprendre */}
+          {activeTab === 'suivi-eleves' && !activeLevel && <SuiviEleves />}
           {/* Dossiers d'exercices donnés aux classes et suivi des élèves (08/12/2026) */}
           {activeTab === 'dossiers' && !activeLevel && <DossiersManager />}
           {activeTab === 'quiz-signalements' && !activeLevel && <QuizSignalements />}
