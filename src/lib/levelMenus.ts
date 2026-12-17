@@ -140,9 +140,9 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
   return items;
 };
 
-/** Les exercices interactifs existent en 3ème, seconde, première (trois parcours) et terminale. */
-const niveauExercices = (levelId: string): '3eme' | 'seconde' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale' | null =>
-  levelId === '3eme' || levelId === 'seconde' || levelId === 'premiere_spe' || levelId === 'premiere_tc' || levelId === 'premiere_stmg' || levelId === 'terminale'
+/** Les exercices interactifs existent de la 6ème à la terminale (première : trois parcours). */
+const niveauExercices = (levelId: string): '6eme' | '5eme' | '4eme' | '3eme' | 'seconde' | 'premiere_spe' | 'premiere_tc' | 'premiere_stmg' | 'terminale' | null =>
+  levelId === '6eme' || levelId === '5eme' || levelId === '4eme' || levelId === '3eme' || levelId === 'seconde' || levelId === 'premiere_spe' || levelId === 'premiere_tc' || levelId === 'premiere_stmg' || levelId === 'terminale'
     ? levelId
     : levelId === 'premiere'
       ? 'premiere_spe'

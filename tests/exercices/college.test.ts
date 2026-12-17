@@ -1,0 +1,128 @@
+// node --test tests/exercices/
+// Vérifie de façon indépendante les réponses des exercices de 6ème, 5ème et 4ème :
+// l'expression écrite dans l'énoncé est recalculée ici, sans passer par le code des générateurs.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CHAPITRES, genererSerieChapitre } from "../../src/lib/exercices/catalogue.ts";
+import type { Question } from "../../src/lib/exercices/commun.ts";
+
+const COLLEGE = CHAPITRES.filter((c) => c.niveau === "6eme" || c.niveau === "5eme" || c.niveau === "4eme");
+
+function questions(graines = 40): { ou: string; q: Question }[] {
+  const sortie: { ou: string; q: Question }[] = [];
+  for (const c of COLLEGE) {
+    for (const e of c.exercices) {
+      for (let g = 1; g <= graines; g++) {
+        for (const q of genererSerieChapitre(c, e.id, g)) sortie.push({ ou: `${c.id}/${e.id} : ${q.enonce}`, q });
+      }
+    }
+  }
+  return sortie;
+}
+
+/** Transforme un morceau de LaTeX très simple en expression JavaScript, ou null si on ne sait pas le lire. */
+function enJs(tex: string, x?: number): string | null {
+  let s = tex.replace(/\\,/g, "").replace(/\{,\}/g, ".").replace(/(\d),(\d)/g, "$1.$2");
+  for (let i = 0; i < 4; i++) s = s.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g, "(($1)/($2))");
+  s = s.replace(/\\times/g, "*").replace(/\\div/g, "/");
+  s = s.replace(/\^\{(-?\d+)\}/g, "**($1)");
+  if (x !== undefined) {
+    s = s.replace(/(\d)x/g, "$1*x").replace(/(\d|\))\(/g, "$1*(").replace(/\)x/g, ")*x").replace(/x\(/g, "x*(").replace(/\)\(/g, ")*(");
+    s = s.replace(/x/g, `(${x})`);
+  }
+  if (/[a-zA-Z\\{}]/.test(s)) return null;
+  return s;
+}
+const evalue = (js: string) => Function(`"use strict"; return (${js});`)() as number;
+const proche = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)) + 1e-9;
+
+test("« Calcule $expression$. » : la réponse est bien la valeur de l'expression", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    const m = /^Calcule \$([^$]+)\$\.$/.exec(q.enonce);
+    if (!m || q.reponse.genre !== "nombre" || q.type === "rel4-puissance") continue;
+    const js = enJs(m[1]);
+    if (js === null) continue;
+    assert.ok(proche(evalue(js), q.reponse.v), `${ou} : attendu ${evalue(js)}, reçu ${q.reponse.v}`);
+    verifies++;
+  }
+  assert.ok(verifies > 300, `seulement ${verifies} calculs vérifiés`);
+});
+
+test("puissances d'un relatif : (-a)^n et -a^n", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (q.type !== "rel4-puissance" || q.reponse.genre !== "nombre") continue;
+    const avec = /^Calcule \$\(-(\d+)\)\^\{(\d+)\}\$\.$/.exec(q.enonce);
+    const sans = /^Calcule \$-(\d+)\^\{(\d+)\}\$\.$/.exec(q.enonce);
+    if (avec) assert.equal(q.reponse.v, (-Number(avec[1])) ** Number(avec[2]), ou);
+    else if (sans) assert.equal(q.reponse.v, -(Number(sans[1]) ** Number(sans[2])), ou);
+    else assert.fail(`énoncé inattendu : ${ou}`);
+    verifies++;
+  }
+  assert.ok(verifies > 10);
+});
+
+test("développer, double distributivité, réduire, factoriser : égalité des polynômes en plusieurs valeurs de x", () => {
+  const points = [-3, 0, 2, 5];
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (q.reponse.genre !== "paire") continue;
+    const { a, b } = q.reponse;
+    if (q.type === "lit4-developper" || q.type === "lit4-double" || q.type === "lit4-reduire") {
+      const m = /^(?:Développe et réduis|Réduis) \$([^$]+)\$\./.exec(q.enonce);
+      assert.ok(m, ou);
+      for (const x of points) {
+        const js = enJs(m[1], x);
+        assert.ok(js, ou);
+        const attendu = (q.type === "lit4-double" ? x * x : 0) + a * x + b;
+        assert.ok(proche(evalue(js), attendu), `${ou} : en x=${x}, attendu ${evalue(js)}, reçu ${attendu}`);
+      }
+      verifies++;
+    }
+    if (q.type === "lit4-factoriser") {
+      const m = /^Factorise \$([^$]+)\$ sous la forme \$(\d+)\(/.exec(q.enonce);
+      assert.ok(m, ou);
+      for (const x of points) {
+        const js = enJs(m[1], x);
+        assert.ok(js, ou);
+        assert.ok(proche(evalue(js), Number(m[2]) * (a * x + b)), `${ou} : en x=${x}`);
+      }
+      verifies++;
+    }
+  }
+  assert.ok(verifies > 100, `seulement ${verifies} développements vérifiés`);
+});
+
+test("équations de 4ème : la solution annoncée vérifie l'égalité, et les « solution ou pas » sont justes", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (q.type === "eq4-simple" || q.type === "eq4-deux-membres") {
+      const m = /^Résous l'équation \$([^$]+)=([^$]+)\$\.$/.exec(q.enonce);
+      assert.ok(m, ou);
+      assert.equal(q.reponse.genre, "nombre");
+      if (q.reponse.genre !== "nombre") continue;
+      const g = evalue(enJs(m[1], q.reponse.v)!);
+      const d = evalue(enJs(m[2], q.reponse.v)!);
+      assert.ok(proche(g, d), `${ou} : x=${q.reponse.v} donne ${g} et ${d}`);
+      verifies++;
+    }
+    if (q.type === "lit4-test" && q.reponse.genre === "choix") {
+      const m = /^Le nombre \$(-?\d+)\$ est-il solution de l'équation \$([^$]+)=([^$]+)\$ \?$/.exec(q.enonce);
+      assert.ok(m, ou);
+      const x = Number(m[1]);
+      const egal = proche(evalue(enJs(m[2], x)!), evalue(enJs(m[3], x)!));
+      assert.equal(q.options![q.reponse.bonne], egal ? "Oui" : "Non", ou);
+      verifies++;
+    }
+  }
+  assert.ok(verifies > 100, `seulement ${verifies} équations vérifiées`);
+});
+
+test("chaque classe de collège propose au moins 5 chapitres, de 3 exercices ou plus", () => {
+  for (const niveau of ["6eme", "5eme", "4eme"]) {
+    const chapitres = COLLEGE.filter((c) => c.niveau === niveau);
+    assert.ok(chapitres.length >= 5, `${niveau} : ${chapitres.length} chapitres`);
+    for (const c of chapitres) assert.ok(Object.keys(c.generateurs).length >= 3, `${c.id} : ${Object.keys(c.generateurs).length} exercices`);
+  }
+});

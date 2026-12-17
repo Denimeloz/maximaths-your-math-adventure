@@ -5,7 +5,7 @@ import { AVANCEE_VIDE, QUETES, chapitreDuMonde, chapitreGardien, etat, gemmeGagn
 import { chapitresDuNiveau, genererSerieChapitre } from "../../src/lib/exercices/catalogue.ts";
 
 test("toutes les classes qui ont des exercices ont une quête", () => {
-  for (const niveau of ["3eme", "seconde", "premiere_spe", "premiere_tc", "premiere_stmg", "terminale"] as const) {
+  for (const niveau of ["6eme", "5eme", "4eme", "3eme", "seconde", "premiere_spe", "premiere_tc", "premiere_stmg", "terminale"] as const) {
     assert.ok(QUETES[niveau], niveau);
     assert.equal(chapitresDuNiveau(niveau).length >= QUETES[niveau]!.mondes.length, true);
   }
