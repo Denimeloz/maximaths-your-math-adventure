@@ -33,6 +33,7 @@ const Enquete = lazy(() => import("./pages/Enquete"));
 const Joa = lazy(() => import("./pages/Joa"));
 const Pixel = lazy(() => import("./pages/Pixel"));
 const Visu = lazy(() => import("./pages/Visu"));
+const Lives = lazy(() => import("./pages/Lives"));
 const ProjetsEleves = lazy(() => import("./pages/ProjetsEleves"));
 const VideosConseils = lazy(() => import("./pages/VideosConseils"));
 const ParcoursRevision = lazy(() => import("./pages/ParcoursRevision"));
@@ -97,6 +98,7 @@ const App = () => (
                 <Route path="/joa" element={<Joa />} />
                 <Route path="/pixel" element={<Pixel />} />
                 <Route path="/visu" element={<Visu />} />
+                <Route path="/lives" element={<Lives />} />
                 <Route path="/videos-et-conseils-pour-progresser" element={<VideosConseils />} />
                 <Route path="/projets-eleves" element={<ProjetsEleves />} />
                 <Route path="/parcours-revision" element={<ParcoursRevision />} />
