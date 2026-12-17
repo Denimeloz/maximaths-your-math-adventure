@@ -14,9 +14,10 @@ export async function livesDeLaClasse(niveau: string): Promise<Live[]> {
   return (data ?? []) as Live[];
 }
 
-/** Toutes les séances d'une classe, publiées ou non (administrateur). */
-export async function livesAdmin(niveau: string): Promise<Live[]> {
-  const { data, error } = await table().select("*").eq("level", niveau).order("starts_at", { ascending: false });
+/** Toutes les séances (d'une classe si elle est donnée), publiées ou non (administrateur). */
+export async function livesAdmin(niveau?: string): Promise<Live[]> {
+  const requete = table().select("*");
+  const { data, error } = await (niveau ? requete.eq("level", niveau) : requete).order("starts_at", { ascending: false });
   if (error) throw new Error("Impossible de charger les lives.");
   return (data ?? []) as Live[];
 }

@@ -603,7 +603,6 @@ const AdminInner = () => {
                   activeTab === 'prepa-dnb' ? 'Prépa DNB' :
                   activeTab === 'classe-activite' ? 'Classe en activité' :
                   activeTab === 'jeux-genially' ? 'Espace Game' :
-                  activeTab === 'lives' ? 'Lives' :
                   activeTab === 'ressources-dnb' ? 'Ressources révision DNB' :
                   activeTab === 'enigmes' ? 'Énigmes hebdomadaires' :
                   activeTab === 'projets' ? 'Projets pédagogiques' : ''
@@ -1148,10 +1147,8 @@ const AdminInner = () => {
             <GamesGeniallyManager filterLevel={activeLevel as CourseLevel} />
           )}
 
-          {/* Lives : le planning des séances en direct, par classe */}
-          {activeTab === 'lives' && activeLevel && activeLevel !== 'club-maths' && (
-            <LivesManager filterLevel={activeLevel} />
-          )}
+          {/* Lives : le planning des séances en direct, toutes classes (la classe se choisit dans le formulaire) */}
+          {activeTab === 'lives' && !activeLevel && <LivesManager />}
 
           {/* MaxiEnquête : toutes les saisons, leur bilan, publier ou cacher (comme MaxiTables et MaxiQuiz, hors des classes) */}
           {activeTab === 'enquete-bilan' && !activeLevel && <EnqueteManager />}
