@@ -163,3 +163,35 @@ test("figures de 5e : aires et volumes cotés comme dans l'énoncé", () => {
   }
   assert.ok(verifies > 100, `seulement ${verifies} figures vérifiées`);
 });
+
+test("figures de 6e : chaque côté dessiné a la longueur écrite dessus (figure à l'échelle)", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (!/^gr-(perimetre|aire|cercle)$/.test(q.type) || q.schema?.genre !== "dessin") continue;
+    const dessin = q.schema;
+    for (const s of dessin.segments) {
+      if (!s.label) continue;
+      const longueur = Math.hypot(s.vers[0] - s.de[0], s.vers[1] - s.de[1]);
+      assert.ok(Math.abs(longueur - Number(s.label.replace(" cm", ""))) < 0.02, `${ou} : segment de ${longueur.toFixed(2)} noté ${s.label}`);
+    }
+    // les nombres de l'énoncé et ceux de la figure sont les mêmes
+    const enonce = [...q.enonce.matchAll(/(\d+) cm/g)].map((m) => m[1]);
+    for (const s of dessin.segments) if (s.label) assert.ok(enonce.includes(s.label.replace(" cm", "")), `${ou} : cote ${s.label} absente de l'énoncé`);
+    if (dessin.cercles?.length) assert.ok(dessin.segments.length === 1, ou);
+    verifies++;
+  }
+  assert.ok(verifies > 60, `seulement ${verifies} figures vérifiées`);
+});
+
+test("figures de 4e : pyramide, cône et cylindre cotés comme dans l'énoncé", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (!/^vol4-(pyramide|cylindre)$/.test(q.type) || q.schema?.genre !== "dessin") continue;
+    const cotes = q.schema.segments.flatMap((s) => (s.label ? [s.label.replace(" cm", "")] : []));
+    const enonce = [...q.enonce.matchAll(/(\d+) cm/g)].map((m) => m[1]);
+    assert.equal(cotes.length, 2, ou);
+    for (const c of cotes) assert.ok(enonce.includes(c), `${ou} : cote ${c} absente de l'énoncé`);
+    verifies++;
+  }
+  assert.ok(verifies > 40, `seulement ${verifies} figures vérifiées`);
+});

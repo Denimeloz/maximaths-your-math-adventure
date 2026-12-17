@@ -3,6 +3,8 @@
 import { affine, dec, entre, frac, nb, pgcd, parmi, questionNombre, questionPaire, vrai, type Chapitre, type Hasard, type Question } from "./commun.ts";
 import { monterChapitre, nonNul, ouiNon } from "./outils.ts";
 import { pythCote, pythHypotenuse, pythReciproque } from "./troisieme.ts";
+import { dessinCone, dessinPyramide } from "./figures-college.ts";
+import { dessinCylindre } from "./cinquieme.ts";
 
 /** Un relatif entre parenthèses, avec son signe : (+3) ou (-7). */
 const ecr = (v: number) => (v < 0 ? `(${nb(v)})` : `(+${v})`);
@@ -568,6 +570,7 @@ function volPyramide(h: Hasard): Question {
       enonce: `Une pyramide a pour base un carré de ${c} cm de côté et pour hauteur ${H} cm. Calcule son volume.`,
       v: (c * c * H) / 3,
       unite: "cm³",
+      schema: dessinPyramide(c, H),
       indice: "Volume d'une pyramide : $\\dfrac{1}{3}\\times\\text{aire de la base}\\times\\text{hauteur}$.",
       explication: `Aire de la base : $${c}\\times${c}=${c * c}$ cm². Volume : $\\dfrac{1}{3}\\times${c * c}\\times${H}=${(c * c * H) / 3}$ cm³.`,
     });
@@ -577,6 +580,7 @@ function volPyramide(h: Hasard): Question {
     enonce: `Un cône a pour rayon ${c} cm et pour hauteur ${H} cm. Son volume est $\\ldots\\times\\pi$ cm³. Quel est le nombre devant $\\pi$ ?`,
     v: (c * c * H) / 3,
     champ: "nombre devant π",
+    schema: dessinCone(c, H),
     indice: "Volume d'un cône : $\\dfrac{1}{3}\\times\\pi\\times r^2\\times h$.",
     explication: `$\\dfrac{1}{3}\\times\\pi\\times${c}^2\\times${H}=\\dfrac{${c * c * H}}{3}\\pi=${(c * c * H) / 3}\\pi$ cm³.`,
   });
@@ -616,6 +620,7 @@ function volCylindre(h: Hasard): Question {
     enonce: `Un cylindre a pour rayon ${r} cm et pour hauteur ${H} cm. Son volume est $\\ldots\\times\\pi$ cm³. Quel est le nombre devant $\\pi$ ?`,
     v: r * r * H,
     champ: "nombre devant π",
+    schema: dessinCylindre(r, H),
     indice: "Volume d'un cylindre : $\\pi\\times r^2\\times h$.",
     explication: `$\\pi\\times${r}^2\\times${H}=${r * r * H}\\pi$ cm³.`,
   });
