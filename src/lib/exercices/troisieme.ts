@@ -140,6 +140,26 @@ function pythCote(h: Hasard): Question {
   });
 }
 
+/** Un triangle à main levée dont on donne les trois côtés (aucun angle droit n'est marqué : c'est ce qu'on cherche). */
+function dessinTriangleTroisCotes(n: [string, string, string], ab: number, ac: number, bc: number): Dessin {
+  const a: [number, number] = [1.1, 2.7];
+  const b: [number, number] = [0, 0];
+  const c: [number, number] = [4.8, 0];
+  return {
+    genre: "dessin",
+    points: [
+      { nom: n[0], x: a[0], y: a[1], place: "haut" },
+      { nom: n[1], x: b[0], y: b[1], place: "bg" },
+      { nom: n[2], x: c[0], y: c[1], place: "bd" },
+    ],
+    segments: [
+      { de: a, vers: b, label: `${ab} cm` },
+      { de: a, vers: c, label: `${ac} cm` },
+      { de: b, vers: c, label: `${bc} cm` },
+    ],
+  };
+}
+
 function pythReciproque(h: Hasard): Question {
   const [A, B, C] = parmi(h, NOMS_TRIANGLES);
   const [x, y, z] = triple(h, 3);
@@ -154,6 +174,7 @@ function pythReciproque(h: Hasard): Question {
   void ordre;
   return questionChoix(h, {
     type: "pyth-reciproque",
+    schema: dessinTriangleTroisCotes([A, B, C], ab, ac, bc),
     enonce: `Dans le triangle $${A}${B}${C}$, on a $${A}${B}=${ab}$ cm, $${A}${C}=${ac}$ cm et $${B}${C}=${bc}$ cm. Ce triangle est-il rectangle ?`,
     bonne: rect ? `Oui, rectangle en ${A}` : "Non, il n’est pas rectangle",
     fausses: [rect ? "Non, il n’est pas rectangle" : `Oui, rectangle en ${A}`],
