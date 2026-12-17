@@ -448,7 +448,7 @@ const EspaceGame = () => {
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Gem className="h-6 w-6" aria-hidden="true" /></span>
                     <span className="flex-1">
                       <span className="block font-display text-xl font-semibold">{q.titre}</span>
-                      <span className="mt-1 block text-white/90">Quatre mondes, une gemme à gagner dans chacun, puis un gardien final. Une série de cinq questions par monde.</span>
+                      <span className="mt-1 block text-white/90">{q.mondes.length === 4 ? "Quatre" : "Deux"} mondes, une gemme à gagner dans chacun, puis un gardien final. Une série de cinq questions par monde.</span>
                     </span>
                   </span>
                   <span className="mt-4 flex items-center justify-between gap-2 text-sm">

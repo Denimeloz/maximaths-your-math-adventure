@@ -48,7 +48,7 @@ const QueteJeu = ({ quete, onQuitter }: { quete: Quete; onQuitter: () => void })
         </Button>
         <p className="mb-3 font-display text-lg text-foreground">
           {monde ? monde.nom : quete.gardien.nom}
-          <span className="ml-2 text-sm text-muted-foreground">4 sur 5 pour {monde ? "gagner la gemme" : "recoller le trophée"}</span>
+          <span className="ml-2 text-sm text-muted-foreground">4 sur 5 pour {monde ? "gagner la gemme" : "vaincre le gardien"}</span>
         </p>
         <SerieExercice
           chapitre={vue.chapitre}
@@ -72,7 +72,7 @@ const QueteJeu = ({ quete, onQuitter }: { quete: Quete; onQuitter: () => void })
       </div>
       <p className="mb-2 max-w-2xl text-muted-foreground">{quete.histoire}</p>
       <p className="mb-6 font-semibold text-foreground" aria-live="polite">
-        {terminee ? "Quête terminée : le trophée est recollé !" : `${gemmes} gemme${gemmes > 1 ? "s" : ""} sur ${quete.mondes.length}`}
+        {terminee ? "Quête terminée : le gardien est vaincu !" : `${gemmes} gemme${gemmes > 1 ? "s" : ""} sur ${quete.mondes.length}`}
       </p>
 
       <ul className="grid gap-4 sm:grid-cols-2">

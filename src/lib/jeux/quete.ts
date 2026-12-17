@@ -1,4 +1,4 @@
-// La Quête : quatre mondes à traverser (une gemme chacun), puis un gardien final qui mêle les quatre.
+// La Quête : des mondes à traverser (jusqu'à quatre, une gemme chacun), puis un gardien final qui mêle tous les mondes.
 // Chaque monde est une série de cinq questions d'un chapitre d'exercices de la classe ; la gemme se gagne à 4 sur 5.
 // Module sans React ni alias, pour être testé directement : node --test tests/jeux/
 import { genererSerieChapitre, trouverChapitre } from "../exercices/catalogue.ts";
@@ -16,6 +16,7 @@ export interface Quete {
   niveau: Niveau;
   titre: string;
   histoire: string;
+  /** De deux à quatre mondes : une classe qui n'a que deux chapitres d'exercices a une quête plus courte. */
   mondes: Monde[];
   gardien: { nom: string; accroche: string };
 }
@@ -46,6 +47,52 @@ export const QUETES: Partial<Record<Niveau, Quete>> = {
       { chapitre: "vecteurs", nom: "Le canyon des vecteurs", accroche: "Lis, trace et additionne les vecteurs pour traverser le canyon.", gemme: "emeraude" },
     ],
     gardien: { nom: "La gardienne du sceptre", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller le sceptre." },
+  },
+  premiere_spe: {
+    niveau: "premiere_spe",
+    titre: "La Quête des quatre gemmes",
+    histoire: "La couronne du concours est brisée : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien de la couronne.",
+    mondes: [
+      { chapitre: "second-degre", nom: "Le volcan du second degré", accroche: "Discriminant, racines, sommet : apprivoise la parabole.", gemme: "rubis" },
+      { chapitre: "derivation", nom: "La falaise des dérivées", accroche: "Nombre dérivé, tangente, variations : escalade la courbe.", gemme: "saphir" },
+      { chapitre: "exponentielle", nom: "La jungle de l'exponentielle", accroche: "Règles de calcul et dérivée : avance sans te perdre dans les puissances.", gemme: "emeraude" },
+      { chapitre: "suites", nom: "Le pont des suites", accroche: "Arithmétiques, géométriques, sommes : traverse terme après terme.", gemme: "topaze" },
+    ],
+    gardien: { nom: "Le gardien de la couronne", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller la couronne." },
+  },
+  premiere_tc: {
+    niveau: "premiere_tc",
+    titre: "La Quête des deux gemmes",
+    histoire: "Le médaillon du hasard est brisé : ses deux gemmes dorment dans deux mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien du médaillon.",
+    mondes: [
+      { chapitre: "suites-tc", nom: "La rivière des suites", accroche: "Arithmétiques, géométriques et sommes : suis le courant terme après terme.", gemme: "saphir" },
+      { chapitre: "probabilites-tc", nom: "Le casino des probabilités", accroche: "Arbres, probabilités conditionnelles, indépendance : garde la tête froide.", gemme: "rubis" },
+    ],
+    gardien: { nom: "Le gardien du médaillon", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller le médaillon." },
+  },
+  premiere_stmg: {
+    niveau: "premiere_stmg",
+    titre: "La Quête des quatre gemmes",
+    histoire: "Le coffre de la banque est brisé : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien du coffre.",
+    mondes: [
+      { chapitre: "second-degre-stmg", nom: "La colline du second degré", accroche: "Discriminant, racines et signe : trouve le sommet.", gemme: "topaze" },
+      { chapitre: "derivation-stmg", nom: "Le marché des dérivées", accroche: "Nombre dérivé, tangente, variations : lis les courbes de l'offre.", gemme: "saphir" },
+      { chapitre: "suites-stmg", nom: "La tour des suites", accroche: "Arithmétiques, géométriques, seuils : monte étage par étage.", gemme: "emeraude" },
+      { chapitre: "probabilites-stmg", nom: "Le port des probabilités", accroche: "Arbres, conditionnelles et espérance : prévois la marée.", gemme: "rubis" },
+    ],
+    gardien: { nom: "Le gardien du coffre", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller le coffre." },
+  },
+  terminale: {
+    niveau: "terminale",
+    titre: "La Quête des quatre gemmes",
+    histoire: "Le diadème du bac est brisé : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien du diadème.",
+    mondes: [
+      { chapitre: "suites-limites", nom: "L'horizon des limites", accroche: "Suites géométriques, sommes, seuils : vers où tend le chemin ?", gemme: "saphir" },
+      { chapitre: "logarithme", nom: "La grotte du logarithme", accroche: "Valeurs, règles, équations et dérivée : éclaire la grotte.", gemme: "topaze" },
+      { chapitre: "exponentielle-terminale", nom: "La cascade de l'exponentielle", accroche: "Dérivée, limites, équations et primitives : suis la chute.", gemme: "emeraude" },
+      { chapitre: "integrales", nom: "Le lac des intégrales", accroche: "Primitives, calcul d'intégrales et aires : mesure le lac.", gemme: "rubis" },
+    ],
+    gardien: { nom: "Le gardien du diadème", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller le diadème." },
   },
 };
 

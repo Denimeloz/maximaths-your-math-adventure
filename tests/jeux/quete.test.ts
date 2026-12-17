@@ -2,13 +2,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AVANCEE_VIDE, QUETES, chapitreDuMonde, chapitreGardien, etat, gemmeGagnee, noter, questionsGardien } from "../../src/lib/jeux/quete.ts";
-import { genererSerieChapitre } from "../../src/lib/exercices/catalogue.ts";
+import { chapitresDuNiveau, genererSerieChapitre } from "../../src/lib/exercices/catalogue.ts";
+
+test("toutes les classes qui ont des exercices ont une quête", () => {
+  for (const niveau of ["3eme", "seconde", "premiere_spe", "premiere_tc", "premiere_stmg", "terminale"] as const) {
+    assert.ok(QUETES[niveau], niveau);
+    assert.equal(chapitresDuNiveau(niveau).length >= QUETES[niveau]!.mondes.length, true);
+  }
+});
 
 test("chaque monde de chaque quête est un chapitre de la bonne classe, avec des questions « melange »", () => {
   for (const quete of Object.values(QUETES)) {
-    assert.equal(quete!.mondes.length, 4);
-    assert.equal(new Set(quete!.mondes.map((m) => m.gemme)).size, 4, "quatre gemmes différentes");
-    assert.equal(new Set(quete!.mondes.map((m) => m.chapitre)).size, 4);
+    assert.ok(quete!.mondes.length >= 2 && quete!.mondes.length <= 4);
+    assert.equal(new Set(quete!.mondes.map((m) => m.gemme)).size, quete!.mondes.length, "gemmes différentes");
+    assert.equal(new Set(quete!.mondes.map((m) => m.chapitre)).size, quete!.mondes.length);
     for (const m of quete!.mondes) {
       const c = chapitreDuMonde(m);
       assert.equal(c.niveau, quete!.niveau, m.chapitre);
@@ -24,8 +31,8 @@ test("le gardien pose cinq questions, une par monde puis une de plus, toujours l
     assert.equal(a.length, 5);
     assert.deepEqual(a.map((q) => q.enonce), questionsGardien(quete!, 7).map((q) => q.enonce));
     assert.notDeepEqual(a.map((q) => q.enonce), questionsGardien(quete!, 8).map((q) => q.enonce));
-    const origines = a.slice(0, 4).map((q) => q.origine!.split("/")[0]);
-    assert.deepEqual(origines, quete!.mondes.map((m) => m.chapitre));
+    const origines = a.map((q) => q.origine!.split("/")[0]);
+    assert.deepEqual(origines, a.map((_, i) => quete!.mondes[i % quete!.mondes.length].chapitre));
     assert.equal(genererSerieChapitre(chapitreGardien(quete!), "melange", 7).length, 5);
   }
 });
