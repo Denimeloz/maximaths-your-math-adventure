@@ -222,7 +222,7 @@ export const UsersManager: React.FC = () => {
             const type = c.profil?.account_type ? TYPES_COMPTE[c.profil.account_type] : null;
             const eleve = estCompteEleve(c.email);
             return (
-              <div key={c.id} className="card-cartoon bg-card border-border p-4 flex flex-col lg:flex-row lg:items-center gap-4">
+              <div key={c.id} className="card-cartoon bg-card border-border p-4 flex flex-col gap-3">
                 <div className="flex items-center gap-4 flex-1 min-w-0">
                   {c.profil?.avatar_url ? (
                     <img src={c.profil.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
@@ -250,7 +250,7 @@ export const UsersManager: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 lg:justify-end">
+                <div className="flex flex-wrap gap-2 sm:pl-16">
                   {!c.admin && (
                     <Button variant="outline" size="sm" className="gap-1" onClick={() => setSuivi(c)}>
                       <Target className="w-4 h-4" /> Points forts et faibles
