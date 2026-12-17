@@ -348,6 +348,35 @@ function thalesPapillon(h: Hasard): Question {
   }
 }
 
+/** La figure de la réciproque : à main levée, donc M et N sont placés au même endroit quelle que soit la réponse. */
+function dessinThalesReciproque(n: [string, string, string, string, string], l: { am: number; ab: number; an: number; ac: number }): Dessin {
+  const [A, B, C, M, N] = n;
+  const a: [number, number] = [2.6, 4.2];
+  const b: [number, number] = [0, 0];
+  const c: [number, number] = [5.2, 0];
+  const point = (de: [number, number], vers: [number, number], r: number): [number, number] => [de[0] + r * (vers[0] - de[0]), de[1] + r * (vers[1] - de[1])];
+  const m = point(a, b, 0.36);
+  const nn = point(a, c, 0.41);
+  return {
+    genre: "dessin",
+    points: [
+      { nom: A, x: a[0], y: a[1], place: "haut" },
+      { nom: B, x: b[0], y: b[1], place: "bg" },
+      { nom: C, x: c[0], y: c[1], place: "bd" },
+      { nom: M, x: m[0], y: m[1], place: "gauche" },
+      { nom: N, x: nn[0], y: nn[1], place: "droite" },
+    ],
+    segments: [
+      { de: a, vers: b, label: `${l.ab} cm`, cote: 2 },
+      { de: a, vers: c, label: `${l.ac} cm`, cote: -2 },
+      { de: b, vers: c },
+      { de: a, vers: m, couleur: "bleu", label: `${l.am} cm`, cote: -1 },
+      { de: a, vers: nn, couleur: "bleu", label: `${l.an} cm`, cote: 1 },
+      { de: m, vers: nn, couleur: "orange", pointille: true },
+    ],
+  };
+}
+
 function thalesReciproque(h: Hasard): Question {
   const [A, B, C] = parmi(h, [["A", "B", "C"], ["O", "P", "Q"], ["E", "F", "G"]] as [string, string, string][]);
   const [M, N] = parmi(h, [["M", "N"], ["I", "J"]] as [string, string][]);
@@ -362,6 +391,7 @@ function thalesReciproque(h: Hasard): Question {
   const egaux = AM * AC === AN * AB;
   return questionChoix(h, {
     type: "thales-reciproque",
+    schema: dessinThalesReciproque([A, B, C, M, N], { am: AM, ab: AB, an: AN, ac: AC }),
     enonce: `Dans le triangle $${A}${B}${C}$, $${M}$ est sur $[${A}${B}]$ et $${N}$ est sur $[${A}${C}]$. On a $${A}${M}=${AM}$ cm, $${A}${B}=${AB}$ cm, $${A}${N}=${AN}$ cm et $${A}${C}=${AC}$ cm. Les droites $(${M}${N})$ et $(${B}${C})$ sont-elles parallèles ?`,
     bonne: egaux ? "Oui, elles sont parallèles" : "Non, elles ne sont pas parallèles",
     fausses: [egaux ? "Non, elles ne sont pas parallèles" : "Oui, elles sont parallèles"],

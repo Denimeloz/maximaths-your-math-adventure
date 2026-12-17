@@ -40,7 +40,7 @@ export interface Figure {
 export interface Dessin {
   genre: "dessin";
   points: { nom: string; x: number; y: number; place?: "haut" | "bas" | "gauche" | "droite" | "hg" | "hd" | "bg" | "bd" }[];
-  segments: { de: [number, number]; vers: [number, number]; label?: string; pointille?: boolean; cote?: 1 | -1; couleur?: "bleu" | "orange" | "vert" | "rose" }[];
+  segments: { de: [number, number]; vers: [number, number]; label?: string; pointille?: boolean; cote?: number; couleur?: "bleu" | "orange" | "vert" | "rose" }[];
   /** Angles droits : sommet, puis un point sur chaque côté. */
   angles?: { sommet: [number, number]; a: [number, number]; b: [number, number] }[];
 }
