@@ -10,6 +10,15 @@ export interface Live {
   duration_minutes: number;
   link: string;
   is_published: boolean;
+  /** Le lien de l'enregistrement, ajouté après la séance (colonne absente tant que la migration n'est pas appliquée). */
+  replay_link?: string | null;
+}
+
+/** Le replay n'est proposé qu'une fois la séance terminée, et seulement si son lien est un https valide. */
+export function replayDisponible(live: Pick<Live, "starts_at" | "duration_minutes" | "replay_link">, maintenant: Date): string | null {
+  const lien = live.replay_link?.trim();
+  if (!lien || statutLive(live, maintenant) !== "termine") return null;
+  return lienValide(lien) ? lien : null;
 }
 
 export type StatutLive = "a-venir" | "bientot" | "en-cours" | "termine";

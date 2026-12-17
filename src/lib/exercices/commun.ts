@@ -43,6 +43,12 @@ export interface Dessin {
   segments: { de: [number, number]; vers: [number, number]; label?: string; pointille?: boolean; cote?: number; couleur?: "bleu" | "orange" | "vert" | "rose" }[];
   /** Angles droits : sommet, puis un point sur chaque côté. */
   angles?: { sommet: [number, number]; a: [number, number]; b: [number, number] }[];
+  /** Angles marqués d'un arc et d'une mesure (« 65° ») ou d'un « ? » : sommet, puis un point sur chaque côté. */
+  arcsAngle?: { sommet: [number, number]; a: [number, number]; b: [number, number]; label: string }[];
+  /** Cercles (centre et rayon, dans les coordonnées du dessin). */
+  cercles?: { cx: number; cy: number; r: number }[];
+  /** Ellipses (cylindres, cônes en perspective) ; `fond` : la moitié arrière est en pointillés. */
+  ellipses?: { cx: number; cy: number; rx: number; ry: number; fond?: boolean }[];
 }
 
 /** Une courbe lisse passant par des points, dans un repère gradué. */

@@ -126,3 +126,40 @@ test("chaque classe de collège propose au moins 5 chapitres, de 3 exercices ou 
     for (const c of chapitres) assert.ok(Object.keys(c.generateurs).length >= 3, `${c.id} : ${Object.keys(c.generateurs).length} exercices`);
   }
 });
+
+test("figures de 5e : chaque angle marqué a bien la mesure écrite, et le « ? » est la réponse", () => {
+  const angle = (s: [number, number], a: [number, number], b: [number, number]) => {
+    const u = [a[0] - s[0], a[1] - s[1]];
+    const v = [b[0] - s[0], b[1] - s[1]];
+    return (Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]))) * 180) / Math.PI;
+  };
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (q.type !== "geo-angles" || q.schema?.genre !== "dessin" || q.reponse.genre !== "nombre") continue;
+    const arcs = q.schema.arcsAngle ?? [];
+    assert.ok(arcs.length >= 2, `figure sans angles : ${ou}`);
+    for (const a of arcs) {
+      const mesure = angle(a.sommet, a.a, a.b);
+      const attendu = a.label === "?" ? q.reponse.v : Number(a.label.replace("°", ""));
+      assert.ok(Math.abs(mesure - attendu) < 0.01, `${ou} : angle dessiné ${mesure}, écrit ${a.label} (réponse ${q.reponse.v})`);
+      verifies++;
+    }
+    // un angle droit marqué est bien droit
+    for (const d of q.schema.angles ?? []) assert.ok(Math.abs(angle(d.sommet, d.a, d.b) - 90) < 0.01, ou);
+  }
+  assert.ok(verifies > 150, `seulement ${verifies} angles vérifiés`);
+});
+
+test("figures de 5e : aires et volumes cotés comme dans l'énoncé", () => {
+  let verifies = 0;
+  for (const { ou, q } of questions()) {
+    if (!/^geo-(aire|volume)$/.test(q.type) || q.schema?.genre !== "dessin") continue;
+    const cotes = q.schema.segments.flatMap((s) => (s.label ? [s.label] : []));
+    const nombres = [...q.enonce.matchAll(/(\d+) cm/g)].map((m) => m[1]);
+    // chaque cote écrite sur la figure se retrouve dans l'énoncé
+    for (const c of cotes) assert.ok(nombres.includes(c.replace(" cm", "")), `${ou} : cote ${c} absente de l'énoncé`);
+    assert.ok(cotes.length >= 1 || (q.schema.cercles?.length ?? 0) > 0, ou);
+    verifies++;
+  }
+  assert.ok(verifies > 100, `seulement ${verifies} figures vérifiées`);
+});

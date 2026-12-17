@@ -5,6 +5,8 @@
 // 2 minutes, les suivants attendent 1 minute de calme et partent en un seul résumé.
 // Mode test : corps {"test": true} (et "endpoint" ou "jeton" pour viser un seul appareil). Il est permis avec
 // le mot de passe de la tâche planifiée ou depuis l'administration (compte administrateur connecté).
+// Lives (17/12/2026) : un quart d'heure avant le début d'une séance publiée, une notification part aux abonnés
+// de la classe (ceux dont la classe n'est pas connue la reçoivent aussi). Passage de la tâche planifiée.
 // Application iPhone (10/12/2026) : la même annonce part aussi aux iPhone par APNs (Apple),
 // seulement si les clés APNS_* sont définies ; sans elles, rien ne change pour le site.
 import webpush from "npm:web-push@3.6.7";
@@ -156,9 +158,9 @@ const envoyerApns = async (message: Message, jeton?: string): Promise<{ resultat
 const envoyer = async (
   kind: "test" | "document" | "resume",
   message: Message,
-  cible: { endpoint?: string; jeton?: string } = {},
+  cible: { endpoint?: string; jeton?: string; niveau?: string } = {},
 ) => {
-  const { endpoint, jeton } = cible;
+  const { endpoint, jeton, niveau: classe } = cible;
   // Une panne côté Apple (clé mal copiée, réseau) ne doit jamais empêcher l'envoi aux navigateurs
   const natif = (endpoint && !jeton ? Promise.resolve({ resultats: [] as Resultat[], perimes: [] as string[] }) : envoyerApns(message, jeton))
     .catch((e) => {
@@ -167,6 +169,8 @@ const envoyer = async (
     });
   let requete = supabaseAdmin.from("push_subscriptions").select("endpoint, p256dh, auth, user_agent");
   if (endpoint) requete = requete.eq("endpoint", endpoint);
+  // Une séance de classe : les abonnés de cette classe, et ceux dont la classe n'est pas connue
+  if (classe) requete = requete.or(`level.eq.${classe},level.is.null`);
   const { data: abonnesWeb, error } = jeton ? { data: [], error: null } : await requete;
   if (error) throw new Error(error.message);
   const abonnes = abonnesWeb ?? [];
@@ -253,6 +257,45 @@ const estAdministrateur = async (req: Request) => {
   return !!role;
 };
 
+type Live = { id: string; level: string; title: string; starts_at: string };
+
+// Rappel des lives qui commencent dans un quart d'heure. Chaque séance n'est rappelée qu'une fois (rappel_envoye_at).
+// Tant que la migration des lives n'est pas appliquée, la colonne n'existe pas : on ne fait rien et rien ne casse.
+const rappelerLesLives = async () => {
+  const maintenant = Date.now();
+  const { data, error } = await supabaseAdmin
+    .from("lives_planning")
+    .select("id, level, title, starts_at")
+    .eq("is_published", true)
+    .is("rappel_envoye_at", null)
+    .gt("starts_at", new Date(maintenant).toISOString())
+    .lte("starts_at", new Date(maintenant + 16 * 60 * 1000).toISOString());
+  if (error) return { rappels: 0, raison: "lives illisibles" };
+  const bilans = [];
+  for (const live of (data ?? []) as Live[]) {
+    // Réservation : deux passages en même temps ne rappellent pas deux fois la même séance
+    const { data: reserve } = await supabaseAdmin
+      .from("lives_planning")
+      .update({ rappel_envoye_at: new Date().toISOString() })
+      .eq("id", live.id)
+      .is("rappel_envoye_at", null)
+      .select("id");
+    if (!reserve?.length) continue;
+    const minutes = Math.max(1, Math.round((new Date(live.starts_at).getTime() - Date.now()) / 60000));
+    const classe = niveau(live.level);
+    bilans.push({
+      live: live.title,
+      ...(await envoyer("document", {
+        title: `Live dans ${minutes} min${classe ? ` (${classe})` : ""}`,
+        body: live.title,
+        url: `/lives?classe=${encodeURIComponent(live.level)}`,
+        tag: `maximaths-live-${live.id}`,
+      }, { niveau: live.level })),
+    });
+  }
+  return { rappels: bilans.length, bilans };
+};
+
 const traiterLaFile = async () => {
   const { data, error } = await supabaseAdmin
     .from("pending_notifications")
@@ -318,7 +361,9 @@ Deno.serve(async (req) => {
     }
 
     // L'administrateur peut aussi forcer le traitement de la file depuis son écran
-    return json(await traiterLaFile());
+    const file = await traiterLaFile();
+    const lives = await rappelerLesLives().catch((e) => ({ rappels: 0, raison: String((e as Error).message ?? e) }));
+    return json({ ...file, lives });
   } catch (e) {
     console.error("Erreur de la fonction", (e as Error).message);
     return json({ erreur: (e as Error).message }, 500);

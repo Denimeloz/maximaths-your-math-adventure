@@ -60,3 +60,27 @@ test("le meilleur score est gardé, jamais un moins bon", () => {
   assert.equal(av.mondes.pythagore, 4.5);
   assert.equal(AVANCEE_VIDE.mondes.pythagore, undefined, "l'état d'origine n'est pas modifié");
 });
+
+test("les gemmes déjà gagnées se retrouvent depuis le compte de l'élève, sans effacer un meilleur score local", async () => {
+  const { AVANCEE_VIDE, SEUIL_GEMME, noter, notionQuete, pointsQuete, restaurerAvancee, etat } = await import("../../src/lib/jeux/quete.ts");
+  const quete = QUETES["5eme"]!;
+  assert.equal(pointsQuete(SEUIL_GEMME), 1);
+  assert.equal(pointsQuete(SEUIL_GEMME - 1), 0);
+  const [m1, m2] = quete.mondes;
+  const lignes = [
+    { niveau: "5eme", notion: notionQuete(quete, m1.chapitre), points: 2 },
+    { niveau: "5eme", notion: notionQuete(quete, m2.chapitre), points: 0 },
+    { niveau: "4eme", notion: notionQuete(quete, m2.chapitre), points: 1 },
+    { niveau: "5eme", notion: "Exercice sans rapport", points: 3 },
+  ];
+  const local = noter(AVANCEE_VIDE, m1.chapitre, 5);
+  const apres = restaurerAvancee(quete, local, lignes);
+  assert.equal(apres.mondes[m1.chapitre], 5);
+  assert.equal(apres.mondes[m2.chapitre], undefined);
+  assert.equal(etat(quete, apres).gemmes, 1);
+  const vide = restaurerAvancee(quete, AVANCEE_VIDE, lignes);
+  assert.equal(vide.mondes[m1.chapitre], SEUIL_GEMME);
+  const gardien = restaurerAvancee(quete, AVANCEE_VIDE, [{ niveau: "5eme", notion: notionQuete(quete, null), points: 1 }]);
+  assert.equal(gardien.gardien, SEUIL_GEMME);
+  assert.equal(restaurerAvancee(quete, AVANCEE_VIDE, []), AVANCEE_VIDE);
+});

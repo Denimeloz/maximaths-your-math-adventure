@@ -1,6 +1,6 @@
 // Exercices interactifs de 5ème : relatifs, fractions, calcul littéral, proportionnalité, géométrie, statistiques et probabilités.
 // Les énoncés sont écrits pour ce site ; chaque réponse est calculée par le code.
-import { dec, entre, frac, nb, pgcd, par, parmi, questionChoix, questionNombre, questionPaire, vrai, type Chapitre, type Hasard, type Question } from "./commun.ts";
+import { dec, entre, frac, nb, pgcd, par, parmi, questionChoix, questionNombre, questionPaire, vrai, type Chapitre, type Dessin, type Hasard, type Question } from "./commun.ts";
 import { PRENOMS, questionLire, questionPlacer, type Fenetre } from "./college-outils.ts";
 import { monterChapitre, nonNul, ouiNon } from "./outils.ts";
 
@@ -457,38 +457,115 @@ export const proportionnalite = monterChapitre("5eme", "proportionnalite-5e", "P
 
 // ================================================================ Géométrie
 
+const rad = (d: number) => (d * Math.PI) / 180;
+
+/** Triangle ABC dessiné à l'échelle : les angles en A et en B sont donnés, l'angle en C est cherché. */
+function dessinTriangleAngles(a: number, b: number): Dessin {
+  const AB = 6;
+  const AC = (AB * Math.sin(rad(b))) / Math.sin(rad(a + b));
+  const A: [number, number] = [0, 0];
+  const B: [number, number] = [AB, 0];
+  const C: [number, number] = [AC * Math.cos(rad(a)), AC * Math.sin(rad(a))];
+  return {
+    genre: "dessin",
+    points: [{ nom: "A", x: A[0], y: A[1], place: "bg" }, { nom: "B", x: B[0], y: B[1], place: "bd" }, { nom: "C", x: C[0], y: C[1], place: "haut" }],
+    segments: [{ de: A, vers: B }, { de: A, vers: C }, { de: B, vers: C }],
+    arcsAngle: [
+      { sommet: A, a: B, b: C, label: `${a}°` },
+      { sommet: B, a: A, b: C, label: `${b}°` },
+      { sommet: C, a: A, b: B, label: "?" },
+    ],
+  };
+}
+
+/** Triangle SBC isocèle en S, dessiné à l'échelle : l'angle en S est donné, les angles à la base sont cherchés. */
+function dessinIsocele(s: number): Dessin {
+  const base = (180 - s) / 2;
+  const S: [number, number] = [0, 3 * Math.tan(rad(base))];
+  const B: [number, number] = [-3, 0];
+  const C: [number, number] = [3, 0];
+  return {
+    genre: "dessin",
+    points: [{ nom: "S", x: S[0], y: S[1], place: "haut" }, { nom: "B", x: B[0], y: B[1], place: "bg" }, { nom: "C", x: C[0], y: C[1], place: "bd" }],
+    segments: [{ de: S, vers: B }, { de: S, vers: C }, { de: B, vers: C }],
+    arcsAngle: [
+      { sommet: S, a: B, b: C, label: `${s}°` },
+      { sommet: B, a: C, b: S, label: "?" },
+      { sommet: C, a: B, b: S, label: "?" },
+    ],
+  };
+}
+
+/** Triangle ABC rectangle en A, dessiné à l'échelle : l'angle en B est donné, l'angle en C est cherché. */
+function dessinTriangleRectangleAngle(a: number): Dessin {
+  const L = 6;
+  const A: [number, number] = [0, 0];
+  const B: [number, number] = [L * Math.cos(rad(a)), 0];
+  const C: [number, number] = [0, L * Math.sin(rad(a))];
+  return {
+    genre: "dessin",
+    points: [{ nom: "A", x: A[0], y: A[1], place: "bg" }, { nom: "B", x: B[0], y: B[1], place: "bd" }, { nom: "C", x: C[0], y: C[1], place: "hg" }],
+    segments: [{ de: A, vers: B }, { de: A, vers: C }, { de: B, vers: C }],
+    angles: [{ sommet: A, a: B, b: C }],
+    arcsAngle: [
+      { sommet: B, a: A, b: C, label: `${a}°` },
+      { sommet: C, a: A, b: B, label: "?" },
+    ],
+  };
+}
+
+/** Parallélogramme ABCD dessiné à l'échelle : l'angle en A est donné, l'angle en B (consécutif) ou en C (opposé) est cherché. */
+function dessinParallelogrammeAngle(a: number, consecutif: boolean): Dessin {
+  const A: [number, number] = [0, 0];
+  const B: [number, number] = [4, 0];
+  const D: [number, number] = [2.6 * Math.cos(rad(a)), 2.6 * Math.sin(rad(a))];
+  const C: [number, number] = [B[0] + D[0], B[1] + D[1]];
+  return {
+    genre: "dessin",
+    points: [{ nom: "A", x: A[0], y: A[1], place: "bg" }, { nom: "B", x: B[0], y: B[1], place: "bd" }, { nom: "C", x: C[0], y: C[1], place: "hd" }, { nom: "D", x: D[0], y: D[1], place: "hg" }],
+    segments: [{ de: A, vers: B }, { de: B, vers: C }, { de: C, vers: D }, { de: D, vers: A }],
+    arcsAngle: [
+      { sommet: A, a: B, b: D, label: `${a}°` },
+      consecutif ? { sommet: B, a: A, b: C, label: "?" } : { sommet: C, a: B, b: D, label: "?" },
+    ],
+  };
+}
+
 function geoAngles(h: Hasard): Question {
   const forme = entre(h, 0, 3);
   if (forme === 0) {
-    const a = entre(h, 20, 90);
-    const b = entre(h, 20, 150 - a);
+    const a = entre(h, 25, 90);
+    const b = entre(h, 25, 150 - a);
     return questionNombre({
       type: "geo-angles",
-      enonce: `Dans un triangle, deux angles mesurent $${a}^\\circ$ et $${b}^\\circ$. Combien mesure le troisième angle, en degrés ?`,
+      enonce: `Dans le triangle $ABC$, l'angle en $A$ mesure $${a}^\\circ$ et l'angle en $B$ mesure $${b}^\\circ$. Combien mesure l'angle en $C$, en degrés ?`,
       v: 180 - a - b,
       unite: "°",
+      schema: dessinTriangleAngles(a, b),
       indice: "La somme des angles d'un triangle est 180°.",
       explication: `$180-${a}-${b}=${180 - a - b}$.`,
     });
   }
   if (forme === 1) {
-    const s = 2 * entre(h, 10, 80);
+    const s = 2 * entre(h, 20, 70);
     return questionNombre({
       type: "geo-angles",
-      enonce: `Un triangle isocèle a un angle au sommet principal de $${s}^\\circ$. Combien mesure chacun des deux angles à la base, en degrés ?`,
+      enonce: `Le triangle $SBC$ est isocèle en $S$ et l'angle en $S$ mesure $${s}^\\circ$. Combien mesure chacun des deux angles à la base, en degrés ?`,
       v: (180 - s) / 2,
       unite: "°",
+      schema: dessinIsocele(s),
       indice: "Les deux angles à la base d'un triangle isocèle sont égaux, et la somme des trois angles vaut 180°.",
       explication: `$(180-${s})\\div2=${180 - s}\\div2=${(180 - s) / 2}$.`,
     });
   }
   if (forme === 2) {
-    const a = entre(h, 15, 75);
+    const a = entre(h, 20, 70);
     return questionNombre({
       type: "geo-angles",
-      enonce: `Un triangle est rectangle et l'un de ses angles aigus mesure $${a}^\\circ$. Combien mesure l'autre angle aigu, en degrés ?`,
+      enonce: `Le triangle $ABC$ est rectangle en $A$ et l'angle en $B$ mesure $${a}^\\circ$. Combien mesure l'angle en $C$, en degrés ?`,
       v: 90 - a,
       unite: "°",
+      schema: dessinTriangleRectangleAngle(a),
       indice: "Dans un triangle rectangle, il y a un angle de 90° ; les deux autres font ensemble 90°.",
       explication: `$180-90-${a}=${90 - a}$.`,
     });
@@ -498,13 +575,57 @@ function geoAngles(h: Hasard): Question {
   return questionNombre({
     type: "geo-angles",
     enonce: consecutif
-      ? `Dans un parallélogramme, un angle mesure $${a}^\\circ$. Combien mesure un angle consécutif (voisin) de celui-ci, en degrés ?`
-      : `Dans un parallélogramme, un angle mesure $${a}^\\circ$. Combien mesure l'angle opposé, en degrés ?`,
+      ? `Dans le parallélogramme $ABCD$, l'angle en $A$ mesure $${a}^\\circ$. Combien mesure l'angle en $B$ (un angle consécutif), en degrés ?`
+      : `Dans le parallélogramme $ABCD$, l'angle en $A$ mesure $${a}^\\circ$. Combien mesure l'angle en $C$ (l'angle opposé), en degrés ?`,
     v: consecutif ? 180 - a : a,
     unite: "°",
+    schema: dessinParallelogrammeAngle(a, consecutif),
     indice: consecutif ? "Dans un parallélogramme, deux angles consécutifs sont supplémentaires : leur somme est 180°." : "Dans un parallélogramme, les angles opposés ont la même mesure.",
     explication: consecutif ? `$180-${a}=${180 - a}$.` : `Les angles opposés d'un parallélogramme sont égaux : ${a}°.`,
   });
+}
+
+/** Triangle de base b et de hauteur ht, la hauteur en pointillés avec son angle droit. */
+function dessinTriangleHauteur(b: number, ht: number): Dessin {
+  const p = Math.round(b * 0.35 * 10) / 10;
+  return {
+    genre: "dessin",
+    points: [],
+    segments: [
+      { de: [0, 0], vers: [b, 0], label: `${b} cm` },
+      { de: [0, 0], vers: [p, ht] },
+      { de: [b, 0], vers: [p, ht] },
+      { de: [p, ht], vers: [p, 0], pointille: true, label: `${ht} cm`, couleur: "orange" },
+    ],
+    angles: [{ sommet: [p, 0], a: [b, 0], b: [p, ht] }],
+  };
+}
+
+/** Parallélogramme de base b et de hauteur ht, la hauteur en pointillés avec son angle droit. */
+function dessinParallelogrammeHauteur(b: number, ht: number): Dessin {
+  const s = Math.min(Math.round(b * 0.3 * 10) / 10, 3);
+  return {
+    genre: "dessin",
+    points: [],
+    segments: [
+      { de: [0, 0], vers: [b, 0], label: `${b} cm` },
+      { de: [b, 0], vers: [b + s, ht] },
+      { de: [b + s, ht], vers: [s, ht] },
+      { de: [s, ht], vers: [0, 0] },
+      { de: [s, ht], vers: [s, 0], pointille: true, label: `${ht} cm`, couleur: "orange" },
+    ],
+    angles: [{ sommet: [s, 0], a: [b, 0], b: [s, ht] }],
+  };
+}
+
+/** Cercle de centre O avec un rayon marqué. */
+function dessinDisque(r: number): Dessin {
+  return {
+    genre: "dessin",
+    points: [{ nom: "O", x: 0, y: 0, place: "hg" }],
+    segments: [{ de: [0, 0], vers: [r, 0], label: `${r} cm`, couleur: "orange", cote: 1 }],
+    cercles: [{ cx: 0, cy: 0, r }],
+  };
 }
 
 function geoAire(h: Hasard): Question {
@@ -515,9 +636,10 @@ function geoAire(h: Hasard): Question {
     const bb = (b * ht) % 2 === 0 ? b : b + 1;
     return questionNombre({
       type: "geo-aire",
-      enonce: `Calcule l'aire d'un triangle de base ${bb} cm et de hauteur ${ht} cm.`,
+      enonce: `Calcule l'aire du triangle de base ${bb} cm et de hauteur ${ht} cm.`,
       v: (bb * ht) / 2,
       unite: "cm²",
+      schema: dessinTriangleHauteur(bb, ht),
       indice: "Aire d'un triangle : base × hauteur ÷ 2.",
       explication: `$${bb}\\times${ht}\\div2=${(bb * ht) / 2}$ cm².`,
     });
@@ -527,9 +649,10 @@ function geoAire(h: Hasard): Question {
     const ht = entre(h, 2, 12);
     return questionNombre({
       type: "geo-aire",
-      enonce: `Calcule l'aire d'un parallélogramme de base ${b} cm et de hauteur ${ht} cm.`,
+      enonce: `Calcule l'aire du parallélogramme de base ${b} cm et de hauteur ${ht} cm.`,
       v: b * ht,
       unite: "cm²",
+      schema: dessinParallelogrammeHauteur(b, ht),
       indice: "Aire d'un parallélogramme : base × hauteur (la hauteur est perpendiculaire à la base, ce n'est pas le côté penché).",
       explication: `$${b}\\times${ht}=${b * ht}$ cm².`,
     });
@@ -541,6 +664,7 @@ function geoAire(h: Hasard): Question {
       enonce: `Un disque a pour rayon ${r} cm. Son aire est égale à $\\ldots\\times\\pi$ cm². Quel est le nombre devant $\\pi$ ?`,
       v: r * r,
       champ: "nombre devant π",
+      schema: dessinDisque(r),
       indice: "Aire d'un disque : $\\pi\\times r\\times r$.",
       explication: `$\\pi\\times${r}\\times${r}=${r * r}\\pi$ cm².`,
     });
@@ -550,9 +674,83 @@ function geoAire(h: Hasard): Question {
     enonce: `Un cercle a pour rayon ${r} cm. Son périmètre est égal à $\\ldots\\times\\pi$ cm. Quel est le nombre devant $\\pi$ ?`,
     v: 2 * r,
     champ: "nombre devant π",
+    schema: dessinDisque(r),
     indice: "Périmètre d'un cercle : $2\\times\\pi\\times r$.",
     explication: `$2\\times\\pi\\times${r}=${2 * r}\\pi$ cm.`,
   });
+}
+
+/** Pavé droit en perspective cavalière : trois arêtes cotées, les arêtes cachées en pointillés. */
+function dessinPave(L: number, l: number, ht: number): Dessin {
+  const dx = Math.round(l * 0.35 * 10) / 10;
+  const dy = dx;
+  const A: [number, number] = [0, 0];
+  const B: [number, number] = [L, 0];
+  const C: [number, number] = [L, ht];
+  const D: [number, number] = [0, ht];
+  const dec2 = (p: [number, number]): [number, number] => [p[0] + dx, p[1] + dy];
+  return {
+    genre: "dessin",
+    points: [],
+    segments: [
+      { de: A, vers: B, label: `${L} cm` },
+      { de: B, vers: C },
+      { de: C, vers: D },
+      { de: D, vers: A, label: `${ht} cm`, cote: -1 },
+      { de: B, vers: dec2(B), label: `${l} cm` },
+      { de: C, vers: dec2(C) },
+      { de: D, vers: dec2(D) },
+      { de: dec2(C), vers: dec2(D) },
+      { de: dec2(B), vers: dec2(C) },
+      { de: A, vers: dec2(A), pointille: true },
+      { de: dec2(A), vers: dec2(B), pointille: true },
+      { de: dec2(A), vers: dec2(D), pointille: true },
+    ],
+  };
+}
+
+/** Prisme droit à base triangulaire en perspective cavalière : base, hauteur du triangle et hauteur du prisme cotées. */
+function dessinPrisme(b: number, hb: number, H: number): Dessin {
+  const p = Math.round(b * 0.3 * 10) / 10;
+  const dx = Math.round(H * 0.3 * 10) / 10;
+  const dy = dx;
+  const P0: [number, number] = [0, 0];
+  const P1: [number, number] = [b, 0];
+  const P2: [number, number] = [p, hb];
+  const dec2 = (q: [number, number]): [number, number] => [q[0] + dx, q[1] + dy];
+  return {
+    genre: "dessin",
+    points: [],
+    segments: [
+      { de: P0, vers: P1, label: `${b} cm` },
+      { de: P1, vers: P2 },
+      { de: P2, vers: P0 },
+      { de: P2, vers: [p, 0], pointille: true, label: `${hb} cm`, couleur: "orange" },
+      { de: P1, vers: dec2(P1), label: `${H} cm`, couleur: "bleu" },
+      { de: P2, vers: dec2(P2) },
+      { de: dec2(P1), vers: dec2(P2) },
+      { de: P0, vers: dec2(P0), pointille: true },
+      { de: dec2(P0), vers: dec2(P1), pointille: true },
+      { de: dec2(P0), vers: dec2(P2), pointille: true },
+    ],
+    angles: [{ sommet: [p, 0], a: P1, b: P2 }],
+  };
+}
+
+/** Cylindre : deux ellipses (la moitié arrière du bas en pointillés), le rayon et la hauteur cotés. */
+function dessinCylindre(r: number, ht: number): Dessin {
+  const ry = Math.round(r * 0.35 * 100) / 100;
+  return {
+    genre: "dessin",
+    points: [],
+    segments: [
+      { de: [-r, 0], vers: [-r, ht] },
+      { de: [r, 0], vers: [r, ht] },
+      { de: [0, ht], vers: [r, ht], label: `${r} cm`, couleur: "orange", cote: 1 },
+      { de: [0, 0], vers: [0, ht], pointille: true, label: `${ht} cm`, couleur: "bleu", cote: 1 },
+    ],
+    ellipses: [{ cx: 0, cy: ht, rx: r, ry }, { cx: 0, cy: 0, rx: r, ry, fond: true }],
+  };
 }
 
 function geoVolume(h: Hasard): Question {
@@ -566,6 +764,7 @@ function geoVolume(h: Hasard): Question {
       enonce: `Calcule le volume d'un pavé droit de ${L} cm de long, ${l} cm de large et ${ht} cm de haut.`,
       v: L * l * ht,
       unite: "cm³",
+      schema: dessinPave(L, l, ht),
       indice: "Volume d'un pavé droit : longueur × largeur × hauteur.",
       explication: `$${L}\\times${l}\\times${ht}=${L * l * ht}$ cm³.`,
     });
@@ -580,6 +779,7 @@ function geoVolume(h: Hasard): Question {
       enonce: `Un prisme droit a pour base un triangle de base ${b} cm et de hauteur ${hb} cm. La hauteur du prisme est ${H} cm. Calcule son volume.`,
       v: base * H,
       unite: "cm³",
+      schema: dessinPrisme(b, hb, H),
       indice: "Volume d'un prisme droit : aire de la base × hauteur du prisme. Commence par l'aire du triangle de base.",
       explication: `Aire de la base : $${b}\\times${hb}\\div2=${base}$ cm². Volume : $${base}\\times${H}=${base * H}$ cm³.`,
     });
@@ -591,6 +791,7 @@ function geoVolume(h: Hasard): Question {
     enonce: `Un cylindre a pour rayon ${r} cm et pour hauteur ${H} cm. Son volume est $\\ldots\\times\\pi$ cm³. Quel est le nombre devant $\\pi$ ?`,
     v: r * r * H,
     champ: "nombre devant π",
+    schema: dessinCylindre(r, H),
     indice: "Volume d'un cylindre : aire du disque de base × hauteur, soit $\\pi\\times r\\times r\\times h$.",
     explication: `$\\pi\\times${r}\\times${r}\\times${H}=${r * r * H}\\pi$ cm³.`,
   });
@@ -605,7 +806,16 @@ function geoSymetrie(h: Hasard): Question {
   const rx = 2 * cx - x;
   const ry = 2 * cy - y;
   if (rx === x && ry === y) return geoSymetrie(h);
-  return questionPaire({
+  const figure = {
+    xmin: Math.min(x, cx, 0) - 2,
+    xmax: Math.max(x, cx, 0) + 2,
+    ymin: Math.min(y, cy, 0) - 2,
+    ymax: Math.max(y, cy, 0) + 2,
+    repere: true,
+    points: [{ nom: "A", x, y }, ...(origine ? [] : [{ nom: "I", x: cx, y: cy }])],
+    vecteurs: [],
+  };
+  const question = questionPaire({
     type: "geo-symetrie",
     enonce: origine
       ? `Quelles sont les coordonnées du symétrique du point $A(${nb(x)}\\,;\\,${nb(y)})$ par rapport à l'origine $O$ ?`
@@ -621,6 +831,7 @@ function geoSymetrie(h: Hasard): Question {
       ? `Les opposés de ${nb(x)} et ${nb(y)} sont ${nb(rx)} et ${nb(ry)} : $A'(${nb(rx)}\\,;\\,${nb(ry)})$.`
       : `$x_{A'}=2\\times${par(cx)}-${par(x)}=${nb(rx)}$ et $y_{A'}=2\\times${par(cy)}-${par(y)}=${nb(ry)}$ : $A'(${nb(rx)}\\,;\\,${nb(ry)})$.`,
   });
+  return { ...question, figure };
 }
 
 export const geometrie = monterChapitre("5eme", "geometrie-5e", "Angles, aires et volumes", "Triangles, parallélogrammes, disques, prismes, symétrie centrale", [

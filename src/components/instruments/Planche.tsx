@@ -1,10 +1,13 @@
 // La planche à dessin : une feuille, quatre instruments (règle, équerre, rapporteur, compas) qu'on déplace et qu'on fait
 // tourner, un crayon qui suit le bord des instruments, des points nommés et une gomme. Tout est dessiné en SVG, en cm.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as PE } from "react";
-import { CheckCircle2, Eraser, Grid3x3, Hand, Maximize, MapPin, Minimize, Pencil, Target, Trash2, Undo2, XCircle } from "lucide-react";
+import { CheckCircle2, Eraser, Grid3x3, Hand, Maximize, MapPin, Minimize, Pencil, Ruler, Target, Trash2, Undo2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { creerDefi, type Verdict } from "@/lib/instruments/defis";
+import { creerDefi, notionDefi, type Verdict } from "@/lib/instruments/defis";
+import { CARTE, MAX_PX_PAR_CM, MIN_PX_PAR_CM, PX_PAR_CM_DEFAUT, bornerEchelle, garderEchelle, largeurReelle, lireEchelle } from "@/lib/instruments/echelle";
+import { lireReussites, noterReussite, totalReussites, type Reussites } from "@/lib/instruments/reussites";
+import { useSuivi } from "@/lib/suivi/suivi";
 import {
   COMPAS, EQUERRE, POIGNEE, RAPPORTEUR, REGLE, angleVers, articulation, bordLePlusProche, bordsSurFeuille, distance, distanceAuTrait, ecartAngle,
   echantillonnerArc, lettre, mine, projeterSurSegment, type Compas, type Genre, type Pose, type Pt,
@@ -75,6 +78,44 @@ const Planche = () => {
   const [graineDefi, setGraineDefi] = useState<number | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const defi = useMemo(() => (graineDefi === null ? null : creerDefi(graineDefi)), [graineDefi]);
+  const suivre = useSuivi();
+  const [reussites, setReussites] = useState<Reussites>(() => lireReussites());
+  // une réussite n'est comptée qu'une fois par défi, même si on clique plusieurs fois sur « Vérifier »
+  const [defiReussi, setDefiReussi] = useState<number | null>(null);
+
+  // L'échelle réelle : 1 cm de la feuille = 1 cm sur l'écran (ou sur le tableau), réglé une fois avec une carte bancaire
+  const [pxParCm, setPxParCm] = useState<number | null>(() => lireEchelle());
+  const [reel, setReel] = useState(false);
+  const [etalonnage, setEtalonnage] = useState(false);
+  const [essai, setEssai] = useState(PX_PAR_CM_DEFAUT);
+
+  const verifierDefi = () => {
+    if (!defi) return;
+    const v = defi.verifier(traces);
+    setVerdict(v);
+    if (v.ok && defiReussi !== graineDefi) {
+      setDefiReussi(graineDefi);
+      setReussites(noterReussite(defi.type));
+      suivre("jeux", "", notionDefi(defi.type), 1);
+    }
+  };
+
+  const basculerReel = () => {
+    if (reel) return setReel(false);
+    if (pxParCm === null) {
+      setEssai(PX_PAR_CM_DEFAUT);
+      return setEtalonnage(true);
+    }
+    setReel(true);
+  };
+
+  const validerEtalonnage = () => {
+    const v = bornerEchelle(essai);
+    garderEchelle(v);
+    setPxParCm(v);
+    setReel(true);
+    setEtalonnage(false);
+  };
 
   useEffect(() => {
     const suivre = () => setPlein(document.fullscreenElement === conteneur.current);
@@ -327,6 +368,9 @@ const Planche = () => {
         <Button type="button" size="sm" variant="outline" aria-pressed={graineDefi !== null} onClick={() => { setVerdict(null); setGraineDefi((g) => (g === null ? Math.floor(Math.random() * 1000) : null)); }} className={bouton(graineDefi !== null)}>
           <Target className="h-4 w-4" aria-hidden="true" /> Défi de construction
         </Button>
+        <Button type="button" size="sm" variant="outline" aria-pressed={reel} onClick={basculerReel} className={bouton(reel)}>
+          <Ruler className="h-4 w-4" aria-hidden="true" /> Échelle réelle
+        </Button>
         <Button type="button" size="sm" variant="outline" onClick={pleinEcran} className="gap-1.5">
           {plein ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />} {plein ? "Quitter" : "Plein écran"}
         </Button>
@@ -341,13 +385,45 @@ const Planche = () => {
         </div>
       )}
 
+      {etalonnage && (
+        <section className="space-y-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3" aria-label="Régler l'échelle réelle">
+          <p className="font-semibold">Régler l'échelle de l'écran</p>
+          <p className="text-sm text-muted-foreground">
+            Pose une carte bancaire sur l'écran et ajuste jusqu'à ce que le rectangle ait exactement sa taille (8,56 cm de large). Sur un vidéoprojecteur ou un tableau blanc, mesure plutôt la barre de 10 cm avec une règle.
+          </p>
+          <div className="overflow-x-auto">
+            <div className="relative" style={{ width: Math.max(10 * essai, CARTE.largeur * essai) + 8 }}>
+              <div className="rounded-md border-2 border-primary bg-white/70" style={{ width: CARTE.largeur * essai, height: CARTE.hauteur * essai }} aria-hidden="true" />
+              <div className="mt-2 h-2 border-x-2 border-b-2 border-primary" style={{ width: 10 * essai }} aria-hidden="true" />
+              <p className="text-xs text-muted-foreground">Cette barre mesure 10 cm.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant="outline" aria-label="Plus petit" onClick={() => setEssai((v) => bornerEchelle(v - 0.2))}>−</Button>
+            <input type="range" min={MIN_PX_PAR_CM} max={MAX_PX_PAR_CM} step={0.1} value={essai} onChange={(e) => setEssai(Number(e.target.value))} aria-label="Taille du rectangle" className="min-w-40 flex-1" />
+            <Button type="button" size="sm" variant="outline" aria-label="Plus grand" onClick={() => setEssai((v) => bornerEchelle(v + 0.2))}>+</Button>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" onClick={validerEtalonnage}>C'est la bonne taille</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEtalonnage(false)}>Annuler</Button>
+          </div>
+        </section>
+      )}
+      {reel && !etalonnage && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Échelle réelle : 1 cm de la feuille mesure 1 cm sur cet écran. La feuille dépasse peut-être de l'écran : fais-la défiler.
+          <Button type="button" size="sm" variant="outline" onClick={() => { setEssai(pxParCm ?? PX_PAR_CM_DEFAUT); setEtalonnage(true); }}>Régler à nouveau</Button>
+        </p>
+      )}
+
       {defi && (
         <section className="space-y-2 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3" aria-label="Défi de construction">
           <p className="font-semibold">{defi.consigne}</p>
           <p className="text-sm text-muted-foreground">{defi.conseil}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" onClick={() => setVerdict(defi.verifier(traces))}>Vérifier mon tracé</Button>
+            <Button type="button" size="sm" onClick={verifierDefi}>Vérifier mon tracé</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => { setVerdict(null); setGraineDefi((g) => (g ?? 0) + 1); }}>Un autre défi</Button>
+            {totalReussites(reussites) > 0 && <span className="text-sm text-muted-foreground">Défis réussis sur cet appareil : {totalReussites(reussites)}</span>}
           </div>
           {verdict && (
             <p role="status" className={cn("flex items-start gap-2 rounded-xl p-2 text-sm font-medium", verdict.ok ? "bg-emerald-50 text-emerald-900" : "bg-orange-50 text-orange-900")}>
@@ -360,11 +436,16 @@ const Planche = () => {
 
       <p className="text-sm text-muted-foreground">{aide}</p>
 
+      <div className={cn("overflow-x-auto", plein && "min-h-0 flex-1 overflow-auto")}>
       <svg
         ref={svg}
         viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
-        className={cn("w-full select-none rounded-2xl border-2 border-border bg-white shadow-sm", plein && "min-h-0 flex-1")}
-        style={{ touchAction: "none", cursor: outil === "crayon" ? "crosshair" : outil === "deplacer" ? "default" : "cell" }}
+        className={cn("select-none rounded-2xl border-2 border-border bg-white shadow-sm", reel && pxParCm !== null ? "max-w-none shrink-0" : "w-full", plein && !reel && "h-full")}
+        style={{
+          touchAction: "none",
+          cursor: outil === "crayon" ? "crosshair" : outil === "deplacer" ? "default" : "cell",
+          ...(reel && pxParCm !== null ? { width: largeurReelle(LARGEUR, pxParCm) } : {}),
+        }}
         role="img"
         aria-label="Feuille de géométrie avec les instruments"
         onPointerDown={appuyer}
@@ -386,7 +467,12 @@ const Planche = () => {
         )}
         {ordre.map((nom) => instrument(nom))}
       </svg>
-      <p className="text-xs text-muted-foreground">Les instruments sont à l'échelle de la feuille, pas de ton écran : ils servent à s'entraîner aux tracés, pas à mesurer sur ton cahier.</p>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {reel
+          ? "Les instruments sont à l'échelle réelle de cet écran (étalonnée avec ta carte)."
+          : "Les instruments sont à l'échelle de la feuille, pas de ton écran. Pour qu'ils aient leur vraie taille, appuie sur « Échelle réelle »."}
+      </p>
     </div>
   );
 };

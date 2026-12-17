@@ -1,11 +1,13 @@
 // La Quête : la carte des quatre mondes et du gardien, puis la série de questions du monde choisi.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { lireSuivi, useSuivi } from "@/lib/suivi/suivi";
 import { ArrowLeft, Crown, Gem, Lock, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import { fr, type Chapitre } from "@/lib/exercices/commun";
 import {
-  chapitreDuMonde, chapitreGardien, etat, garderAvancee, gemmeGagnee, lireAvancee, noter, type Avancee, type Monde, type Quete,
+  chapitreDuMonde, chapitreGardien, etat, garderAvancee, gemmeGagnee, lireAvancee, noter, notionQuete, pointsQuete, restaurerAvancee, type Avancee, type Monde, type Quete,
 } from "@/lib/jeux/quete";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +33,26 @@ const QueteJeu = ({ quete, onQuitter }: { quete: Quete; onQuitter: () => void })
     window.scrollTo({ top: 0 });
   };
 
+  const { user, isAdmin } = useAuth();
+  const suivre = useSuivi();
+
+  // Élève connecté : on retrouve les gemmes déjà gagnées sur un autre appareil
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    let courant = true;
+    void lireSuivi(user.id, "jeux").then((lignes) => {
+      if (!courant || !lignes) return;
+      setAvancee((av) => {
+        const suite = restaurerAvancee(quete, av, lignes);
+        if (suite !== av) garderAvancee(quete.niveau, suite);
+        return suite;
+      });
+    });
+    return () => { courant = false; };
+  }, [user, isAdmin, quete]);
+
   const termine = (monde: string | null, score: number) => {
+    suivre("jeux", quete.niveau, notionQuete(quete, monde), pointsQuete(score));
     setAvancee((av) => {
       const suite = noter(av, monde, score);
       garderAvancee(quete.niveau, suite);

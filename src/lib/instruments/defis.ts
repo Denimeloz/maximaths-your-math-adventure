@@ -328,3 +328,16 @@ export function creerDefi(graine: number): Defi {
     }
   }
 }
+
+/** Le nom d'un défi tel qu'il apparaît dans le bilan de l'élève. */
+export const NOMS_DEFIS: Record<string, string> = {
+  segment: "tracer un segment",
+  angle: "construire un angle",
+  perpendiculaires: "perpendiculaires",
+  paralleles: "parallèles",
+  arc: "arc et cercle",
+  triangle: "triangle de trois côtés",
+  rectangle: "triangle rectangle",
+};
+
+export const notionDefi = (type: string) => `Défi de construction : ${NOMS_DEFIS[type] ?? type}`;

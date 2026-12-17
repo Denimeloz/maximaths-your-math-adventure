@@ -175,6 +175,29 @@ export function lireAvancee(niveau: string): Avancee {
   return AVANCEE_VIDE;
 }
 
+/** Le nom sous lequel une réussite de la quête est gardée dans le compte de l'élève (affiché tel quel dans son bilan). */
+export const notionQuete = (quete: Quete, monde: string | null): string => {
+  if (monde === null) return `Quête : ${quete.gardien.nom}`;
+  return `Quête : ${quete.mondes.find((m) => m.chapitre === monde)?.nom ?? monde}`;
+};
+
+/** Ce qu'une série terminée apporte au compte : 1 si la gemme est gagnée, 0 sinon. */
+export const pointsQuete = (score: number): number => (gemmeGagnee(score) ? 1 : 0);
+
+/**
+ * Retrouve dans le compte de l'élève les gemmes déjà gagnées (sur un autre appareil, ou après un nettoyage du navigateur).
+ * Le compte ne garde que « gagnée ou non » : une gemme retrouvée compte pour le score minimum, et le meilleur score local reste.
+ */
+export function restaurerAvancee(quete: Quete, av: Avancee, lignes: { niveau: string; notion: string; points: number }[]): Avancee {
+  let suite = av;
+  const gagnee = (notion: string) => lignes.some((l) => l.niveau === quete.niveau && l.notion === notion && l.points > 0);
+  for (const m of quete.mondes) {
+    if (gagnee(notionQuete(quete, m.chapitre)) && !gemmeGagnee(suite.mondes[m.chapitre] ?? 0)) suite = noter(suite, m.chapitre, SEUIL_GEMME);
+  }
+  if (gagnee(notionQuete(quete, null)) && !gemmeGagnee(suite.gardien ?? 0)) suite = noter(suite, null, SEUIL_GEMME);
+  return suite;
+}
+
 export function garderAvancee(niveau: string, av: Avancee): void {
   try {
     window.localStorage.setItem(cle(niveau), JSON.stringify(av));
