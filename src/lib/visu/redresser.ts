@@ -203,3 +203,65 @@ export function redresser(img: Pixels, quad: Quadrilatere, maxCote = 2000): Pixe
   }
   return { data: sortie, width: largeur, height: hauteur };
 }
+
+/**
+ * L'effet scanner : le fond redevient blanc et l'écriture ressort, même si la photo est mal éclairée (ombre, dégradé).
+ * Principe : on estime le papier de chaque coin de la page (le point le plus clair de chaque case), puis on divise l'image par ce « fond ».
+ */
+export function effetScanner(img: Pixels, cellule = 24): Pixels {
+  const { width: w, height: h } = img;
+  const gw = Math.max(1, Math.ceil(w / cellule));
+  const gh = Math.max(1, Math.ceil(h / cellule));
+  const fond = new Float32Array(gw * gh * 3);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = (Math.floor(y / cellule) * gw + Math.floor(x / cellule)) * 3;
+      const o = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) if (img.data[o + k] > fond[c + k]) fond[c + k] = img.data[o + k];
+    }
+  }
+  // un léger lissage de la grille : un reflet isolé ne crée plus une tache
+  const lisse = new Float32Array(fond.length);
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      for (let k = 0; k < 3; k++) {
+        let s = 0;
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const X = gx + dx, Y = gy + dy;
+            if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue;
+            s += fond[(Y * gw + X) * 3 + k];
+            n++;
+          }
+        }
+        lisse[(gy * gw + gx) * 3 + k] = s / n;
+      }
+    }
+  }
+  const sortie = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const fy = Math.min(gh - 1, Math.max(0, (y + 0.5) / cellule - 0.5));
+    const y0 = Math.floor(fy), y1 = Math.min(gh - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(gw - 1, Math.max(0, (x + 0.5) / cellule - 0.5));
+      const x0 = Math.floor(fx), x1 = Math.min(gw - 1, x0 + 1), tx = fx - x0;
+      const o = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) {
+        const g = (X: number, Y: number) => lisse[(Y * gw + X) * 3 + k];
+        const bg = Math.max(1, (g(x0, y0) * (1 - tx) + g(x1, y0) * tx) * (1 - ty) + (g(x0, y1) * (1 - tx) + g(x1, y1) * tx) * ty);
+        const t = Math.min(1, img.data[o + k] / bg);
+        // le papier (≥ 90 % du fond) devient blanc, l'encre (≤ 25 %) reste sombre, le reste est adouci
+        const u = Math.min(1, Math.max(0, (t - 0.25) / 0.65));
+        sortie[o + k] = 255 * u * u * (3 - 2 * u);
+      }
+      sortie[o + 3] = 255;
+    }
+  }
+  return { data: sortie, width: w, height: h };
+}
+
+/** Quatre coins dans l'ordre (haut gauche, haut droit, bas droit, bas gauche), sans croisement : le produit vectoriel garde le même signe. */
+export function quadrilatereValide(q: Quadrilatere): boolean {
+  return convexe(q);
+}

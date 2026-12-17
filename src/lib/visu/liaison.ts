@@ -50,6 +50,8 @@ export interface Commande {
   exposition?: number;
   /** Refaire la mise au point, au point touché (fractions de l'image) ou au centre. */
   focus?: { x: number; y: number };
+  /** Prendre et envoyer une photo (le professeur déclenche à distance, sans toucher le téléphone). */
+  photo?: boolean;
 }
 
 /** Ce que l'objectif du téléphone sait faire (rien de tout cela n'existe sur tous les téléphones). */
