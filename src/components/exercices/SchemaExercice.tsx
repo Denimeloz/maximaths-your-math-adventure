@@ -1,5 +1,5 @@
 // Les schémas des exercices : figures de géométrie annotées (Pythagore, Thalès) et courbes dans un repère gradué.
-import type { Courbe, Dessin, Schema } from "@/lib/exercices/commun";
+import type { CercleTrigo, Courbe, Dessin, Schema } from "@/lib/exercices/commun";
 
 const COULEURS = { bleu: "#2563eb", orange: "#ea580c", vert: "#16a34a", rose: "#db2777", noir: "#0f172a" } as const;
 
@@ -154,6 +154,62 @@ const CourbeRepere = ({ c }: { c: Courbe }) => {
   );
 };
 
-const SchemaExercice = ({ schema }: { schema: Schema }) => (schema.genre === "dessin" ? <DessinGeo d={schema} /> : <CourbeRepere c={schema} />);
+// ---------------------------------------------------------------- cercle trigonométrique
+
+const CercleTrigonometrique = ({ c }: { c: CercleTrigo }) => {
+  const T = 300;
+  const O = T / 2;
+  const R = 100;
+  const X = (x: number) => O + x * R;
+  const Y = (y: number) => O - y * R;
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  return (
+    <svg viewBox={`0 0 ${T} ${T}`} className="mx-auto h-auto w-full max-w-[340px] select-none rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" role="img" aria-label="Cercle trigonométrique">
+      <circle cx={O} cy={O} r={R} fill="#f8fafc" stroke={COULEURS.bleu} strokeWidth={2.6} />
+      <line x1={14} y1={O} x2={T - 14} y2={O} stroke="#334155" strokeWidth={1.6} />
+      <line x1={O} y1={T - 14} x2={O} y2={14} stroke="#334155" strokeWidth={1.6} />
+      <g fontSize={13} fill="#475569" fontWeight={600}>
+        <text x={T - 12} y={O + 17} textAnchor="end" fontStyle="italic">cos</text>
+        <text x={O + 8} y={22} fontStyle="italic">sin</text>
+        <text x={X(1) + 4} y={O + 16}>1</text>
+        <text x={X(-1) - 4} y={O + 16} textAnchor="end">−1</text>
+        <text x={O + 8} y={Y(1) - 4}>1</text>
+        <text x={O + 8} y={Y(-1) + 14}>−1</text>
+        <text x={O - 8} y={O + 16} textAnchor="end">O</text>
+      </g>
+      {c.verticale && (
+        <g>
+          <line x1={X(c.verticale.x)} y1={Y(1.15)} x2={X(c.verticale.x)} y2={Y(-1.15)} stroke={COULEURS.orange} strokeWidth={2.2} strokeDasharray="7 6" />
+          <text x={X(c.verticale.x)} y={Y(-1.15) + 14} textAnchor="middle" fontSize={13} fontWeight={700} fill={COULEURS.orange} stroke="#fff" strokeWidth={3.5} paintOrder="stroke">x = {c.verticale.label}</text>
+        </g>
+      )}
+      {c.points.map((p, i) => {
+        const cx = Math.cos(rad(p.angle));
+        const cy = Math.sin(rad(p.angle));
+        const ra = 0.3 * R;
+        const arc = p.angle !== 0 && (
+          <path d={`M${O + ra},${O} A${ra},${ra} 0 ${Math.abs(p.angle) > 180 ? 1 : 0} ${p.angle > 0 ? 0 : 1} ${O + ra * cx},${O - ra * cy}`} fill="none" stroke={COULEURS.vert} strokeWidth={2.4} />
+        );
+        const milieu = rad(p.angle / 2);
+        const sur = (v: number) => Math.abs(v) < 0.02;
+        return (
+          <g key={i}>
+            {arc}
+            {p.angleNom && p.angle !== 0 && (
+              <text x={O + 0.6 * R * Math.cos(milieu)} y={O - 0.6 * R * Math.sin(milieu) + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={COULEURS.vert} stroke="#fff" strokeWidth={3.5} paintOrder="stroke">{p.angleNom}</text>
+            )}
+            {p.projections && !sur(cy) && <line x1={X(cx)} y1={Y(cy)} x2={X(cx)} y2={O} stroke={COULEURS.orange} strokeWidth={1.8} strokeDasharray="5 4" />}
+            {p.projections && !sur(cx) && <line x1={X(cx)} y1={Y(cy)} x2={O} y2={Y(cy)} stroke={COULEURS.orange} strokeWidth={1.8} strokeDasharray="5 4" />}
+            <circle cx={X(cx)} cy={Y(cy)} r={4.6} fill={COULEURS.rose} stroke="#fff" strokeWidth={1.5} />
+            <text x={X(1.2 * cx)} y={Y(1.2 * cy) + 5} textAnchor="middle" fontSize={16} fontWeight={700} fill={COULEURS.rose} stroke="#fff" strokeWidth={3.5} paintOrder="stroke">{p.nom}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
+const SchemaExercice = ({ schema }: { schema: Schema }) =>
+  schema.genre === "dessin" ? <DessinGeo d={schema} /> : schema.genre === "cercle" ? <CercleTrigonometrique c={schema} /> : <CourbeRepere c={schema} />;
 
 export default SchemaExercice;

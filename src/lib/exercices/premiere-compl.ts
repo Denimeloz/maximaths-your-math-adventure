@@ -1,6 +1,7 @@
 // Première spé maths : exponentielle, trigonométrie, variables aléatoires, géométrie repérée.
 import { arrondi, dec, entre, melanger, nb, par, parmi, questionNombre, questionPaire, signe, vrai, type Hasard, type Question } from "./commun.ts";
 import { choixFormules, monterChapitre, nonNul, ouiNon } from "./outils.ts";
+import type { CercleTrigo } from "./commun.ts";
 
 /** « 3x+2 » écrit proprement, avec x = lettre. */
 const lin = (a: number, b: number, x = "x") => {
@@ -151,12 +152,39 @@ const REMARQUABLES: [string, string, string][] = [
   ["-\\dfrac{\\pi}{2}", "0", "-1"],
 ];
 
+/** Les angles de REMARQUABLES, en degrés (même ordre). */
+const DEGRES_REMARQUABLES = [0, 30, 45, 60, 90, 120, 135, 150, 180, -60, -45, -30, -90];
+
+const pgcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : pgcd(b, a % b));
+
+/** Un angle en degrés écrit en radians, en texte simple : 30 donne « π/6 ». */
+function radiansTexte(deg: number): string {
+  if (deg === 0) return "0";
+  const g = pgcd(deg, 180);
+  const p = Math.abs(deg) / g;
+  const q = 180 / g;
+  return `${deg < 0 ? "−" : ""}${p === 1 ? "" : p}π${q === 1 ? "" : `/${q}`}`;
+}
+
+/** Une valeur écrite en LaTeX, en texte simple : \dfrac{\sqrt{2}}{2} donne « √2/2 ». */
+function valeurTexte(latex: string): string {
+  return latex
+    .replace(/\\sqrt\{(\d+)\}/g, "√$1")
+    .replace(/\\dfrac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2")
+    .replace(/^-/, "−");
+}
+
+const cercle = (points: CercleTrigo["points"], verticale?: CercleTrigo["verticale"]): CercleTrigo => ({ genre: "cercle", points, verticale });
+
 function trigValeur(h: Hasard): Question {
-  const [angle, c, s] = parmi(h, REMARQUABLES);
+  const choisi = parmi(h, REMARQUABLES);
+  const [angle, c, s] = choisi;
+  const degres = DEGRES_REMARQUABLES[REMARQUABLES.indexOf(choisi)];
   const cos = vrai(h);
   const bonne = cos ? c : s;
   return choixFormules(h, {
     type: "tg-valeur",
+    schema: cercle([{ angle: degres, nom: "M", angleNom: radiansTexte(degres), projections: true }]),
     enonce: `Quelle est la valeur exacte de $\\${cos ? "cos" : "sin"}\\left(${angle}\\right)$ ?`,
     bonne,
     fausses: melanger(h, VALEURS.filter((v) => v !== bonne)),
@@ -222,6 +250,7 @@ function trigSymetries(h: Hasard): Question {
   const [ecrit, bonne] = parmi(h, FORMULES);
   return choixFormules(h, {
     type: "tg-symetries",
+    schema: cercle([{ angle: 35, nom: "M", angleNom: "x", projections: true }]),
     enonce: `À quoi est égal $${ecrit}$ ?`,
     bonne,
     fausses: ["\\cos x", "-\\cos x", "\\sin x", "-\\sin x"],
@@ -240,6 +269,7 @@ function trigEquation(h: Hasard): Question {
   const bonne = ens(`-${theta}`, theta);
   return choixFormules(h, {
     type: "tg-equation",
+    schema: cercle([], { x: Math.cos((DEGRES_REMARQUABLES[REMARQUABLES.findIndex((r) => r[0] === theta)] * Math.PI) / 180), label: valeurTexte(c) }),
     enonce: `Quelles sont les solutions de $\\cos x=${c}$ dans l’intervalle $]-\\pi\\,;\\pi]$ ?`,
     bonne,
     fausses: [ens(theta, supp), ens(theta), ens(`-${supp}`, supp), ens(theta, `-${supp}`)],

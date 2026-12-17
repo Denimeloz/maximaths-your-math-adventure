@@ -60,7 +60,22 @@ export interface Courbe {
   horizontale?: number;
 }
 
-export type Schema = Dessin | Courbe;
+/** Le cercle trigonométrique : des points repérés par leur angle (en degrés), sans afficher leurs coordonnées. */
+export interface CercleTrigo {
+  genre: "cercle";
+  points: {
+    angle: number;
+    nom: string;
+    /** Le texte écrit près de l'arc d'angle (par exemple « π/3 » ou « x »). */
+    angleNom?: string;
+    /** Les projections sur les deux axes, en pointillés. */
+    projections?: boolean;
+  }[];
+  /** Une droite verticale en pointillés d'équation x = c (pour chercher des angles de même cosinus). */
+  verticale?: { x: number; label: string };
+}
+
+export type Schema = Dessin | Courbe | CercleTrigo;
 
 export type Reponse =
   | { genre: "coords"; x: number; y: number }
