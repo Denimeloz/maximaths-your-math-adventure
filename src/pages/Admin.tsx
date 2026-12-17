@@ -604,7 +604,6 @@ const AdminInner = () => {
                   activeTab === 'classe-activite' ? 'Classe en activité' :
                   activeTab === 'jeux-genially' ? 'Espace Game' :
                   activeTab === 'lives' ? 'Lives' :
-                  activeTab === 'enquete' ? 'MaxiEnquête' :
                   activeTab === 'ressources-dnb' ? 'Ressources révision DNB' :
                   activeTab === 'enigmes' ? 'Énigmes hebdomadaires' :
                   activeTab === 'projets' ? 'Projets pédagogiques' : ''
@@ -1154,10 +1153,8 @@ const AdminInner = () => {
             <LivesManager filterLevel={activeLevel} />
           )}
 
-          {/* MaxiEnquête : les saisons de la classe, leur bilan, publier ou cacher */}
-          {activeTab === 'enquete' && activeLevel && activeLevel !== 'club-maths' && (
-            <EnqueteManager filterLevel={activeLevel} />
-          )}
+          {/* MaxiEnquête : toutes les saisons, leur bilan, publier ou cacher (comme MaxiTables et MaxiQuiz, hors des classes) */}
+          {activeTab === 'enquete-bilan' && !activeLevel && <EnqueteManager />}
 
           {/* Files Tab */}
           {activeTab === 'files' && (

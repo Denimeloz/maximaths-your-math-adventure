@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { donneesSaison, publierSaison, saisonsAdmin, type DonneesSaison, type SaisonAdmin } from "@/lib/enquete/admin";
 import { enTete, resume, statsEnigmes, statutSaison } from "@/lib/enquete/bilan";
+import { levelLabel } from "@/lib/levels";
 
 const STATUT = {
   brouillon: ["Cachée", "bg-slate-100 text-slate-700"],
@@ -18,7 +19,7 @@ const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("f
 const pourcent = (v: number) => `${Math.round(v * 100)} %`;
 const un = (v: number) => v.toFixed(1).replace(".", ",");
 
-export const EnqueteManager = ({ filterLevel }: { filterLevel: string }) => {
+export const EnqueteManager = () => {
   const { toast } = useToast();
   const [saisons, setSaisons] = useState<SaisonAdmin[] | null>(null);
   const [ouverte, setOuverte] = useState<string | null>(null);
@@ -26,14 +27,12 @@ export const EnqueteManager = ({ filterLevel }: { filterLevel: string }) => {
 
   const charger = useCallback(() => {
     saisonsAdmin().then(
-      (liste) => setSaisons(liste.filter((s) => s.level === filterLevel || filterLevel.startsWith(s.level))),
+      setSaisons,
       (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
     );
-  }, [filterLevel, toast]);
+  }, [toast]);
 
   useEffect(() => {
-    setOuverte(null);
-    setSaisons(null);
     charger();
   }, [charger]);
 
@@ -69,11 +68,14 @@ export const EnqueteManager = ({ filterLevel }: { filterLevel: string }) => {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Les saisons de MaxiEnquête de cette classe : leur état, le nombre de joueurs et les énigmes qui font le plus de dégâts. Les récits et les réponses ne s'affichent pas ici.
-      </p>
+      <div>
+        <h2 className="font-display text-2xl font-semibold">MaxiEnquête</h2>
+        <p className="text-sm text-muted-foreground">
+          Toutes les saisons, par classe : leur état, le nombre de joueurs et les énigmes qui font le plus de dégâts. Les récits et les réponses ne s'affichent pas ici.
+        </p>
+      </div>
       {!saisons && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Chargement" />}
-      {saisons?.length === 0 && <p className="text-sm text-muted-foreground">Aucune enquête pour cette classe.</p>}
+      {saisons?.length === 0 && <p className="text-sm text-muted-foreground">Aucune enquête pour le moment.</p>}
 
       <ul className="space-y-2">
         {saisons?.map((s) => {
@@ -83,7 +85,7 @@ export const EnqueteManager = ({ filterLevel }: { filterLevel: string }) => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold">{s.titre}</p>
-                  <p className="text-sm text-muted-foreground">Du {date(s.debut)} au {date(s.fin)}</p>
+                  <p className="text-sm text-muted-foreground">{levelLabel(s.level)} · du {date(s.debut)} au {date(s.fin)}</p>
                   <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${teinte}`}>{libelle}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
