@@ -1,11 +1,12 @@
 // MaxiPixel : on colorie une image en calculant. Chaque couleur est un nombre (la légende) ; chaque calcul a pour
 // résultat l'une de ces couleurs et colorie un morceau de l'image. Tout se passe dans le navigateur, sans compte.
 import { useMemo, useRef, useState } from "react";
-import { Palette, Play, RotateCcw } from "lucide-react";
+import { Palette, Play, Printer, RotateCcw } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PageTheme from "@/components/PageTheme";
 import Maths from "@/components/quiz/Maths";
+import FichePapier from "@/components/pixel/FichePapier";
 import Grille, { INCONNUE } from "@/components/pixel/Grille";
 import { Button } from "@/components/ui/button";
 import { COMPETENCES, NOMBRES_DE_CALCULS, lireNombre, preparerPartie, type Niveau, type Partie } from "@/lib/pixel/generateur";
@@ -19,7 +20,7 @@ const Nombre = ({ n }: { n: number }) => <Maths texte={`$${String(n).replace("-"
 
 // ---------- le choix ----------
 
-const Choix = ({ depart, erreur, onJouer }: { depart: Reglage; erreur: string; onJouer: (r: Reglage) => void }) => {
+const Choix = ({ depart, erreur, onJouer, onPapier }: { depart: Reglage; erreur: string; onJouer: (r: Reglage) => void; onPapier: (r: Reglage) => void }) => {
   const [r, setR] = useState<Reglage>(depart);
   const competence = COMPETENCES.find((c) => c.id === r.competence)!;
   return (
@@ -61,7 +62,10 @@ const Choix = ({ depart, erreur, onJouer }: { depart: Reglage; erreur: string; o
         <p className="mt-2 text-sm text-muted-foreground">Plus il y a de calculs, plus l'image est fine. Une image surprise est tirée au sort : tu la découvres à la fin.</p>
       </section>
       {erreur && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-destructive">{erreur}</p>}
-      <Button size="lg" onClick={() => onJouer(r)}><Play className="mr-2 h-5 w-5" aria-hidden="true" /> On colorie</Button>
+      <div className="flex flex-wrap gap-3">
+        <Button size="lg" onClick={() => onJouer(r)}><Play className="mr-2 h-5 w-5" aria-hidden="true" /> On colorie</Button>
+        <Button size="lg" variant="outline" onClick={() => onPapier(r)}><Printer className="mr-2 h-5 w-5" aria-hidden="true" /> Une fiche à imprimer</Button>
+      </div>
     </div>
   );
 };
@@ -190,6 +194,7 @@ const Pixel = () => {
   const [partie, setPartie] = useState<Partie | null>(null);
   const [fin, setFin] = useState<Map<number, string> | null>(null);
   const [erreur, setErreur] = useState("");
+  const [papier, setPapier] = useState<{ partie: Partie; corrige: boolean } | null>(null);
 
   const lancer = (r: Reglage) => {
     setReglage(r);
@@ -203,6 +208,35 @@ const Pixel = () => {
       setErreur(e instanceof Error ? e.message : "Impossible de préparer la partie.");
     }
   };
+
+  const preparerPapier = (r: Reglage) => {
+    setReglage(r);
+    setErreur("");
+    try {
+      const motif = MOTIFS[Math.floor(Math.random() * MOTIFS.length)];
+      setPapier({ partie: preparerPartie(motif.id, r.competence, r.niveau, r.nombre), corrige: false });
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Impossible de préparer la fiche.");
+    }
+  };
+
+  if (papier) {
+    return (
+      <PageTheme>
+        <div className="print:hidden"><Header /></div>
+        <main className="container mx-auto max-w-6xl px-4 pb-14 pt-24 print:max-w-none print:p-0">
+          <div className="mb-4 flex flex-wrap gap-3 print:hidden">
+            <Button onClick={() => window.print()}><Printer className="mr-2 h-5 w-5" aria-hidden="true" /> Imprimer {papier.corrige ? "le corrigé" : "la fiche"}</Button>
+            <Button variant="outline" onClick={() => setPapier({ ...papier, corrige: !papier.corrige })}>{papier.corrige ? "Revoir la fiche élève" : "Voir le corrigé"}</Button>
+            <Button variant="outline" onClick={() => preparerPapier(reglage)}>Une autre fiche</Button>
+            <Button variant="ghost" onClick={() => setPapier(null)}>Retour</Button>
+          </div>
+          <FichePapier partie={papier.partie} corrige={papier.corrige} />
+        </main>
+        <div className="print:hidden"><Footer /></div>
+      </PageTheme>
+    );
+  }
 
   return (
     <PageTheme>
@@ -218,7 +252,7 @@ const Pixel = () => {
             </p>
           )}
         </header>
-        {!partie && <Choix depart={reglage} erreur={erreur} onJouer={lancer} />}
+        {!partie && <Choix depart={reglage} erreur={erreur} onJouer={lancer} onPapier={preparerPapier} />}
         {partie && !fin && <Jeu key={partie.motif.id + partie.calculs[0].tex} partie={partie} onFin={setFin} />}
         {partie && fin && <Fin partie={partie} saisies={fin} onRejouer={() => lancer(reglage)} onChanger={() => { setPartie(null); setFin(null); }} />}
       </main>
