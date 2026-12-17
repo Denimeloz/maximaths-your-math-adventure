@@ -1,9 +1,10 @@
 // MaxiVisu, côté téléphone : la caméra, un bouton pour envoyer une photo, un autre pour le direct.
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Radio, Wifi, WifiOff } from "lucide-react";
+import { Camera, Loader2, Minus, Plus, Radio, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Telephone, type EtatLiaison } from "@/lib/visu/liaison";
-import { tailleReduite } from "@/lib/visu/outils";
+import { useCadre } from "@/components/visu/useCadre";
+import { REGLAGES_DEPART, limiterVue, styleImage, tailleReduite } from "@/lib/visu/outils";
 import { cn } from "@/lib/utils";
 
 const TELEPHONE: Record<EtatLiaison, string> = {
@@ -21,6 +22,12 @@ const PageTelephone = ({ code }: { code: string }) => {
   const [erreur, setErreur] = useState("");
   const [direct, setDirect] = useState(false);
   const [envoi, setEnvoi] = useState<"" | "en cours" | "envoyee">("");
+  // le zoom : matériel (l'objectif du téléphone, net) quand le navigateur le permet, sinon numérique (l'ordinateur recadre)
+  const [vue, setVue] = useState({ zoom: 1, x: 0, y: 0 });
+  const [materiel, setMateriel] = useState<{ min: number; max: number } | null>(null);
+  const cadre = useCadre(video, true);
+  const pointeurs = useRef(new Map<number, { x: number; y: number }>());
+  const geste = useRef<{ distance: number; zoom: number } | null>(null);
 
   useEffect(() => {
     let fini = false;
@@ -33,6 +40,11 @@ const PageTelephone = ({ code }: { code: string }) => {
         if (fini) return camera.getTracks().forEach((t) => t.stop());
         flux.current = camera;
         if (video.current) video.current.srcObject = camera;
+        const zoomCamera = (camera.getVideoTracks()[0]?.getCapabilities?.() as { zoom?: { min: number; max: number } } | undefined)?.zoom;
+        if (zoomCamera && zoomCamera.max > zoomCamera.min) {
+          setMateriel({ min: zoomCamera.min, max: zoomCamera.max });
+          setVue({ zoom: zoomCamera.min, x: 0, y: 0 });
+        }
         const l = new Telephone(code, {
           onEtat: setEtat,
           onTorche: (allumee) => {
@@ -59,11 +71,17 @@ const PageTelephone = ({ code }: { code: string }) => {
     if (!v || !l || !v.videoWidth) return;
     setEnvoi("en cours");
     try {
-      const { largeur, hauteur } = tailleReduite(v.videoWidth, v.videoHeight);
+      // zoom numérique : la photo est ce qu'on voit à l'écran (la zone recadrée) ; zoom matériel : l'image est déjà zoomée
+      const z = materiel ? 1 : vue.zoom;
+      const sl = v.videoWidth / z;
+      const sh = v.videoHeight / z;
+      const sx = (0.5 + (materiel ? 0 : vue.x)) * v.videoWidth - sl / 2;
+      const sy = (0.5 + (materiel ? 0 : vue.y)) * v.videoHeight - sh / 2;
+      const { largeur, hauteur } = tailleReduite(sl, sh);
       const toile = document.createElement("canvas");
       toile.width = largeur;
       toile.height = hauteur;
-      toile.getContext("2d")!.drawImage(v, 0, 0, largeur, hauteur);
+      toile.getContext("2d")!.drawImage(v, sx, sy, sl, sh, 0, 0, largeur, hauteur);
       const jpeg = await new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Photo impossible"))), "image/jpeg", 0.85));
       await l.envoyerPhoto(jpeg);
       setEnvoi("envoyee");
@@ -80,16 +98,72 @@ const PageTelephone = ({ code }: { code: string }) => {
     await liaison.current?.passerEnDirect(suite);
   };
 
+  const changer = (zoom: number, x: number, y: number) => {
+    if (materiel) {
+      const z = Math.round(Math.min(materiel.max, Math.max(materiel.min, zoom)) * 100) / 100;
+      setVue({ zoom: z, x: 0, y: 0 });
+      void flux.current?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ zoom: z } as MediaTrackConstraintSet] }).catch(() => undefined);
+      liaison.current?.envoyerVue({ zoom: 1, x: 0, y: 0 }); // l'image arrive déjà zoomée : l'ordinateur n'ajoute rien
+    } else {
+      const v = limiterVue(zoom, x, y, undefined, cadre?.ouvert);
+      setVue(v);
+      liaison.current?.envoyerVue(v);
+    }
+  };
+  const zoomMin = materiel?.min ?? 1;
+
+  const toucher = {
+    onPointerDown: (e: React.PointerEvent) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointeurs.current.size === 2) {
+        const [a, b] = [...pointeurs.current.values()];
+        geste.current = { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: vue.zoom };
+      }
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const avant = pointeurs.current.get(e.pointerId);
+      if (!avant) return;
+      const apres = { x: e.clientX, y: e.clientY };
+      pointeurs.current.set(e.pointerId, apres);
+      if (pointeurs.current.size === 2 && geste.current) {
+        const [a, b] = [...pointeurs.current.values()];
+        changer(geste.current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / geste.current.distance), vue.x, vue.y);
+      } else if (pointeurs.current.size === 1 && !materiel && vue.zoom > 1 && cadre) {
+        // le doigt tire l'image : la zone visible se déplace dans l'autre sens
+        changer(vue.zoom, vue.x - (apres.x - avant.x) / (cadre.largeur * vue.zoom), vue.y - (apres.y - avant.y) / (cadre.hauteur * vue.zoom));
+      }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      pointeurs.current.delete(e.pointerId);
+      geste.current = null;
+    },
+    onPointerCancel: (e: React.PointerEvent) => {
+      pointeurs.current.delete(e.pointerId);
+      geste.current = null;
+    },
+  };
+
   const connecte = etat === "connecte";
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
-      <video ref={video} autoPlay muted playsInline className="min-h-0 flex-1 object-contain" aria-label="Ce que voit l'appareil photo" />
+      <div className="relative min-h-0 flex-1 touch-none select-none overflow-hidden" {...toucher}>
+        <video ref={video} autoPlay muted playsInline className="h-full w-full object-contain" aria-label="Ce que voit l'appareil photo"
+          style={materiel ? undefined : { transform: styleImage({ ...REGLAGES_DEPART, ...vue }, cadre).transform }} />
+        <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-sm" aria-live="polite">×{vue.zoom.toFixed(1).replace(".", ",")}</p>
+      </div>
       <div className="space-y-3 bg-black/90 p-4">
         <p className="flex items-center justify-center gap-2 text-sm" role="status">
           {connecte ? <Wifi className="h-4 w-4 text-emerald-400" aria-hidden="true" /> : etat === "perdu" ? <WifiOff className="h-4 w-4 text-red-400" aria-hidden="true" /> : <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {TELEPHONE[etat]}
         </p>
         {erreur && <p role="alert" className="rounded-lg bg-red-900/60 p-2 text-center text-sm">{erreur}</p>}
+        <div className="flex items-center justify-center gap-2" role="group" aria-label="Zoom">
+          <Button type="button" variant="secondary" size="icon" aria-label="Zoom moins" disabled={vue.zoom <= zoomMin} onClick={() => changer(vue.zoom / 1.25, vue.x, vue.y)}><Minus className="h-5 w-5" aria-hidden="true" /></Button>
+          <Button type="button" variant="secondary" size="sm" disabled={vue.zoom <= zoomMin} onClick={() => changer(zoomMin, 0, 0)}>Recentrer</Button>
+          <Button type="button" variant="secondary" size="icon" aria-label="Zoom plus" disabled={vue.zoom >= (materiel?.max ?? 4)} onClick={() => changer(vue.zoom * 1.25, vue.x, vue.y)}><Plus className="h-5 w-5" aria-hidden="true" /></Button>
+        </div>
+        <p className="text-center text-xs text-white/60">Pince avec deux doigts pour zoomer{materiel ? "" : ", glisse pour te déplacer"} : l'ordinateur suit.</p>
         <div className="flex gap-3">
           <Button size="lg" className="h-14 flex-1 gap-2 text-lg" disabled={!connecte || envoi === "en cours"} onClick={photographier}>
             <Camera className="h-6 w-6" aria-hidden="true" /> {envoi === "envoyee" ? "Envoyée !" : envoi === "en cours" ? "Envoi…" : "Envoyer la photo"}

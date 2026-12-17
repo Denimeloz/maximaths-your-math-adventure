@@ -68,8 +68,9 @@ export const LivesManager = () => {
 
   return (
     <div className="space-y-4">
+      <h2 className="font-display text-2xl font-semibold">MaxiLive</h2>
       <p className="text-sm text-muted-foreground">
-        Annonce une séance en direct (Meet, YouTube Live...). Les élèves la voient sur la page Lives, et le lien s'ouvre 15 minutes avant le début. Les heures sont celles d'Abidjan.
+        Annonce une séance en direct (Meet, YouTube Live...). Les élèves la voient sur la page MaxiLive, et le lien s'ouvre 15 minutes avant le début. Les heures sont celles d'Abidjan.
       </p>
       {!edition && <Button onClick={() => ouvrir()} className="gap-2"><Plus className="h-4 w-4" aria-hidden="true" /> Annoncer un live</Button>}
 

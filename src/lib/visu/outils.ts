@@ -36,28 +36,71 @@ export function assembler(morceaux: Uint8Array[]): Uint8Array {
 /** Ce que le professeur règle sur l'image. */
 export interface Reglages {
   zoom: number;
+  /** Où regarde le zoom : le centre de la zone visible, en fraction de l'image (0 = au milieu), dans les axes de l'image. */
+  x: number;
+  y: number;
   /** Quarts de tour dans le sens des aiguilles d'une montre : 0, 1, 2 ou 3. */
   quarts: number;
   miroir: boolean;
   noirEtBlanc: boolean;
 }
 
-export const REGLAGES_DEPART: Reglages = { zoom: 1, quarts: 0, miroir: false, noirEtBlanc: false };
+export const REGLAGES_DEPART: Reglages = { zoom: 1, x: 0, y: 0, quarts: 0, miroir: false, noirEtBlanc: false };
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 4;
 
-export const zoomer = (r: Reglages, pas: number): Reglages => ({
-  ...r,
-  zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((r.zoom + pas) * 100) / 100)),
-});
+const borner = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const arrondir = (v: number) => Math.round(v * 1000) / 1000 || 0;
+
+/** Combien de fois la boîte d'affichage est plus grande que l'image qu'elle contient (1 = elle la remplit ; plus : bandes noires). */
+export interface Ouvert {
+  x: number;
+  y: number;
+}
+const REMPLI: Ouvert = { x: 1, y: 1 };
+
+/** Un zoom et un centre valides : la boîte d'affichage ne montre jamais de noir au-delà du bord de l'image. */
+export function limiterVue(zoom: number, x: number, y: number, max = ZOOM_MAX, ouvert: Ouvert = REMPLI): { zoom: number; x: number; y: number } {
+  const z = arrondir(borner(zoom, ZOOM_MIN, max));
+  const marge = (o: number) => Math.max(0, (1 - o / z) / 2);
+  return { zoom: z, x: arrondir(borner(x, -marge(ouvert.x), marge(ouvert.x))), y: arrondir(borner(y, -marge(ouvert.y), marge(ouvert.y))) };
+}
+
+export const zoomer = (r: Reglages, pas: number, ouvert?: Ouvert): Reglages => ({ ...r, ...limiterVue(Math.round((r.zoom + pas) * 100) / 100, r.x, r.y, ZOOM_MAX, ouvert) });
+
+/** Déplace le centre du zoom (dx, dy en fraction de l'image, dans les axes de l'image). */
+export const deplacer = (r: Reglages, dx: number, dy: number, ouvert?: Ouvert): Reglages => ({ ...r, ...limiterVue(r.zoom, r.x + dx, r.y + dy, ZOOM_MAX, ouvert) });
 
 export const tourner = (r: Reglages): Reglages => ({ ...r, quarts: (r.quarts + 1) % 4 });
 
-/** Le style de l'image : miroir, rotation, zoom, et noir et blanc contrasté pour lire un cahier. */
-export function styleImage(r: Reglages): { transform: string; filter: string } {
+/** Un glissement du doigt ou de la souris à l'écran (en fraction de l'image affichée, zoom compris) devient un déplacement dans l'image : on défait la rotation et le miroir. */
+export function deplacementImage(dx: number, dy: number, r: Pick<Reglages, "quarts" | "miroir">): { dx: number; dy: number } {
+  const [a, b] = [[dx, dy], [dy, -dx], [-dx, -dy], [-dy, dx]][r.quarts % 4];
+  return { dx: arrondir(r.miroir ? -a : a), dy: arrondir(b) };
+}
+
+/** La taille que prend l'image d'une vidéo dans sa boîte (object-fit: contain), et de combien la boîte la dépasse. */
+export function cadreAffiche(boiteL: number, boiteH: number, videoL: number, videoH: number): { largeur: number; hauteur: number; ouvert: Ouvert } {
+  if (!videoL || !videoH || !boiteL || !boiteH) return { largeur: boiteL, hauteur: boiteH, ouvert: REMPLI };
+  const echelle = Math.min(boiteL / videoL, boiteH / videoH);
+  const largeur = videoL * echelle;
+  const hauteur = videoH * echelle;
+  return { largeur, hauteur, ouvert: { x: boiteL / largeur, y: boiteH / hauteur } };
+}
+
+/**
+ * Le style de l'image : miroir, rotation, zoom, et noir et blanc contrasté pour lire un cahier.
+ * `cadre` : la taille affichée de l'image d'une vidéo (px), pour décaler le zoom ; une photo, elle, se décale en pourcentage.
+ */
+export function styleImage(r: Reglages, cadre?: { largeur: number; hauteur: number }): { transform: string; filter: string } {
+  const decale = r.x !== 0 || r.y !== 0
+    ? cadre
+      ? ` translate(${arrondir(-r.x * cadre.largeur)}px, ${arrondir(-r.y * cadre.hauteur)}px)`
+      : ` translate(${arrondir(-r.x * 100)}%, ${arrondir(-r.y * 100)}%)`
+    : "";
   return {
-    transform: `rotate(${r.quarts * 90}deg) scale(${r.miroir ? -r.zoom : r.zoom}, ${r.zoom})`,
+    transform: `rotate(${r.quarts * 90}deg) scale(${r.miroir ? -r.zoom : r.zoom}, ${r.zoom})${decale}`,
     filter: r.noirEtBlanc ? "grayscale(1) contrast(1.4)" : "none",
   };
 }

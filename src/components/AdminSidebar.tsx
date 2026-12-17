@@ -278,7 +278,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   className={`cursor-pointer transition-colors ${activeTab === 'lives' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
                 >
                   <Video className="w-4 h-4 mr-2" />
-                  <span>Lives</span>
+                  <span>MaxiLive</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
