@@ -1,9 +1,10 @@
 // La planche à dessin : une feuille, quatre instruments (règle, équerre, rapporteur, compas) qu'on déplace et qu'on fait
 // tourner, un crayon qui suit le bord des instruments, des points nommés et une gomme. Tout est dessiné en SVG, en cm.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as PE } from "react";
-import { Eraser, Grid3x3, Hand, Maximize, MapPin, Minimize, Pencil, Trash2, Undo2 } from "lucide-react";
+import { CheckCircle2, Eraser, Grid3x3, Hand, Maximize, MapPin, Minimize, Pencil, Target, Trash2, Undo2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { creerDefi, type Verdict } from "@/lib/instruments/defis";
 import {
   COMPAS, EQUERRE, POIGNEE, RAPPORTEUR, REGLE, angleVers, articulation, bordLePlusProche, bordsSurFeuille, distance, distanceAuTrait, ecartAngle,
   echantillonnerArc, lettre, mine, projeterSurSegment, type Compas, type Genre, type Pose, type Pt,
@@ -71,6 +72,9 @@ const Planche = () => {
   const [compas, setCompas] = useState<Compas>({ x: 18, y: 16, angle: 0, rayon: 5 });
   const [modeCompas, setModeCompas] = useState<"ecarter" | "tracer">("ecarter");
   const [traces, setTraces] = useState<Trace[]>([]);
+  const [graineDefi, setGraineDefi] = useState<number | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const defi = useMemo(() => (graineDefi === null ? null : creerDefi(graineDefi)), [graineDefi]);
 
   useEffect(() => {
     const suivre = () => setPlein(document.fullscreenElement === conteneur.current);
@@ -320,6 +324,9 @@ const Planche = () => {
         <Button type="button" size="sm" variant="outline" onClick={() => setFond((f) => (f === "carreaux" ? "petits" : f === "petits" ? "uni" : "carreaux"))} className="gap-1.5">
           <Grid3x3 className="h-4 w-4" aria-hidden="true" /> {fond === "carreaux" ? "Carreaux de 1 cm" : fond === "petits" ? "Carreaux de 5 mm" : "Feuille unie"}
         </Button>
+        <Button type="button" size="sm" variant="outline" aria-pressed={graineDefi !== null} onClick={() => { setVerdict(null); setGraineDefi((g) => (g === null ? Math.floor(Math.random() * 1000) : null)); }} className={bouton(graineDefi !== null)}>
+          <Target className="h-4 w-4" aria-hidden="true" /> Défi de construction
+        </Button>
         <Button type="button" size="sm" variant="outline" onClick={pleinEcran} className="gap-1.5">
           {plein ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />} {plein ? "Quitter" : "Plein écran"}
         </Button>
@@ -332,6 +339,23 @@ const Planche = () => {
           <Button type="button" size="sm" variant="outline" aria-pressed={modeCompas === "tracer"} onClick={() => setModeCompas("tracer")} className={bouton(modeCompas === "tracer")}>Tracer un arc</Button>
           <span className="text-muted-foreground">Écartement : {compas.rayon.toFixed(1).replace(".", ",")} cm</span>
         </div>
+      )}
+
+      {defi && (
+        <section className="space-y-2 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3" aria-label="Défi de construction">
+          <p className="font-semibold">{defi.consigne}</p>
+          <p className="text-sm text-muted-foreground">{defi.conseil}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={() => setVerdict(defi.verifier(traces))}>Vérifier mon tracé</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { setVerdict(null); setGraineDefi((g) => (g ?? 0) + 1); }}>Un autre défi</Button>
+          </div>
+          {verdict && (
+            <p role="status" className={cn("flex items-start gap-2 rounded-xl p-2 text-sm font-medium", verdict.ok ? "bg-emerald-50 text-emerald-900" : "bg-orange-50 text-orange-900")}>
+              {verdict.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+              {verdict.message}
+            </p>
+          )}
+        </section>
       )}
 
       <p className="text-sm text-muted-foreground">{aide}</p>
