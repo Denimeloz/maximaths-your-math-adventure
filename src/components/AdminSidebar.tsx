@@ -48,6 +48,7 @@ import {
   Library,
   Flag,
   Radio,
+  Search,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
       { id: 'cours', label: 'Cours et chapitres', icon: BookOpen },
       { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
       { id: 'lives', label: 'Lives', icon: Video },
+      { id: 'enquete', label: 'MaxiEnquête', icon: Search },
       { id: 'classe-activite', label: 'Classe en activité', icon: Camera },
       { id: 'exercices-entrainement', label: 'Devoirs de maison', icon: Dumbbell },
       { id: 'activites', label: "Espace d'approfondissement", icon: Lightbulb },
@@ -134,6 +136,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
     { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
     { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
       { id: 'lives', label: 'Lives', icon: Video },
+      { id: 'enquete', label: 'MaxiEnquête', icon: Search },
   ];
   if (level === '3eme') {
     base.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });

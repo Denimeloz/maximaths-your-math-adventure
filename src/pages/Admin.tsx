@@ -23,6 +23,7 @@ import { ClassInfoManager } from '@/components/admin/ClassInfoManager';
 import { ClassPhotosManager } from '@/components/admin/ClassPhotosManager';
 import { GamesGeniallyManager } from '@/components/admin/GamesGeniallyManager';
 import { LivesManager } from '@/components/admin/LivesManager';
+import { EnqueteManager } from '@/components/admin/EnqueteManager';
 import { DnbRevisionResourcesManager } from '@/components/admin/DnbRevisionResourcesManager';
 import SpiralResourcesManager from '@/components/admin/SpiralResourcesManager';
 import { AcademicYearsManager } from '@/components/admin/AcademicYearsManager';
@@ -603,6 +604,7 @@ const AdminInner = () => {
                   activeTab === 'classe-activite' ? 'Classe en activité' :
                   activeTab === 'jeux-genially' ? 'Espace Game' :
                   activeTab === 'lives' ? 'Lives' :
+                  activeTab === 'enquete' ? 'MaxiEnquête' :
                   activeTab === 'ressources-dnb' ? 'Ressources révision DNB' :
                   activeTab === 'enigmes' ? 'Énigmes hebdomadaires' :
                   activeTab === 'projets' ? 'Projets pédagogiques' : ''
@@ -1150,6 +1152,11 @@ const AdminInner = () => {
           {/* Lives : le planning des séances en direct, par classe */}
           {activeTab === 'lives' && activeLevel && activeLevel !== 'club-maths' && (
             <LivesManager filterLevel={activeLevel} />
+          )}
+
+          {/* MaxiEnquête : les saisons de la classe, leur bilan, publier ou cacher */}
+          {activeTab === 'enquete' && activeLevel && activeLevel !== 'club-maths' && (
+            <EnqueteManager filterLevel={activeLevel} />
           )}
 
           {/* Files Tab */}
