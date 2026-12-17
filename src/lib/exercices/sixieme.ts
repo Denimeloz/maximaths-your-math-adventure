@@ -3,6 +3,8 @@
 import { arrondi, dec, entre, frac, parmi, questionChoix, questionNombre, questionPaire, vrai, type Chapitre, type Hasard, type Question } from "./commun.ts";
 import { PRENOMS, arrondiMilliemes, decimal, duree, heure, questionLire, questionPlacer, type Fenetre } from "./college-outils.ts";
 import { monterChapitre } from "./outils.ts";
+import { dessinCarreCote, dessinDisqueDiametre, dessinRectangleCotes, dessinTriangleCotes, dessinTriangleRectangleCotes } from "./figures-college.ts";
+import { dessinDisque } from "./cinquieme.ts";
 
 const POSITIF: Fenetre = { xmin: 0, xmax: 9, ymin: 0, ymax: 7 };
 
@@ -437,6 +439,7 @@ function grPerimetre(h: Hasard): Question {
       enonce: `Un rectangle mesure ${L} cm de longueur et ${l} cm de largeur. Quel est son périmètre, en centimètres ?`,
       v: 2 * (L + l),
       unite: "cm",
+      schema: dessinRectangleCotes(L, l),
       indice: "Le périmètre est la longueur du tour : deux longueurs et deux largeurs.",
       explication: `$2\\times(${L}+${l})=2\\times${L + l}=${2 * (L + l)}$ cm.`,
     });
@@ -448,6 +451,7 @@ function grPerimetre(h: Hasard): Question {
       enonce: `Un carré a un côté de ${c} cm. Quel est son périmètre, en centimètres ?`,
       v: 4 * c,
       unite: "cm",
+      schema: dessinCarreCote(c),
       indice: "Un carré a quatre côtés égaux.",
       explication: `$4\\times${c}=${4 * c}$ cm.`,
     });
@@ -460,6 +464,7 @@ function grPerimetre(h: Hasard): Question {
     enonce: `Un triangle a des côtés de ${a} cm, ${b} cm et ${c} cm. Quel est son périmètre, en centimètres ?`,
     v: a + b + c,
     unite: "cm",
+    schema: dessinTriangleCotes(a, b, c),
     indice: "Additionne les longueurs des trois côtés.",
     explication: `$${a}+${b}+${c}=${a + b + c}$ cm.`,
   });
@@ -475,6 +480,7 @@ function grAire(h: Hasard): Question {
       enonce: `Un rectangle mesure ${L} cm sur ${l} cm. Quelle est son aire, en centimètres carrés ?`,
       v: L * l,
       unite: "cm²",
+      schema: dessinRectangleCotes(L, l),
       indice: "L'aire d'un rectangle est sa longueur multipliée par sa largeur.",
       explication: `$${L}\\times${l}=${L * l}$ cm².`,
     });
@@ -486,6 +492,7 @@ function grAire(h: Hasard): Question {
       enonce: `Un carré a un côté de ${c} cm. Quelle est son aire, en centimètres carrés ?`,
       v: c * c,
       unite: "cm²",
+      schema: dessinCarreCote(c),
       indice: "L'aire d'un carré est son côté multiplié par lui-même.",
       explication: `$${c}\\times${c}=${c * c}$ cm².`,
     });
@@ -499,6 +506,7 @@ function grAire(h: Hasard): Question {
       enonce: `Un triangle rectangle a deux côtés de l'angle droit qui mesurent ${a} cm et ${b} cm. Quelle est son aire, en centimètres carrés ?`,
       v: (a * b) / 2,
       unite: "cm²",
+      schema: dessinTriangleRectangleCotes(a, b),
       indice: "Un triangle rectangle est la moitié d'un rectangle.",
       explication: `$${a}\\times${b}\\div2=${a * b}\\div2=${(a * b) / 2}$ cm².`,
     });
@@ -560,6 +568,7 @@ function grCercle(h: Hasard): Question {
     enonce: `Un cercle a ${parRayon ? `un rayon de ${r} cm` : `un diamètre de ${d} cm`}. Calcule sa longueur avec $\\pi\\approx3{,}14$, en centimètres.`,
     v,
     unite: "cm",
+    schema: parRayon ? dessinDisque(r) : dessinDisqueDiametre(d),
     indice: parRayon ? "La longueur d'un cercle est $\\pi$ fois son diamètre, et le diamètre est le double du rayon." : "La longueur d'un cercle est $\\pi$ fois son diamètre.",
     explication: `${parRayon ? `Diamètre : $2\\times${r}=${d}$ cm. ` : ""}Longueur : $3{,}14\\times${d}=${dec(v)}$ cm.`,
   });

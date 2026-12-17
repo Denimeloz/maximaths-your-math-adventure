@@ -619,7 +619,7 @@ function dessinParallelogrammeHauteur(b: number, ht: number): Dessin {
 }
 
 /** Cercle de centre O avec un rayon marqué. */
-function dessinDisque(r: number): Dessin {
+export function dessinDisque(r: number): Dessin {
   return {
     genre: "dessin",
     points: [{ nom: "O", x: 0, y: 0, place: "hg" }],
@@ -738,7 +738,7 @@ function dessinPrisme(b: number, hb: number, H: number): Dessin {
 }
 
 /** Cylindre : deux ellipses (la moitié arrière du bas en pointillés), le rayon et la hauteur cotés. */
-function dessinCylindre(r: number, ht: number): Dessin {
+export function dessinCylindre(r: number, ht: number): Dessin {
   const ry = Math.round(r * 0.35 * 100) / 100;
   return {
     genre: "dessin",
