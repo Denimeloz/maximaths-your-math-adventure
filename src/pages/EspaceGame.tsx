@@ -1,7 +1,7 @@
 // Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Gem, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
 import Header from "@/components/Header";
 import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
@@ -11,9 +11,11 @@ import EnigmesJeu from "@/components/jeux/EnigmesJeu";
 import ChronoJeu from "@/components/jeux/ChronoJeu";
 import MemoryJeu from "@/components/jeux/MemoryJeu";
 import MotMystereJeu from "@/components/jeux/MotMystereJeu";
+import QueteJeu from "@/components/jeux/QueteJeu";
 import SerieExercice from "@/components/exercices/SerieExercice";
 import OngletsClasses from "@/components/classes/OngletsClasses";
 import { useSuivi } from "@/lib/suivi/suivi";
+import { etat as etatQuete, lireAvancee, queteDe } from "@/lib/jeux/quete";
 import { chapitreRituel, chapitresDuNiveau } from "@/lib/exercices/catalogue";
 import { fr, type Niveau } from "@/lib/exercices/commun";
 import { NB_ENIGMES, genererEnigme, genererSerieEnigmes, graineDuJour } from "@/lib/jeux/enigmes";
@@ -333,6 +335,7 @@ const EspaceGame = () => {
   // le rituel puise dans les exercices interactifs : il n'existe que pour les classes qui en ont
   const aUnRituel = chapitresDuNiveau(niveau as Niveau).length > 0;
   const rituel = params.get("rituel") === "jour" && aUnRituel;
+  const quete = params.get("quete") === "1" ? queteDe(niveau) : undefined;
   const jeuRapide = ["chrono", "memory", "mot"].includes(params.get("jeu") ?? "") ? (params.get("jeu") as "chrono" | "memory" | "mot") : null;
   const modeEnigmes = params.get("enigmes") === "jour" ? "jour" : params.get("enigmes") === "serie" ? "serie" : null;
   const graine = Number(params.get("serie")) || 0;
@@ -394,6 +397,8 @@ const EspaceGame = () => {
             onNouvelle={() => aller({ classe: niveau, jeu: "memory", serie: String(nouvelleGraine()) })}
             onQuitter={() => aller({ classe: niveau })}
           />
+        ) : quete ? (
+          <QueteJeu key={niveau} quete={quete} onQuitter={() => aller({ classe: niveau })} />
         ) : rituel ? (
           <div>
             <Button variant="ghost" onClick={() => aller({ classe: niveau })} className="mb-4 gap-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Espace Game</Button>
@@ -429,6 +434,30 @@ const EspaceGame = () => {
               <h1 className="font-display text-3xl text-foreground">Espace Game</h1>
             </div>
             <OngletsClasses onglets classes={NIVEAUX_JEU} choisie={niveau} onChoisir={(classe) => aller({ classe })} className="mb-5 mt-3" />
+
+            {queteDe(niveau) && (() => {
+              const q = queteDe(niveau)!;
+              const e = etatQuete(q, lireAvancee(niveau));
+              return (
+                <button
+                  type="button"
+                  onClick={() => aller({ classe: niveau, quete: "1" })}
+                  className="group mb-6 flex w-full flex-col rounded-3xl bg-gradient-to-br from-violet-600 to-fuchsia-700 p-5 text-left text-white shadow-md outline-none transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+                >
+                  <span className="flex items-start gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Gem className="h-6 w-6" aria-hidden="true" /></span>
+                    <span className="flex-1">
+                      <span className="block font-display text-xl font-semibold">{q.titre}</span>
+                      <span className="mt-1 block text-white/90">Quatre mondes, une gemme à gagner dans chacun, puis un gardien final. Une série de cinq questions par monde.</span>
+                    </span>
+                  </span>
+                  <span className="mt-4 flex items-center justify-between gap-2 text-sm">
+                    <span>{e.terminee ? "Quête terminée !" : `${e.gemmes} gemme${e.gemmes > 1 ? "s" : ""} sur ${q.mondes.length}`}</span>
+                    <span className="flex items-center gap-1 font-semibold">{e.gemmes || e.terminee ? "Continuer" : "Partir à l'aventure"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                  </span>
+                </button>
+              );
+            })()}
 
             {aUnRituel && (() => {
               const jour = graineDuJour();
