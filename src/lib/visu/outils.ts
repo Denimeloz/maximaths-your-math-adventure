@@ -1,0 +1,134 @@
+// MaxiVisu : ce qui ne dépend ni du navigateur ni du réseau (code de séance, découpage des photos, affichage).
+// Module sans React ni alias, pour être testé directement : node --test tests/visu/
+
+/** Sans 0, O, 1, I, L, 5, S : un code lu sur un tableau ne se confond pas. */
+export const ALPHABET_CODE = "234679ABCDEFGHJKMNPQRTUVWXYZ";
+export const LONGUEUR_CODE = 6;
+
+export function nouveauCode(hasard: () => number = Math.random): string {
+  return Array.from({ length: LONGUEUR_CODE }, () => ALPHABET_CODE[Math.floor(hasard() * ALPHABET_CODE.length)]).join("");
+}
+
+/** Le code saisi ou lu dans un lien : majuscules, sans espaces ; null s'il n'est pas valide. */
+export function lireCode(texte: string | null | undefined): string | null {
+  const t = (texte ?? "").toUpperCase().replace(/\s/g, "");
+  return t.length === LONGUEUR_CODE && [...t].every((c) => ALPHABET_CODE.includes(c)) ? t : null;
+}
+
+/** Les morceaux d'un fichier à envoyer un par un : le canal de données n'aime pas les gros messages. */
+export function decouper(octets: Uint8Array, taille = 16_000): Uint8Array[] {
+  const morceaux: Uint8Array[] = [];
+  for (let debut = 0; debut < octets.length; debut += taille) morceaux.push(octets.subarray(debut, debut + taille));
+  return morceaux;
+}
+
+export function assembler(morceaux: Uint8Array[]): Uint8Array {
+  const total = morceaux.reduce((s, m) => s + m.length, 0);
+  const tout = new Uint8Array(total);
+  let place = 0;
+  for (const m of morceaux) {
+    tout.set(m, place);
+    place += m.length;
+  }
+  return tout;
+}
+
+/** Ce que le professeur règle sur l'image. */
+export interface Reglages {
+  zoom: number;
+  /** Quarts de tour dans le sens des aiguilles d'une montre : 0, 1, 2 ou 3. */
+  quarts: number;
+  miroir: boolean;
+  noirEtBlanc: boolean;
+}
+
+export const REGLAGES_DEPART: Reglages = { zoom: 1, quarts: 0, miroir: false, noirEtBlanc: false };
+
+export const ZOOM_MIN = 1;
+export const ZOOM_MAX = 4;
+
+export const zoomer = (r: Reglages, pas: number): Reglages => ({
+  ...r,
+  zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((r.zoom + pas) * 100) / 100)),
+});
+
+export const tourner = (r: Reglages): Reglages => ({ ...r, quarts: (r.quarts + 1) % 4 });
+
+/** Le style de l'image : miroir, rotation, zoom, et noir et blanc contrasté pour lire un cahier. */
+export function styleImage(r: Reglages): { transform: string; filter: string } {
+  return {
+    transform: `rotate(${r.quarts * 90}deg) scale(${r.miroir ? -r.zoom : r.zoom}, ${r.zoom})`,
+    filter: r.noirEtBlanc ? "grayscale(1) contrast(1.4)" : "none",
+  };
+}
+
+/** Réduit une image à `max` pixels sur le grand côté, sans jamais l'agrandir. */
+export function tailleReduite(largeur: number, hauteur: number, max = 1600): { largeur: number; hauteur: number } {
+  const echelle = Math.min(1, max / Math.max(largeur, hauteur));
+  return { largeur: Math.round(largeur * echelle), hauteur: Math.round(hauteur * echelle) };
+}
+
+// ---------------------------------------------------------------- annotations
+
+/** Ce que le professeur dessine sur une photo : les coordonnées sont celles de l'image (en pixels de la photo). */
+export type Trace =
+  | { genre: "trait"; couleur: string; largeur: number; opacite: number; points: [number, number][] }
+  | { genre: "emoji"; emoji: string; x: number; y: number; taille: number };
+
+export const COULEURS_STYLO = [
+  { nom: "Rouge", valeur: "#dc2626" },
+  { nom: "Bleu", valeur: "#2563eb" },
+  { nom: "Vert", valeur: "#16a34a" },
+  { nom: "Noir", valeur: "#111827" },
+] as const;
+
+export const COULEUR_SURLIGNEUR = "#facc15";
+
+/** Pour valoriser un élève ou marquer une erreur. */
+export const EMOJIS = ["✅", "❌", "⭐", "👏", "😊", "❓", "💡", "🔁"] as const;
+
+/** Épaisseurs proportionnelles à la largeur de la photo, pour qu'un trait ait le même aspect sur toutes les photos. */
+export const epaisseur = (largeurPhoto: number, outil: "stylo" | "surligneur") => largeurPhoto * (outil === "stylo" ? 0.008 : 0.03);
+export const tailleEmoji = (largeurPhoto: number) => largeurPhoto * 0.07;
+
+/** Le tracé SVG d'un trait ; un simple appui fait un point. */
+export function cheminSvg(points: [number, number][]): string {
+  if (!points.length) return "";
+  const [x0, y0] = points[0];
+  if (points.length === 1) return `M ${x0} ${y0} l 0.01 0`;
+  return `M ${x0} ${y0} ` + points.slice(1).map(([x, y]) => `L ${x} ${y}`).join(" ");
+}
+
+function distanceSegment(px: number, py: number, [ax, ay]: [number, number], [bx, by]: [number, number]): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const long2 = dx * dx + dy * dy;
+  const t = long2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / long2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** L'indice de la trace la plus proche du point (x, y), à moins de `rayon` ; -1 s'il n'y en a pas. La plus récente l'emporte. */
+export function traceTouchee(traces: Trace[], x: number, y: number, rayon: number): number {
+  for (let i = traces.length - 1; i >= 0; i--) {
+    const t = traces[i];
+    if (t.genre === "emoji") {
+      if (Math.hypot(x - t.x, y - t.y) <= t.taille / 2 + rayon) return i;
+    } else {
+      const marge = rayon + t.largeur / 2;
+      const proche = t.points.length === 1
+        ? Math.hypot(x - t.points[0][0], y - t.points[0][1]) <= marge
+        : t.points.some((p, k) => k > 0 && distanceSegment(x, y, t.points[k - 1], p) <= marge);
+      if (proche) return i;
+    }
+  }
+  return -1;
+}
+
+export type Outil =
+  | { genre: "stylo"; couleur: string }
+  | { genre: "surligneur" }
+  | { genre: "gomme" }
+  | { genre: "emoji"; emoji: string };
+
+export const OUTIL_DEPART: Outil = { genre: "stylo", couleur: COULEURS_STYLO[0].valeur };
+

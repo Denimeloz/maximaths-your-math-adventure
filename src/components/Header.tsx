@@ -1,4 +1,4 @@
-import { Menu, X, Home, Info, ChevronDown, FileText, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, FolderOpen, Grid3x3, Fingerprint, Medal, Palette, type LucideIcon } from "lucide-react";
+import { Menu, X, Home, Info, ChevronDown, FileText, GraduationCap, UsersRound, Zap, LifeBuoy, Route, Spline, Puzzle, Presentation, Search, UserRound, FolderOpen, Grid3x3, Fingerprint, Medal, Palette, ScanLine, type LucideIcon } from "lucide-react";
 import { estNatif } from "@/lib/natif";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
@@ -29,6 +29,7 @@ const RESOURCE_ENTRIES: ResourceEntry[] = [
   { to: '/enquete', label: 'MaxiEnquête', description: 'Une enquête de maths, un épisode par jour', icon: Fingerprint },
   { to: '/joa', label: 'MaxiJOA', description: 'Calcul mental : arc, perche et haies', icon: Medal },
   { to: '/pixel', label: 'MaxiPixel', description: 'Colorie une image en calculant', icon: Palette },
+  { to: '/visu', label: 'MaxiVisu', description: 'Le téléphone devient un visualiseur sans fil', icon: ScanLine },
   { to: '/videos-et-conseils-pour-progresser', label: 'Vidéos et conseils pour progresser', description: 'Méthodes et conseils pour progresser en mathématiques', icon: LifeBuoy, newArchitectureOnly: true },
   { to: '/projets-eleves', label: 'Projets des élèves', description: 'Les élèves expliquent le cours', icon: Presentation, newArchitectureOnly: true },
   { to: '/parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route, newArchitectureOnly: true },
