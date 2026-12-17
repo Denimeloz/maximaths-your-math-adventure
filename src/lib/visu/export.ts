@@ -1,7 +1,7 @@
 // MaxiVisu : enregistrer une photo avec ses annotations (un fichier PNG sur l'appareil du professeur, rien sur un serveur).
 import type { Trace } from "./outils";
 
-export async function photoAnnotee(url: string, largeur: number, hauteur: number, traces: Trace[]): Promise<Blob> {
+export async function photoAnnotee(url: string, largeur: number, hauteur: number, traces: Trace[], format: "png" | "jpeg" = "png"): Promise<Blob> {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -29,13 +29,29 @@ export async function photoAnnotee(url: string, largeur: number, hauteur: number
       g.fillText(t.emoji, t.x, t.y);
     }
   }
-  return new Promise((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Enregistrement impossible"))), "image/png"));
+  return new Promise((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Enregistrement impossible"))), `image/${format}`, 0.9));
 }
 
 export async function telechargerPhoto(url: string, largeur: number, hauteur: number, traces: Trace[], nom: string): Promise<void> {
   const blob = await photoAnnotee(url, largeur, hauteur, traces);
   const lien = document.createElement("a");
   lien.href = URL.createObjectURL(blob);
+  lien.download = nom;
+  lien.click();
+  window.setTimeout(() => URL.revokeObjectURL(lien.href), 5000);
+}
+
+/** Toutes les photos de la séance (avec leurs annotations) dans un seul PDF, une photo par page. */
+export async function enregistrerPdf(photos: { url: string; largeur: number; hauteur: number; traces: Trace[] }[], nom: string): Promise<void> {
+  const { construirePdf } = await import("./pdf");
+  const pages = [];
+  for (const p of photos) {
+    const jpeg = await photoAnnotee(p.url, p.largeur, p.hauteur, p.traces, "jpeg");
+    pages.push({ jpeg: new Uint8Array(await jpeg.arrayBuffer()), largeur: p.largeur, hauteur: p.hauteur });
+  }
+  const pdf = construirePdf(pages);
+  const lien = document.createElement("a");
+  lien.href = URL.createObjectURL(new Blob([pdf as BlobPart], { type: "application/pdf" }));
   lien.download = nom;
   lien.click();
   window.setTimeout(() => URL.revokeObjectURL(lien.href), 5000);

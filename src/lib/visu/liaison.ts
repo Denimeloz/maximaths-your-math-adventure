@@ -44,6 +44,49 @@ class Canal {
 /** Une commande envoyée au téléphone. */
 export interface Commande {
   torche?: boolean;
+  /** Le zoom de l'objectif (matériel : l'image reste nette). */
+  zoom?: number;
+  /** La compensation d'exposition : positive pour éclaircir. */
+  exposition?: number;
+  /** Refaire la mise au point, au point touché (fractions de l'image) ou au centre. */
+  focus?: { x: number; y: number };
+}
+
+/** Ce que l'objectif du téléphone sait faire (rien de tout cela n'existe sur tous les téléphones). */
+export interface Capacites {
+  torche: boolean;
+  zoom?: { min: number; max: number; valeur: number };
+  exposition?: { min: number; max: number; pas: number; valeur: number };
+  focus: boolean;
+}
+
+export function capacitesDe(piste: MediaStreamTrack | null): Capacites {
+  const cap = (piste?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
+    torch?: boolean;
+    zoom?: { min: number; max: number };
+    exposureCompensation?: { min: number; max: number; step: number };
+    focusMode?: string[];
+  };
+  const reglages = (piste?.getSettings?.() ?? {}) as MediaTrackSettings & { zoom?: number; exposureCompensation?: number };
+  const zoom = cap.zoom && cap.zoom.max > cap.zoom.min ? { min: cap.zoom.min, max: cap.zoom.max, valeur: reglages.zoom ?? cap.zoom.min } : undefined;
+  const ec = cap.exposureCompensation;
+  const exposition = ec && ec.max > ec.min ? { min: ec.min, max: ec.max, pas: ec.step || 0.1, valeur: reglages.exposureCompensation ?? 0 } : undefined;
+  return { torche: !!cap.torch, zoom, exposition, focus: !!cap.focusMode?.includes("single-shot") };
+}
+
+/** Applique une commande à l'objectif ; ce qui n'est pas permis par le navigateur est ignoré sans bruit. */
+export async function appliquerCommande(piste: MediaStreamTrack | null, c: Commande): Promise<void> {
+  if (!piste) return;
+  const avance: Record<string, unknown>[] = [];
+  if (c.torche !== undefined) avance.push({ torch: c.torche });
+  if (c.zoom !== undefined) avance.push({ zoom: c.zoom });
+  if (c.exposition !== undefined) avance.push({ exposureCompensation: c.exposition });
+  if (avance.length) await piste.applyConstraints({ advanced: avance as MediaTrackConstraintSet[] }).catch(() => undefined);
+  if (c.focus) {
+    // la mise au point se refait en demandant « une fois », puis on rend la main à la mise au point continue
+    await piste.applyConstraints({ advanced: [{ focusMode: "single-shot", pointsOfInterest: [{ x: c.focus.x, y: c.focus.y }] } as unknown as MediaTrackConstraintSet] }).catch(() => undefined);
+    window.setTimeout(() => void piste.applyConstraints({ advanced: [{ focusMode: "continuous" } as unknown as MediaTrackConstraintSet] }).catch(() => undefined), 1500);
+  }
 }
 
 // ---------------------------------------------------------------- côté professeur
@@ -53,10 +96,10 @@ export interface RappelsProf {
   onPhoto: (jpeg: Blob) => void;
   /** Le direct du téléphone (null quand il est coupé). */
   onFlux: (flux: MediaStream | null) => void;
-  /** Le téléphone dit s'il a une torche. */
-  onTorche: (disponible: boolean) => void;
-  /** Le téléphone zoome ou se déplace sur l'image (zoom numérique : zoom, et centre x, y en fraction de l'image). */
-  onVue: (vue: { zoom: number; x: number; y: number }) => void;
+  /** Le téléphone dit ce que son objectif sait faire (torche, zoom, exposition, mise au point). */
+  onCapacites: (c: Capacites) => void;
+  /** Le téléphone zoome ou se déplace sur l'image (zoom numérique : zoom, et centre x, y en fraction de l'image ; `materiel` : le zoom de l'objectif, s'il l'a changé). */
+  onVue: (vue: { zoom: number; x: number; y: number; materiel?: number }) => void;
 }
 
 export class Professeur {
@@ -117,14 +160,14 @@ export class Professeur {
 
   private surMessage(m: unknown) {
     if (typeof m === "string") {
-      const o = JSON.parse(m) as { t: string; torche?: boolean; zoom?: number; x?: number; y?: number };
-      if (o.t === "vue" && typeof o.zoom === "number") this.rappels.onVue({ zoom: o.zoom, x: Number(o.x) || 0, y: Number(o.y) || 0 });
+      const o = JSON.parse(m) as { t: string; zoom?: number; x?: number; y?: number; materiel?: number; capacites?: Capacites };
+      if (o.t === "vue" && typeof o.zoom === "number") this.rappels.onVue({ zoom: o.zoom, x: Number(o.x) || 0, y: Number(o.y) || 0, materiel: typeof o.materiel === "number" ? o.materiel : undefined });
       else if (o.t === "photo") this.reception = { morceaux: [] };
       else if (o.t === "fin" && this.reception) {
         const octets = assembler(this.reception.morceaux);
         this.reception = null;
         this.rappels.onPhoto(new Blob([octets as BlobPart], { type: "image/jpeg" }));
-      } else if (o.t === "torche") this.rappels.onTorche(!!o.torche);
+      } else if (o.t === "capacites" && o.capacites) this.rappels.onCapacites(o.capacites);
     } else if (m instanceof ArrayBuffer && this.reception) {
       this.reception.morceaux.push(new Uint8Array(m));
     }
@@ -156,8 +199,8 @@ export class Professeur {
 
 export interface RappelsTel {
   onEtat: (e: EtatLiaison) => void;
-  /** Le professeur demande la torche. */
-  onTorche: (allumee: boolean) => void;
+  /** Le professeur commande l'objectif (torche, zoom, exposition, mise au point). */
+  onCommande: (c: Commande) => void;
 }
 
 export class Telephone {
@@ -192,15 +235,14 @@ export class Telephone {
         this.donnees = e.channel;
         e.channel.onmessage = (m) => {
           try {
-            const o = JSON.parse(String(m.data)) as { t: string; torche?: boolean };
-            if (o.t === "commande" && o.torche !== undefined) this.rappels.onTorche(o.torche);
+            const o = JSON.parse(String(m.data)) as { t: string } & Commande;
+            if (o.t === "commande") this.rappels.onCommande(o);
           } catch {
             // message illisible : ignoré
           }
         };
         e.channel.onopen = () => {
-          const torche = !!(this.piste?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch;
-          e.channel.send(JSON.stringify({ t: "torche", torche }));
+          e.channel.send(JSON.stringify({ t: "capacites", capacites: capacitesDe(this.piste) }));
         };
       };
       pc.onconnectionstatechange = () => {
@@ -247,7 +289,7 @@ export class Telephone {
   }
 
   /** Dit à l'ordinateur où le téléphone regarde (zoom numérique), pour que l'image y suive. */
-  envoyerVue(vue: { zoom: number; x: number; y: number }) {
+  envoyerVue(vue: { zoom: number; x: number; y: number; materiel?: number }) {
     if (this.donnees?.readyState === "open") this.donnees.send(JSON.stringify({ t: "vue", ...vue }));
   }
 

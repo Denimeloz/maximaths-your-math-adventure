@@ -1,7 +1,7 @@
 // node --test tests/visu/*.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cadreAffiche, cheminSvg, decouper, deplacementImage, deplacer, limiterVue, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, zoomer, type Trace } from "../../src/lib/visu/outils.ts";
+import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cadreAffiche, cheminSvg, decouper, deplacementImage, deplacer, deplacerProjecteur, limiterVue, PROJECTEUR_DEPART, redimensionnerProjecteur, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, zoomer, type Trace } from "../../src/lib/visu/outils.ts";
 
 test("un code a six caractères lisibles, et se relit tel quel", () => {
   for (let i = 0; i < 200; i++) {
@@ -120,4 +120,13 @@ test("pas de noir dans la boîte : le déplacement tient compte des bandes noire
   assert.equal(limiterVue(2, 0.9, 0, 4, { x: 1.4, y: 1 }).x, 0.15);
   // à ×1,3 elle ne remplit pas la boîte : rien à déplacer
   assert.equal(limiterVue(1.3, 0.9, 0, 4, { x: 1.4, y: 1 }).x, 0);
+});
+
+test("l'éclat s'ajoute au filtre, et le projecteur reste dans l'écran", () => {
+  assert.equal(styleImage({ ...REGLAGES_DEPART, eclat: 1.5 }).filter, "brightness(1.5)");
+  assert.equal(styleImage({ ...REGLAGES_DEPART, eclat: 1.5, noirEtBlanc: true }).filter, "grayscale(1) contrast(1.4) brightness(1.5)");
+  const p = deplacerProjecteur(PROJECTEUR_DEPART, 5, -5);
+  assert.deepEqual([p.x, p.y], [0.5, 0]);
+  const q = redimensionnerProjecteur(PROJECTEUR_DEPART, 5, -5);
+  assert.deepEqual([q.l, q.h], [0.75, 0.08]);
 });
