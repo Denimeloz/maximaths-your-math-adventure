@@ -197,3 +197,86 @@ export const points = (juste: boolean, secondes: number) => (juste ? 100 + Math.
 
 /** 75 secondes : « 1:15 ». */
 export const duree = (secondes: number) => `${Math.floor(secondes / 60)}:${String(Math.floor(secondes % 60)).padStart(2, "0")}`;
+
+// Le Labyrinthe : une grille de nombres ; on va du départ à l'arrivée en ne passant que par les multiples de la table.
+
+export interface CaseLaby {
+  n: number;
+  /** Le calcul de la table que ce nombre est ou imite (un piège est un voisin du vrai résultat). */
+  fait: Fait;
+  /** Faisant partie du chemin dessiné ; seuls les multiples de la table sont franchissables. */
+  chemin: boolean;
+}
+
+export interface Labyrinthe {
+  table: number;
+  cote: number;
+  cases: CaseLaby[];
+}
+
+/** Un chemin au hasard de la case 0 à la dernière, par pas orthogonaux, sans repasser, d'au plus `max` cases. */
+export function cheminLaby(cote: number, max: number, alea: Alea = Math.random): number[] {
+  const arrivee = cote * cote - 1;
+  const route = [0];
+  const vus = new Set([0]);
+  const avancer = (): boolean => {
+    const ici = route[route.length - 1];
+    if (ici === arrivee) return true;
+    const r = Math.floor(ici / cote);
+    const c = ici % cote;
+    const reste = cote - 1 - r + (cote - 1 - c);
+    if (route.length - 1 + reste >= max) return false; // plus assez de pas pour arriver
+    const voisins = melanger([[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]], alea)
+      .filter(([x, y]) => x >= 0 && y >= 0 && x < cote && y < cote)
+      .map(([x, y]) => x * cote + y)
+      .filter((i) => !vus.has(i));
+    for (const v of voisins) {
+      route.push(v);
+      vus.add(v);
+      if (avancer()) return true;
+      route.pop();
+      vus.delete(v);
+    }
+    return false;
+  };
+  avancer();
+  return route;
+}
+
+/** Les cases dans l'ordre de lecture : le chemin est fait de multiples de `table`, les autres cases sont des pièges. */
+export function labyrinthe(table: number, cote: number, progres: Progres, alea: Alea = Math.random): Labyrinthe {
+  const chemin = cheminLaby(cote, 2 * cote + 1, alea);
+  const facteurs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  // les facteurs les moins sûrs d'abord probables, sans répétition tant qu'il y en a
+  const tirage: number[] = [];
+  let reserve: number[] = [];
+  while (tirage.length < chemin.length) {
+    if (!reserve.length) reserve = [...facteurs];
+    const total = reserve.reduce((s, b) => s + poids(progres[cle(table, b)]), 0);
+    let reste = alea() * total;
+    let i = 0;
+    while (i < reserve.length - 1 && (reste -= poids(progres[cle(table, reserve[i])])) >= 0) i++;
+    tirage.push(...reserve.splice(i, 1));
+  }
+  const cases: CaseLaby[] = Array.from({ length: cote * cote }, () => ({ n: 0, fait: { a: table, b: 1 }, chemin: false }));
+  chemin.forEach((place, i) => {
+    cases[place] = { n: table * tirage[i], fait: { a: table, b: tirage[i] }, chemin: true };
+  });
+  const ecarts = [-3, -2, -1, 1, 2, 3, 10, -10];
+  cases.forEach((c, i) => {
+    if (c.chemin) return;
+    for (;;) {
+      const b = facteurs[Math.floor(alea() * facteurs.length)];
+      const n = alea() < 0.3 ? (table + (alea() < 0.5 ? 1 : -1)) * b : table * b + ecarts[Math.floor(alea() * ecarts.length)];
+      if (n > 0 && n % table !== 0) {
+        cases[i] = { n, fait: { a: table, b }, chemin: false };
+        return;
+      }
+    }
+  });
+  return { table, cote, cases };
+}
+
+/** Deux cases se touchent par un côté. */
+export const voisines = (i: number, j: number, cote: number) =>
+  Math.abs(Math.floor(i / cote) - Math.floor(j / cote)) + Math.abs((i % cote) - (j % cote)) === 1;
