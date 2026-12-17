@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Image as ImageIcon, Shuffle } from "lucide-react";
 import Decor from "@/components/decors/Decor";
-import { THEMES, THEME_ALEATOIRE, enregistrerChoix, lireChoix, retenirDernier, themeDeDepart, tirerTheme, trouverTheme, type Theme } from "@/lib/themes";
+import { THEMES_AVENTURE, THEMES_SOBRES, THEME_ALEATOIRE, enregistrerChoix, lireChoix, retenirDernier, themeDeDepart, tirerTheme, trouverTheme, type Theme } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 const PageTheme = ({ children, className }: { children: ReactNode; className?: string }) => {
@@ -52,28 +52,36 @@ const PageTheme = ({ children, className }: { children: ReactNode; className?: s
               <span className="flex-1">Au hasard</span>
               {choix === THEME_ALEATOIRE && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
             </button>
-            <div className="mt-1 grid grid-cols-2 gap-2">
-              {THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={choix === t.id}
-                  onClick={() => choisir(t.id)}
-                  className={cn(
-                    "rounded-xl border-2 p-1 text-left outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring",
-                    choix === t.id ? "border-primary" : "border-transparent",
-                  )}
-                >
-                  <span className="relative block h-16 overflow-hidden rounded-lg ring-1 ring-slate-200">
-                    <Decor theme={t} mini />
-                    {choix === t.id && (
-                      <Check className="absolute right-1 top-1 h-5 w-5 rounded-full bg-primary p-0.5 text-white" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="mt-1 block truncate text-center text-xs font-semibold text-foreground">{t.nom}</span>
-                </button>
-              ))}
-            </div>
+            {[
+              { titre: "Sobres", liste: THEMES_SOBRES },
+              { titre: "Aventure", liste: THEMES_AVENTURE },
+            ].map(({ titre, liste }) => (
+              <div key={titre}>
+                <p className="mb-1 mt-2 px-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{titre}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {liste.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={choix === t.id}
+                      onClick={() => choisir(t.id)}
+                      className={cn(
+                        "rounded-xl border-2 p-1 text-left outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring",
+                        choix === t.id ? "border-primary" : "border-transparent",
+                      )}
+                    >
+                      <span className="relative block h-16 overflow-hidden rounded-lg ring-1 ring-slate-200">
+                        <Decor theme={t} mini />
+                        {choix === t.id && (
+                          <Check className="absolute right-1 top-1 h-5 w-5 rounded-full bg-primary p-0.5 text-white" aria-hidden="true" />
+                        )}
+                      </span>
+                      <span className="mt-1 block truncate text-center text-xs font-semibold text-foreground">{t.nom}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
         <button

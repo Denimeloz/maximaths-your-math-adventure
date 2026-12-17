@@ -2,7 +2,7 @@
 // Les décors doivent laisser le texte lisible : contrastes WCAG AA vérifiés sur chaque grande surface.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SANS_IMAGE, THEMES, THEME_ALEATOIRE, themeDeDepart, tirerTheme, trouverTheme } from "../src/lib/themes.ts";
+import { SANS_IMAGE, THEMES, THEMES_AVENTURE, THEMES_SOBRES, THEME_ALEATOIRE, themeDeDepart, tirerTheme, trouverTheme } from "../src/lib/themes.ts";
 
 const ENCRE = "218 75% 18%"; // --foreground
 const MARINE = "218 81% 23%"; // --primary
@@ -47,7 +47,7 @@ test("texte courant, titres et texte discret : lisibles sur le ciel et sur le pr
   }
 });
 
-test("le tirage au hasard ne répète jamais le décor précédent, les atteint tous et évite « sans image »", () => {
+test("le tirage au hasard ne répète jamais le décor précédent, atteint tous les sobres et évite « sans image » et les décors d'aventure", () => {
   const vus = new Set<string>();
   let precedent: string | null = null;
   let graine = 7;
@@ -56,10 +56,11 @@ test("le tirage au hasard ne répète jamais le décor précédent, les atteint 
     const t = tirerTheme(hasard, precedent);
     assert.notEqual(t.id, precedent);
     assert.notEqual(t.id, SANS_IMAGE.id);
+    assert.equal(t.famille, "sobre");
     vus.add(t.id);
     precedent = t.id;
   }
-  assert.equal(vus.size, THEMES.length - 1);
+  assert.equal(vus.size, THEMES_SOBRES.length - 1);
   // valeurs extrêmes du hasard
   assert.ok(tirerTheme(() => 0.9999999, null));
   assert.ok(tirerTheme(() => 0, THEMES[0].id));
@@ -70,4 +71,10 @@ test("un thème choisi reste fixe, « au hasard » tire un thème connu", () => 
   assert.equal(themeDeDepart(SANS_IMAGE.id).id, "classique");
   assert.ok(trouverTheme(themeDeDepart(THEME_ALEATOIRE).id));
   assert.equal(trouverTheme("inconnu"), undefined);
+});
+
+test("deux familles : les décors d'aventure restent choisissables à la main", () => {
+  assert.ok(THEMES_SOBRES.length >= 7 && THEMES_AVENTURE.length === 7);
+  assert.equal(THEMES_SOBRES.length + THEMES_AVENTURE.length, THEMES.length);
+  for (const t of THEMES_AVENTURE) assert.equal(themeDeDepart(t.id).id, t.id);
 });
