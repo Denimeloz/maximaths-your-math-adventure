@@ -43,9 +43,14 @@ export interface Reglages {
   quarts: number;
   miroir: boolean;
   noirEtBlanc: boolean;
+  /** Luminosité de l'image : 1 = normale, plus pour éclaircir un cahier mal éclairé. */
+  eclat: number;
 }
 
-export const REGLAGES_DEPART: Reglages = { zoom: 1, x: 0, y: 0, quarts: 0, miroir: false, noirEtBlanc: false };
+export const REGLAGES_DEPART: Reglages = { zoom: 1, x: 0, y: 0, quarts: 0, miroir: false, noirEtBlanc: false, eclat: 1 };
+
+export const ECLAT_MIN = 0.6;
+export const ECLAT_MAX = 2.2;
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 4;
@@ -101,9 +106,35 @@ export function styleImage(r: Reglages, cadre?: { largeur: number; hauteur: numb
     : "";
   return {
     transform: `rotate(${r.quarts * 90}deg) scale(${r.miroir ? -r.zoom : r.zoom}, ${r.zoom})${decale}`,
-    filter: r.noirEtBlanc ? "grayscale(1) contrast(1.4)" : "none",
+    filter: [r.noirEtBlanc && "grayscale(1) contrast(1.4)", r.eclat !== 1 && `brightness(${r.eclat})`].filter(Boolean).join(" ") || "none",
   };
 }
+
+// ---------------------------------------------------------------- projecteur
+
+/** Un cadre qui laisse voir une partie de l'image et masque le reste : position et taille en fraction de l'écran. */
+export interface Projecteur {
+  x: number;
+  y: number;
+  l: number;
+  h: number;
+}
+
+export const PROJECTEUR_DEPART: Projecteur = { x: 0.25, y: 0.3, l: 0.5, h: 0.4 };
+const TAILLE_MIN = 0.08;
+
+export const deplacerProjecteur = (p: Projecteur, dx: number, dy: number): Projecteur => ({
+  ...p,
+  x: arrondir(borner(p.x + dx, 0, 1 - p.l)),
+  y: arrondir(borner(p.y + dy, 0, 1 - p.h)),
+});
+
+/** Tire le coin bas droit : le cadre ne sort jamais de l'écran et ne devient jamais trop petit. */
+export const redimensionnerProjecteur = (p: Projecteur, dl: number, dh: number): Projecteur => ({
+  ...p,
+  l: arrondir(borner(p.l + dl, TAILLE_MIN, 1 - p.x)),
+  h: arrondir(borner(p.h + dh, TAILLE_MIN, 1 - p.y)),
+});
 
 /** Réduit une image à `max` pixels sur le grand côté, sans jamais l'agrandir. */
 export function tailleReduite(largeur: number, hauteur: number, max = 1600): { largeur: number; hauteur: number } {

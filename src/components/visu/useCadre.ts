@@ -3,15 +3,19 @@
 import { useEffect, useState, type RefObject } from "react";
 import { cadreAffiche } from "@/lib/visu/outils";
 
-export function useCadre(video: RefObject<HTMLVideoElement | null>, actif: boolean): ReturnType<typeof cadreAffiche> | undefined {
-  const [cadre, setCadre] = useState<ReturnType<typeof cadreAffiche>>();
+export type Cadre = ReturnType<typeof cadreAffiche> & { sourceL: number; sourceH: number };
+
+export function useCadre(video: RefObject<HTMLVideoElement | null>, actif: boolean): Cadre | undefined {
+  const [cadre, setCadre] = useState<Cadre>();
 
   useEffect(() => {
     const v = video.current;
     if (!v || !actif) return;
-    const mesurer = () => setCadre(cadreAffiche(v.clientWidth, v.clientHeight, v.videoWidth, v.videoHeight));
+    const mesurer = () => setCadre({ ...cadreAffiche(v.clientWidth, v.clientHeight, v.videoWidth, v.videoHeight), sourceL: v.videoWidth, sourceH: v.videoHeight });
     mesurer();
-    const observateur = new ResizeObserver(mesurer);
+    // l'élément peut vivre dans une autre fenêtre (fenêtre pour les élèves) : on utilise l'observateur de sa fenêtre
+    const Observateur = (v.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
+    const observateur = new Observateur(mesurer);
     observateur.observe(v);
     v.addEventListener("loadedmetadata", mesurer);
     v.addEventListener("resize", mesurer);
