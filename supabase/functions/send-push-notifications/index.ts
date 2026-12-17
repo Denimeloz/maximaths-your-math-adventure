@@ -286,7 +286,7 @@ const rappelerLesLives = async () => {
     bilans.push({
       live: live.title,
       ...(await envoyer("document", {
-        title: `Live dans ${minutes} min${classe ? ` (${classe})` : ""}`,
+        title: `MaxiLive dans ${minutes} min${classe ? ` (${classe})` : ""}`,
         body: live.title,
         url: `/lives?classe=${encodeURIComponent(live.level)}`,
         tag: `maximaths-live-${live.id}`,

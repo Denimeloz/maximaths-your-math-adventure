@@ -1,12 +1,13 @@
 // MaxiVisu, côté professeur : le code et le QR code, puis l'image du téléphone en grand avec ses outils.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Contrast, EyeOff, FlipHorizontal2, Loader2, Maximize, Pencil, Radio, RefreshCw, RotateCw, Snowflake, Smartphone, Sun, ZoomIn, ZoomOut } from "lucide-react";
+import { Contrast, EyeOff, FlipHorizontal2, Loader2, Maximize, Maximize2, Minimize2, Pencil, Radio, RefreshCw, RotateCw, Snowflake, Smartphone, Sun, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BarreAnnotation, CalqueAnnotation } from "@/components/visu/Annotation";
+import { useCadre } from "@/components/visu/useCadre";
 import { Professeur, type EtatLiaison } from "@/lib/visu/liaison";
 import { telechargerPhoto } from "@/lib/visu/export";
-import { OUTIL_DEPART, REGLAGES_DEPART, nouveauCode, styleImage, tourner, zoomer, type Outil as OutilDessin, type Reglages, type Trace } from "@/lib/visu/outils";
+import { OUTIL_DEPART, REGLAGES_DEPART, deplacementImage, deplacer, limiterVue, nouveauCode, styleImage, tourner, zoomer, type Ouvert, type Outil as OutilDessin, type Reglages, type Trace } from "@/lib/visu/outils";
 import { cn } from "@/lib/utils";
 
 interface Photo {
@@ -47,6 +48,12 @@ const PageProfesseur = () => {
   const [traces, setTraces] = useState<Record<number, Trace[]>>({});
   const video = useRef<HTMLVideoElement>(null);
   const scene = useRef<HTMLDivElement>(null);
+  const zone = useRef<HTMLElement>(null);
+  const [grand, setGrand] = useState(false);
+  const [pleinEcran, setPleinEcran] = useState(false);
+  const genreVue = useRef<Vue["genre"]>("direct");
+  const ouvertRef = useRef<() => Ouvert | undefined>(() => undefined);
+  const glisse = useRef<{ x: number; y: number } | null>(null);
   const liaison = useRef<Professeur | null>(null);
   const suivante = useRef(1);
   const urls = useRef<string[]>([]);
@@ -74,6 +81,10 @@ const PageProfesseur = () => {
         if (f) setVue({ genre: "direct" });
       },
       onTorche: (dispo) => setTorche({ dispo, allumee: false }),
+      // le téléphone zoome ou se déplace : l'image du direct suit (une photo en cours d'examen ne bouge pas)
+      onVue: (v) => {
+        if (genreVue.current === "direct") setReglages((r) => ({ ...r, ...limiterVue(v.zoom, v.x, v.y, undefined, ouvertRef.current()) }));
+      },
     });
     liaison.current = l;
     l.demarrer().catch((e) => setErreur(e instanceof Error ? e.message : "Connexion impossible."));
@@ -86,8 +97,71 @@ const PageProfesseur = () => {
     if (video.current) video.current.srcObject = flux;
   }, [flux, vue]);
 
+  genreVue.current = vue.genre;
+
+  // dès qu'un téléphone est connecté, on n'a plus besoin du QR code : l'image prend toute la place
+  useEffect(() => {
+    if (etat === "connecte") setGrand(true);
+  }, [etat]);
+
+  useEffect(() => {
+    const suivre = () => setPleinEcran(document.fullscreenElement === zone.current);
+    document.addEventListener("fullscreenchange", suivre);
+    return () => document.removeEventListener("fullscreenchange", suivre);
+  }, []);
+
+  // molette : zoom (écouteur non passif pour garder la page immobile)
+  useEffect(() => {
+    const el = scene.current;
+    if (!el) return;
+    const roue = (e: WheelEvent) => {
+      e.preventDefault();
+      setReglages((r) => zoomer(r, e.deltaY < 0 ? 0.25 : -0.25, ouvertRef.current()));
+    };
+    el.addEventListener("wheel", roue, { passive: false });
+    return () => el.removeEventListener("wheel", roue);
+  }, []);
+
   const photoVue = vue.genre === "photo" ? photos.find((p) => p.id === vue.id) : undefined;
-  const style = styleImage(reglages);
+  const cadre = useCadre(video, !!flux && vue.genre === "direct");
+  const style = styleImage(reglages, cadre);
+  // de combien la boîte noire dépasse l'image affichée (vidéo ou photo), pour ne jamais montrer de noir en déplaçant
+  ouvertRef.current = () => {
+    if (cadre) return cadre.ouvert;
+    const boite = scene.current;
+    const img = boite?.querySelector("img");
+    return boite && img?.clientWidth && img.clientHeight ? { x: boite.clientWidth / img.clientWidth, y: boite.clientHeight / img.clientHeight } : undefined;
+  };
+
+  // glisser pour déplacer l'image zoomée (pas pendant qu'on annote)
+  const taille = () => {
+    if (cadre) return cadre;
+    const img = scene.current?.querySelector("img");
+    return img ? { largeur: img.clientWidth, hauteur: img.clientHeight } : undefined;
+  };
+  const glisser = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (annoter || reglages.zoom <= 1) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      glisse.current = { x: e.clientX, y: e.clientY };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const avant = glisse.current;
+      const t = taille();
+      if (!avant || !t) return;
+      glisse.current = { x: e.clientX, y: e.clientY };
+      const d = deplacementImage((e.clientX - avant.x) / (t.largeur * reglages.zoom), (e.clientY - avant.y) / (t.hauteur * reglages.zoom), reglages);
+      setReglages((r) => deplacer(r, -d.dx, -d.dy, ouvertRef.current()));
+    },
+    onPointerUp: () => { glisse.current = null; },
+    onPointerCancel: () => { glisse.current = null; },
+  };
+
+  const basculerPleinEcran = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void zone.current?.requestFullscreen?.();
+  };
+  const hauteurPhoto = pleinEcran ? "max-h-[calc(100vh-9rem)]" : grand ? "max-h-[78vh]" : "max-h-[62vh]";
 
   const geler = (pourAnnoter = false) => {
     const v = video.current;
@@ -108,14 +182,15 @@ const PageProfesseur = () => {
   const lien = `${window.location.origin}/visu?code=${code}`;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_16rem]">
-      <section aria-label="L'image du téléphone" className="min-w-0 space-y-3">
-        <div ref={scene} className="relative flex h-[62vh] items-center justify-center overflow-hidden rounded-2xl bg-black">
+    <div className={cn("grid gap-5", !grand && "lg:grid-cols-[1fr_16rem]")}>
+      <section ref={zone} aria-label="L'image du téléphone" className={cn("min-w-0 space-y-3", pleinEcran && "flex h-screen flex-col space-y-0 gap-3 bg-background p-3")}>
+        <div ref={scene} {...glisser}
+          className={cn("relative flex items-center justify-center overflow-hidden rounded-2xl bg-black", pleinEcran ? "min-h-0 flex-1" : grand ? "h-[78vh]" : "h-[62vh]", reglages.zoom > 1 && !annoter && "cursor-grab touch-none active:cursor-grabbing")}>
           {flux && vue.genre === "direct" ? (
             <video ref={video} autoPlay muted playsInline className="h-full w-full object-contain transition-transform" style={style} aria-label="Le direct du téléphone" />
           ) : photoVue ? (
             <div className="relative inline-block max-h-full max-w-full transition-transform" style={style}>
-              <img src={photoVue.url} alt="La photo envoyée par le téléphone" draggable={false} className="block max-h-[62vh] max-w-full select-none" />
+              <img src={photoVue.url} alt="La photo envoyée par le téléphone" draggable={false} className={cn("block max-w-full select-none", hauteurPhoto)} />
               <CalqueAnnotation largeur={photoVue.largeur} hauteur={photoVue.hauteur} traces={traces[photoVue.id] ?? []} outil={outil} actif={annoter}
                 onTraces={(t) => setTraces((x) => ({ ...x, [photoVue.id]: t }))} />
             </div>
@@ -128,8 +203,8 @@ const PageProfesseur = () => {
         </div>
 
         <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Outils d'affichage">
-          <Outil titre="Zoom +" onClick={() => setReglages((r) => zoomer(r, 0.5))}><ZoomIn className="h-4 w-4" aria-hidden="true" /></Outil>
-          <Outil titre="Zoom −" onClick={() => setReglages((r) => zoomer(r, -0.5))}><ZoomOut className="h-4 w-4" aria-hidden="true" /></Outil>
+          <Outil titre="Zoom +" onClick={() => setReglages((r) => zoomer(r, 0.5, ouvertRef.current()))}><ZoomIn className="h-4 w-4" aria-hidden="true" /></Outil>
+          <Outil titre="Zoom −" onClick={() => setReglages((r) => zoomer(r, -0.5, ouvertRef.current()))}><ZoomOut className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Tourner" onClick={() => setReglages(tourner)}><RotateCw className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Miroir" actif={reglages.miroir} onClick={() => setReglages((r) => ({ ...r, miroir: !r.miroir }))}><FlipHorizontal2 className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Noir et blanc" actif={reglages.noirEtBlanc} onClick={() => setReglages((r) => ({ ...r, noirEtBlanc: !r.noirEtBlanc }))}><Contrast className="h-4 w-4" aria-hidden="true" /></Outil>
@@ -139,7 +214,8 @@ const PageProfesseur = () => {
           {torche.dispo && (
             <Outil titre="Torche" actif={torche.allumee} onClick={() => { liaison.current?.commande({ torche: !torche.allumee }); setTorche((t) => ({ ...t, allumee: !t.allumee })); }}><Sun className="h-4 w-4" aria-hidden="true" /></Outil>
           )}
-          <Outil titre="Plein écran" onClick={() => void scene.current?.requestFullscreen?.()}><Maximize className="h-4 w-4" aria-hidden="true" /></Outil>
+          <Outil titre={grand ? "Réduire" : "Agrandir"} actif={grand} onClick={() => setGrand((g) => !g)}>{grand ? <Minimize2 className="h-4 w-4" aria-hidden="true" /> : <Maximize2 className="h-4 w-4" aria-hidden="true" />}</Outil>
+          <Outil titre={pleinEcran ? "Quitter le plein écran" : "Plein écran"} onClick={basculerPleinEcran}><Maximize className="h-4 w-4" aria-hidden="true" /></Outil>
           {flux && vue.genre !== "direct" && <Outil titre="Retour au direct" onClick={() => setVue({ genre: "direct" })}><Radio className="h-4 w-4" aria-hidden="true" /></Outil>}
         </div>
 

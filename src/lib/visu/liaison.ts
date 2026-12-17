@@ -55,6 +55,8 @@ export interface RappelsProf {
   onFlux: (flux: MediaStream | null) => void;
   /** Le téléphone dit s'il a une torche. */
   onTorche: (disponible: boolean) => void;
+  /** Le téléphone zoome ou se déplace sur l'image (zoom numérique : zoom, et centre x, y en fraction de l'image). */
+  onVue: (vue: { zoom: number; x: number; y: number }) => void;
 }
 
 export class Professeur {
@@ -115,8 +117,9 @@ export class Professeur {
 
   private surMessage(m: unknown) {
     if (typeof m === "string") {
-      const o = JSON.parse(m) as { t: string; torche?: boolean };
-      if (o.t === "photo") this.reception = { morceaux: [] };
+      const o = JSON.parse(m) as { t: string; torche?: boolean; zoom?: number; x?: number; y?: number };
+      if (o.t === "vue" && typeof o.zoom === "number") this.rappels.onVue({ zoom: o.zoom, x: Number(o.x) || 0, y: Number(o.y) || 0 });
+      else if (o.t === "photo") this.reception = { morceaux: [] };
       else if (o.t === "fin" && this.reception) {
         const octets = assembler(this.reception.morceaux);
         this.reception = null;
@@ -225,6 +228,27 @@ export class Telephone {
   async passerEnDirect(actif: boolean) {
     this.direct = actif;
     await this.emetteur?.replaceTrack(actif ? this.piste : null);
+    if (actif) await this.ameliorerQualite();
+  }
+
+  /** Pour lire une copie au tableau : on garde la netteté plutôt que la fluidité, avec un débit plus généreux. */
+  private async ameliorerQualite() {
+    const e = this.emetteur;
+    if (!e) return;
+    try {
+      const p = e.getParameters();
+      if (!p.encodings?.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 5_000_000;
+      (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference = "maintain-resolution";
+      await e.setParameters(p);
+    } catch {
+      // le navigateur refuse : la qualité par défaut reste
+    }
+  }
+
+  /** Dit à l'ordinateur où le téléphone regarde (zoom numérique), pour que l'image y suive. */
+  envoyerVue(vue: { zoom: number; x: number; y: number }) {
+    if (this.donnees?.readyState === "open") this.donnees.send(JSON.stringify({ t: "vue", ...vue }));
   }
 
   get connecte() {

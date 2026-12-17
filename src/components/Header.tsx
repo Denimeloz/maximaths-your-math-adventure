@@ -31,7 +31,7 @@ const RESOURCE_ENTRIES: ResourceEntry[] = [
   { to: '/pixel', label: 'MaxiPixel', description: 'Colorie une image en calculant', icon: Palette },
   { to: '/instruments', label: 'Instruments', description: 'Règle, équerre, rapporteur et compas virtuels', icon: Ruler },
   { to: '/visu', label: 'MaxiVisu', description: 'Le téléphone devient un visualiseur sans fil', icon: ScanLine },
-  { to: '/lives', label: 'Lives', description: 'Les séances en direct avec ton professeur', icon: Video },
+  { to: '/lives', label: 'MaxiLive', description: 'Les séances en direct avec ton professeur', icon: Video },
   { to: '/videos-et-conseils-pour-progresser', label: 'Vidéos et conseils pour progresser', description: 'Méthodes et conseils pour progresser en mathématiques', icon: LifeBuoy, newArchitectureOnly: true },
   { to: '/projets-eleves', label: 'Projets des élèves', description: 'Les élèves expliquent le cours', icon: Presentation, newArchitectureOnly: true },
   { to: '/parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route, newArchitectureOnly: true },

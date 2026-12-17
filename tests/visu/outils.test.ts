@@ -1,7 +1,7 @@
 // node --test tests/visu/*.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cheminSvg, decouper, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, zoomer, type Trace } from "../../src/lib/visu/outils.ts";
+import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cadreAffiche, cheminSvg, decouper, deplacementImage, deplacer, limiterVue, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, zoomer, type Trace } from "../../src/lib/visu/outils.ts";
 
 test("un code a six caractères lisibles, et se relit tel quel", () => {
   for (let i = 0; i < 200; i++) {
@@ -72,4 +72,52 @@ test("les épaisseurs suivent la largeur de la photo", () => {
   assert.equal(epaisseur(1000, "stylo"), 8);
   assert.ok(epaisseur(1000, "surligneur") > epaisseur(1000, "stylo"));
   assert.equal(tailleEmoji(1000), 70);
+});
+
+test("le centre du zoom ne sort jamais de l'image", () => {
+  // sans zoom, rien à déplacer
+  assert.deepEqual(limiterVue(1, 0.4, -0.4), { zoom: 1, x: 0, y: 0 });
+  // zoom ×2 : la zone visible fait la moitié de l'image, son centre reste à ±0,25
+  assert.deepEqual(limiterVue(2, 0.9, -0.9), { zoom: 2, x: 0.25, y: -0.25 });
+  // zoom trop fort : ramené au maximum
+  assert.equal(limiterVue(50, 0, 0).zoom, 4);
+  let r = { ...REGLAGES_DEPART, zoom: 2 };
+  r = deplacer(r, 0.1, 0);
+  r = deplacer(r, 0.5, 0);
+  assert.equal(r.x, 0.25);
+  // on dézoome : le centre est ramené dans l'image
+  r = zoomer(r, -1);
+  assert.deepEqual([r.zoom, r.x], [1, 0]);
+});
+
+test("le zoom décalé : pourcentage pour une photo, pixels pour une vidéo", () => {
+  const r = { ...REGLAGES_DEPART, zoom: 2, x: 0.25, y: -0.1 };
+  assert.equal(styleImage(r).transform, "rotate(0deg) scale(2, 2) translate(-25%, 10%)");
+  assert.equal(styleImage(r, { largeur: 800, hauteur: 450 }).transform, "rotate(0deg) scale(2, 2) translate(-200px, 45px)");
+  assert.equal(styleImage({ ...REGLAGES_DEPART, zoom: 2 }).transform, "rotate(0deg) scale(2, 2)");
+});
+
+test("un glissement à l'écran se retrouve dans les axes de l'image, malgré rotation et miroir", () => {
+  assert.deepEqual(deplacementImage(0.1, 0.2, { quarts: 0, miroir: false }), { dx: 0.1, dy: 0.2 });
+  assert.deepEqual(deplacementImage(0.1, 0.2, { quarts: 2, miroir: false }), { dx: -0.1, dy: -0.2 });
+  assert.deepEqual(deplacementImage(0.1, 0.2, { quarts: 0, miroir: true }), { dx: -0.1, dy: 0.2 });
+  // un quart de tour : tirer vers la droite de l'écran = tirer vers le haut de l'image
+  assert.deepEqual(deplacementImage(0.1, 0, { quarts: 1, miroir: false }), { dx: 0, dy: -0.1 });
+});
+
+test("la taille de l'image d'une vidéo dans sa boîte", () => {
+  const c = cadreAffiche(1000, 400, 1920, 1080);
+  assert.equal(Math.round(c.largeur), 711);
+  assert.equal(c.hauteur, 400);
+  assert.equal(c.ouvert.y, 1);
+  assert.ok(Math.abs(c.ouvert.x - 1000 / 711.1111) < 1e-3);
+  assert.deepEqual(cadreAffiche(300, 600, 1920, 1080), { largeur: 300, hauteur: 168.75, ouvert: { x: 1, y: 600 / 168.75 } });
+  assert.deepEqual(cadreAffiche(300, 600, 0, 0), { largeur: 300, hauteur: 600, ouvert: { x: 1, y: 1 } });
+});
+
+test("pas de noir dans la boîte : le déplacement tient compte des bandes noires", () => {
+  // la boîte est 1,4 fois plus large que l'image : à ×2, l'image dépasse encore de (1 − 1,4/2)/2 = 0,15 de chaque côté
+  assert.equal(limiterVue(2, 0.9, 0, 4, { x: 1.4, y: 1 }).x, 0.15);
+  // à ×1,3 elle ne remplit pas la boîte : rien à déplacer
+  assert.equal(limiterVue(1.3, 0.9, 0, 4, { x: 1.4, y: 1 }).x, 0);
 });

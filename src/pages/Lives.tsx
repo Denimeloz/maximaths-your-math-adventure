@@ -75,7 +75,7 @@ const Lives = () => {
       <main className="container mx-auto max-w-4xl px-4 pb-14 pt-24">
         <header className="mb-6">
           <h1 className="flex items-center gap-3 font-display text-3xl font-semibold md:text-4xl">
-            <Video className="h-9 w-9 text-primary" aria-hidden="true" /> Lives
+            <Video className="h-9 w-9 text-primary" aria-hidden="true" /> MaxiLive
           </h1>
           <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
             Des séances en direct avec ton professeur : méthodes, exercices corrigés, questions. Choisis ta classe et rejoins le live à l'heure.
