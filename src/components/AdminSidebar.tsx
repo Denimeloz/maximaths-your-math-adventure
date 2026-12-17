@@ -49,6 +49,7 @@ import {
   Flag,
   Radio,
   Fingerprint,
+  BarChart3,
   ScanLine,
 } from 'lucide-react';
 
@@ -261,6 +262,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <Grid3x3 className="w-4 h-4 mr-2" />
                   <span>MaxiTables</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('suivi-eleves', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'suivi-eleves' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  <span>Suivi des élèves</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
