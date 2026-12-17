@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
+  Video,
   FolderOpen,
   BookOpen,
   Users,
@@ -109,6 +110,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
       { id: 'infos', label: 'Informations pour la classe', icon: Megaphone },
       { id: 'cours', label: 'Cours et chapitres', icon: BookOpen },
       { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
+      { id: 'lives', label: 'Lives', icon: Video },
       { id: 'classe-activite', label: 'Classe en activité', icon: Camera },
       { id: 'exercices-entrainement', label: 'Devoirs de maison', icon: Dumbbell },
       { id: 'activites', label: "Espace d'approfondissement", icon: Lightbulb },
@@ -131,6 +133,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
     { id: 'devoirs', label: 'Devoirs de niveaux', icon: ClipboardList },
     { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
     { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
+      { id: 'lives', label: 'Lives', icon: Video },
   ];
   if (level === '3eme') {
     base.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });
