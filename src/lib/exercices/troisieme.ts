@@ -66,7 +66,7 @@ function dessinRectangle(n: [string, string, string], a: number, b: number, labe
 
 const racine = (v: number) => `\\sqrt{${v}}`;
 
-function pythHypotenuse(h: Hasard): Question {
+export function pythHypotenuse(h: Hasard): Question {
   const n = parmi(h, NOMS_TRIANGLES);
   let a: number, b: number, c2: number;
   let v: number;
@@ -98,7 +98,7 @@ function pythHypotenuse(h: Hasard): Question {
   });
 }
 
-function pythCote(h: Hasard): Question {
+export function pythCote(h: Hasard): Question {
   const n = parmi(h, NOMS_TRIANGLES);
   const [A, B, C] = n;
   let jambe: number, autre: number, hyp: number;
@@ -160,7 +160,7 @@ function dessinTriangleTroisCotes(n: [string, string, string], ab: number, ac: n
   };
 }
 
-function pythReciproque(h: Hasard): Question {
+export function pythReciproque(h: Hasard): Question {
   const [A, B, C] = parmi(h, NOMS_TRIANGLES);
   const [x, y, z] = triple(h, 3);
   const rect = vrai(h);

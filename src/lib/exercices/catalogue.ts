@@ -1,6 +1,9 @@
 // Le catalogue des exercices interactifs : les chapitres de chaque classe et leurs séries.
 import { cleQuestion, genererSerieAvec, hasard, melanger, NB_QUESTIONS, parmi, type Chapitre, type Niveau, type Question } from "./commun.ts";
 import { chapitre as vecteurs } from "./vecteurs.ts";
+import { CHAPITRES_4EME } from "./quatrieme.ts";
+import { CHAPITRES_5EME } from "./cinquieme.ts";
+import { CHAPITRES_6EME } from "./sixieme.ts";
 import { CHAPITRES_3EME } from "./troisieme.ts";
 import { CHAPITRES_2NDE } from "./seconde.ts";
 import { CHAPITRES_1RE, CHAPITRES_1RE_STMG, CHAPITRES_1RE_TC } from "./premiere.ts";
@@ -12,9 +15,12 @@ const [secondDegre, derivation, suites, produitScalaire, probabilites] = CHAPITR
 // Dans l'ordre où on les rencontre dans l'année.
 const CHAPITRES_1RE_TOUS = [secondDegre, derivation, exponentielle, suites, trigonometrie1, produitScalaire, geometrie, probabilites, variables];
 
-export const CHAPITRES: Chapitre[] = [...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG, ...CHAPITRES_TERMINALE];
+export const CHAPITRES: Chapitre[] = [...CHAPITRES_6EME, ...CHAPITRES_5EME, ...CHAPITRES_4EME, ...CHAPITRES_3EME, vecteurs, ...CHAPITRES_2NDE, ...CHAPITRES_1RE_TOUS, ...CHAPITRES_1RE_TC, ...CHAPITRES_1RE_STMG, ...CHAPITRES_TERMINALE];
 
 export const NIVEAUX: { id: Niveau; titre: string }[] = [
+  { id: "6eme", titre: "6ème" },
+  { id: "5eme", titre: "5ème" },
+  { id: "4eme", titre: "4ème" },
   { id: "3eme", titre: "3ème" },
   { id: "seconde", titre: "Seconde" },
   { id: "premiere_spe", titre: "Première spé maths" },

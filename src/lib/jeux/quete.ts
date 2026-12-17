@@ -24,6 +24,42 @@ export interface Quete {
 export const SEUIL_GEMME = 4;
 
 export const QUETES: Partial<Record<Niveau, Quete>> = {
+  "6eme": {
+    niveau: "6eme",
+    titre: "La Quête des quatre gemmes",
+    histoire: "La clé du collège est brisée : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien de la clé.",
+    mondes: [
+      { chapitre: "decimaux-6e", nom: "Le jardin des décimaux", accroche: "Chiffres, arrondis et virgule : retrouve le bon rang.", gemme: "emeraude" },
+      { chapitre: "fractions-6e", nom: "La pâtisserie des fractions", accroche: "Parts, quantités et fractions égales : partage le gâteau sans te tromper.", gemme: "rubis" },
+      { chapitre: "operations-6e", nom: "L'atelier des opérations", accroche: "Priorités, divisions et problèmes : fais tourner les engrenages dans le bon ordre.", gemme: "topaze" },
+      { chapitre: "proportionnalite-6e", nom: "Le marché de la proportionnalité", accroche: "Prix, quatrième proportionnelle, pourcentages : marchande malin.", gemme: "saphir" },
+    ],
+    gardien: { nom: "Le gardien de la clé", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller la clé." },
+  },
+  "5eme": {
+    niveau: "5eme",
+    titre: "La Quête des quatre gemmes",
+    histoire: "Le globe de l'expédition est brisé : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte la gardienne du globe.",
+    mondes: [
+      { chapitre: "relatifs-5e", nom: "Le glacier des relatifs", accroche: "Positifs, négatifs, distances : ne perds pas le sens de la marche.", gemme: "saphir" },
+      { chapitre: "fractions-5e", nom: "Le canal des fractions", accroche: "Simplifier, comparer, additionner : fais passer chaque barque.", gemme: "emeraude" },
+      { chapitre: "litteral-5e", nom: "La bibliothèque des lettres", accroche: "Remplace x, réduis, applique les formules : déchiffre les grimoires.", gemme: "rubis" },
+      { chapitre: "geometrie-5e", nom: "Le temple des figures", accroche: "Angles, aires, volumes et symétrie : retrouve les mesures du temple.", gemme: "topaze" },
+    ],
+    gardien: { nom: "La gardienne du globe", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller le globe." },
+  },
+  "4eme": {
+    niveau: "4eme",
+    titre: "La Quête des quatre gemmes",
+    histoire: "La boussole du navigateur est brisée : ses quatre gemmes dorment dans quatre mondes. Traverse-les, rapporte les gemmes, puis affronte le gardien de la boussole.",
+    mondes: [
+      { chapitre: "relatifs-4e", nom: "L'île des puissances", accroche: "Signes, puissances de 10, écriture scientifique : garde le cap.", gemme: "topaze" },
+      { chapitre: "litteral-4e", nom: "Le chantier du calcul littéral", accroche: "Développer, factoriser, réduire : construis les bonnes expressions.", gemme: "rubis" },
+      { chapitre: "equations-4e", nom: "La balance des équations", accroche: "Garde la balance en équilibre pour isoler l'inconnue.", gemme: "emeraude" },
+      { chapitre: "pythagore-4e", nom: "Le phare du triangle rectangle", accroche: "Calcule les longueurs et reconnais les angles droits pour atteindre le phare.", gemme: "saphir" },
+    ],
+    gardien: { nom: "Le gardien de la boussole", accroche: "Une question de chaque monde. Il faut en réussir quatre sur cinq pour recoller la boussole." },
+  },
   "3eme": {
     niveau: "3eme",
     titre: "La Quête des quatre gemmes",

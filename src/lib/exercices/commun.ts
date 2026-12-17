@@ -109,7 +109,7 @@ export interface Exercice {
   description: string;
 }
 
-export type Niveau = "3eme" | "seconde" | "premiere_spe" | "premiere_tc" | "premiere_stmg" | "terminale";
+export type Niveau = "6eme" | "5eme" | "4eme" | "3eme" | "seconde" | "premiere_spe" | "premiere_tc" | "premiere_stmg" | "terminale";
 
 export interface Chapitre {
   id: string;
