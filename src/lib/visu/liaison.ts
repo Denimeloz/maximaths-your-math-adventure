@@ -52,6 +52,8 @@ export interface Commande {
   focus?: { x: number; y: number };
   /** Prendre et envoyer une photo (le professeur déclenche à distance, sans toucher le téléphone). */
   photo?: boolean;
+  /** Avec `photo` : l'image entière du direct, pour y reporter exactement ce qui a été dessiné dessus. */
+  plein?: boolean;
 }
 
 /** Ce que l'objectif du téléphone sait faire (rien de tout cela n'existe sur tous les téléphones). */

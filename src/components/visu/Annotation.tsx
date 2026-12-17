@@ -104,7 +104,8 @@ interface Barre {
   peutAnnuler: boolean;
   onAnnuler: () => void;
   onToutEffacer: () => void;
-  onEnregistrer: () => void;
+  /** Absent : pas de bouton d'enregistrement (la photo, elle, part avec ses annotations). */
+  onEnregistrer?: () => void;
 }
 
 export const BarreAnnotation = ({ outil, onOutil, peutAnnuler, onAnnuler, onToutEffacer, onEnregistrer }: Barre) => (
@@ -127,7 +128,7 @@ export const BarreAnnotation = ({ outil, onOutil, peutAnnuler, onAnnuler, onTout
     <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
     <Bouton titre="Annuler le dernier" disabled={!peutAnnuler} onClick={onAnnuler}><Undo2 className="h-4 w-4" aria-hidden="true" /></Bouton>
     <Bouton titre="Tout effacer" disabled={!peutAnnuler} onClick={onToutEffacer}><Trash2 className="h-4 w-4" aria-hidden="true" /></Bouton>
-    <Button type="button" size="sm" className="ml-auto gap-1.5" onClick={onEnregistrer}><Download className="h-4 w-4" aria-hidden="true" /> Enregistrer l'image</Button>
+    {onEnregistrer && <Button type="button" size="sm" className="ml-auto gap-1.5" onClick={onEnregistrer}><Download className="h-4 w-4" aria-hidden="true" /> Enregistrer l'image</Button>}
   </div>
 );
 

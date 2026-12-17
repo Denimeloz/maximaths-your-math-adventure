@@ -2,8 +2,12 @@
 import { ExternalLink, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageProfesseur from "@/components/visu/Professeur";
+import ChoixAppareil from "@/components/visu/ChoixAppareil";
+import { useModeLocal } from "@/components/visu/useModeLocal";
 
-export const VisuManager = () => (
+export const VisuManager = () => {
+  const mode = useModeLocal();
+  return (
   <div className="space-y-4">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -11,7 +15,9 @@ export const VisuManager = () => (
           <ScanLine className="h-6 w-6 text-primary" aria-hidden="true" /> MaxiVisu
         </h2>
         <p className="mt-1 max-w-2xl text-muted-foreground">
-          Scanne le QR code avec ton téléphone : il devient un visualiseur sans fil pour montrer au tableau une copie, un schéma ou une page de manuel, en photo ou en direct.
+          {mode.local
+            ? "Sur ce téléphone, la caméra s'ouvre directement : annote, prends des photos et montre-les, sans QR code."
+            : "Scanne le QR code avec ton téléphone : il devient un visualiseur sans fil pour montrer au tableau une copie, un schéma ou une page de manuel, en photo ou en direct."}
         </p>
       </div>
       <Button asChild variant="outline" size="sm" className="gap-1.5">
@@ -20,6 +26,8 @@ export const VisuManager = () => (
         </a>
       </Button>
     </header>
-    <PageProfesseur />
+    {mode.peutChoisir && <ChoixAppareil parQr={mode.parQr} onBasculer={mode.basculer} />}
+    {mode.pret && <PageProfesseur key={mode.local ? "local" : "qr"} local={mode.local} />}
   </div>
-);
+  );
+};

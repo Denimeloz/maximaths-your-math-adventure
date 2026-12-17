@@ -1,7 +1,7 @@
 // node --test tests/visu/*.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cadreAffiche, cheminSvg, decouper, deplacementImage, deplacer, deplacerProjecteur, limiterVue, PROJECTEUR_DEPART, redimensionnerProjecteur, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, zoomer, type Trace } from "../../src/lib/visu/outils.ts";
+import { ALPHABET_CODE, REGLAGES_DEPART, assembler, cadreAffiche, cheminSvg, decouper, deplacementImage, deplacer, deplacerProjecteur, limiterVue, PROJECTEUR_DEPART, redimensionnerProjecteur, epaisseur, lireCode, nouveauCode, styleImage, tailleEmoji, tailleReduite, tourner, traceTouchee, transformerTraces, zoomer, EMOJIS, type Trace } from "../../src/lib/visu/outils.ts";
 
 test("un code a six caractères lisibles, et se relit tel quel", () => {
   for (let i = 0; i < 200; i++) {
@@ -129,4 +129,26 @@ test("l'éclat s'ajoute au filtre, et le projecteur reste dans l'écran", () => 
   assert.deepEqual([p.x, p.y], [0.5, 0]);
   const q = redimensionnerProjecteur(PROJECTEUR_DEPART, 5, -5);
   assert.deepEqual([q.l, q.h], [0.75, 0.08]);
+});
+
+test("les traces du direct passent dans la photo au même endroit, à l'échelle", () => {
+  const traces: Trace[] = [
+    { genre: "trait", couleur: "#dc2626", largeur: 10, opacite: 1, points: [[100, 50], [200, 150]] },
+    { genre: "emoji", emoji: "✅", x: 480, y: 270, taille: 40 },
+  ];
+  // la photo fait deux fois la taille de l'image du direct
+  const [trait, emoji] = transformerTraces(traces, { kx: 2, ky: 2 });
+  assert.deepEqual(trait, { genre: "trait", couleur: "#dc2626", largeur: 20, opacite: 1, points: [[200, 100], [400, 300]] });
+  assert.deepEqual(emoji, { genre: "emoji", emoji: "✅", x: 960, y: 540, taille: 80 });
+  // l'original n'est pas modifié
+  assert.deepEqual((traces[1] as { x: number }).x, 480);
+});
+
+test("un recadrage décale puis met à l'échelle", () => {
+  const [e] = transformerTraces([{ genre: "emoji", emoji: "❌", x: 600, y: 400, taille: 30 }], { dx: -400, dy: -300, kx: 2, ky: 2 });
+  assert.deepEqual(e, { genre: "emoji", emoji: "❌", x: 400, y: 200, taille: 60 });
+});
+
+test("la coupe et les coches font partie des émojis", () => {
+  for (const e of ["🏆", "✅", "❌", "✔️"]) assert.ok((EMOJIS as readonly string[]).includes(e), e);
 });
