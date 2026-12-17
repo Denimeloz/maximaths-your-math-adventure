@@ -1,7 +1,7 @@
 // node --test tests/visu/*.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { redresser, trouverFeuille, type Pixels, type Point } from "../../src/lib/visu/redresser.ts";
+import { effetScanner, quadrilatereValide, redresser, trouverFeuille, type Pixels, type Point } from "../../src/lib/visu/redresser.ts";
 
 function dedans([x, y]: Point, q: Point[]): boolean {
   let signe = 0;
@@ -62,4 +62,36 @@ test("la feuille remise à plat est un rectangle clair aux bonnes proportions", 
     }
   }
   assert.ok(table < plat.width * plat.height * 0.01, `${table} pixels de table dans la feuille`);
+});
+
+test("l'effet scanner rend le fond blanc malgré l'ombre et garde l'écriture", () => {
+  const w = 300, h = 200;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const encre = (x: number, y: number) => y % 40 > 16 && y % 40 < 22 && x > 30 && x < 270;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const papier = 120 + (x / w) * 120; // de plus en plus clair vers la droite : une ombre
+      const v = encre(x, y) ? papier * 0.35 : papier;
+      const o = (y * w + x) * 4;
+      data[o] = data[o + 1] = data[o + 2] = v;
+      data[o + 3] = 255;
+    }
+  }
+  const sortie = effetScanner({ data, width: w, height: h });
+  let fondMin = 255, encreMax = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = sortie.data[(y * w + x) * 4];
+      if (encre(x, y)) {
+        if (x > 40 && x < 260) encreMax = Math.max(encreMax, v);
+      } else if (y % 40 < 8 && x > 10 && x < 290) fondMin = Math.min(fondMin, v);
+    }
+  }
+  assert.ok(fondMin > 225, `le fond reste à ${fondMin}`);
+  assert.ok(encreMax < 110, `l'encre monte à ${encreMax}`);
+});
+
+test("des coins croisés ne sont pas une feuille", () => {
+  assert.equal(quadrilatereValide([[0, 0], [100, 0], [100, 80], [0, 80]]), true);
+  assert.equal(quadrilatereValide([[100, 0], [0, 0], [100, 80], [0, 80]]), false);
 });

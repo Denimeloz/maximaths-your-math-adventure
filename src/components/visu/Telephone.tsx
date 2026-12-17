@@ -28,6 +28,7 @@ const PageTelephone = ({ code }: { code: string }) => {
   const cadre = useCadre(video, true);
   const pointeurs = useRef(new Map<number, { x: number; y: number }>());
   const geste = useRef<{ distance: number; zoom: number } | null>(null);
+  const declencher = useRef<() => void>(() => undefined);
   const appui = useRef<{ x: number; y: number; bouge: boolean } | null>(null);
   const [anneau, setAnneau] = useState<{ x: number; y: number; cle: number } | null>(null);
 
@@ -52,6 +53,7 @@ const PageTelephone = ({ code }: { code: string }) => {
           onCommande: (c) => {
             // l'ordinateur commande l'objectif : le zoom demandé s'affiche aussi ici
             if (c.zoom !== undefined) setVue({ zoom: c.zoom, x: 0, y: 0 });
+            if (c.photo) declencher.current();
             void appliquerCommande(camera.getVideoTracks()[0] ?? null, c);
           },
         });
@@ -74,17 +76,36 @@ const PageTelephone = ({ code }: { code: string }) => {
     if (!v || !l || !v.videoWidth) return;
     setEnvoi("en cours");
     try {
-      // zoom numérique : la photo est ce qu'on voit à l'écran (la zone recadrée) ; zoom matériel : l'image est déjà zoomée
-      const z = materiel ? 1 : vue.zoom;
-      const sl = v.videoWidth / z;
-      const sh = v.videoHeight / z;
-      const sx = (0.5 + (materiel ? 0 : vue.x)) * v.videoWidth - sl / 2;
-      const sy = (0.5 + (materiel ? 0 : vue.y)) * v.videoHeight - sh / 2;
-      const { largeur, hauteur } = tailleReduite(sl, sh);
       const toile = document.createElement("canvas");
-      toile.width = largeur;
-      toile.height = hauteur;
-      toile.getContext("2d")!.drawImage(v, sx, sy, sl, sh, 0, 0, largeur, hauteur);
+      // haute résolution : l'appareil photo complet du téléphone (quand le navigateur le permet et que le zoom n'est pas un recadrage)
+      const piste = flux.current?.getVideoTracks()[0];
+      const Capture = (window as unknown as { ImageCapture?: new (p: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } }).ImageCapture;
+      let fait = false;
+      if (piste && Capture && (materiel || vue.zoom === 1)) {
+        try {
+          const image = await createImageBitmap(await new Capture(piste).takePhoto());
+          const { largeur, hauteur } = tailleReduite(image.width, image.height, 2400);
+          toile.width = largeur;
+          toile.height = hauteur;
+          toile.getContext("2d")!.drawImage(image, 0, 0, largeur, hauteur);
+          image.close();
+          fait = true;
+        } catch {
+          // pas de photo haute résolution : on prend l'image de la vidéo
+        }
+      }
+      if (!fait) {
+        // zoom numérique : la photo est ce qu'on voit à l'écran (la zone recadrée) ; zoom matériel : l'image est déjà zoomée
+        const z = materiel ? 1 : vue.zoom;
+        const sl = v.videoWidth / z;
+        const sh = v.videoHeight / z;
+        const sx = (0.5 + (materiel ? 0 : vue.x)) * v.videoWidth - sl / 2;
+        const sy = (0.5 + (materiel ? 0 : vue.y)) * v.videoHeight - sh / 2;
+        const { largeur, hauteur } = tailleReduite(sl, sh, 2400);
+        toile.width = largeur;
+        toile.height = hauteur;
+        toile.getContext("2d")!.drawImage(v, sx, sy, sl, sh, 0, 0, largeur, hauteur);
+      }
       const jpeg = await new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Photo impossible"))), "image/jpeg", 0.85));
       await l.envoyerPhoto(jpeg);
       setEnvoi("envoyee");
@@ -94,6 +115,8 @@ const PageTelephone = ({ code }: { code: string }) => {
       setErreur(e instanceof Error ? e.message : "L'envoi a échoué.");
     }
   };
+
+  declencher.current = () => void photographier();
 
   const basculerDirect = async () => {
     const suite = !direct;

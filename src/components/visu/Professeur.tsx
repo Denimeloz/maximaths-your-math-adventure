@@ -3,16 +3,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  ChevronLeft, ChevronRight, Columns2, Contrast, Crosshair, EyeOff, FileDown, FlipHorizontal2, Loader2, Maximize, Maximize2, Minimize2, MonitorUp, Pencil,
+  Camera, ChevronLeft, ChevronRight, Columns2, Contrast, Crosshair, EyeOff, FileDown, FlipHorizontal2, Loader2, Maximize, Maximize2, Minimize2, MonitorUp, Pencil,
   Radio, RefreshCw, RotateCw, Scan, ScanText, Snowflake, Smartphone, Sun, SunMedium, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BarreAnnotation } from "@/components/visu/Annotation";
+import Redressement from "@/components/visu/Redressement";
 import ContenuScene, { CLE_DIRECT, type Photo, type Vue } from "@/components/visu/ContenuScene";
 import { type Cadre } from "@/components/visu/useCadre";
 import { Professeur, type Capacites, type EtatLiaison } from "@/lib/visu/liaison";
 import { enregistrerPdf, telechargerPhoto } from "@/lib/visu/export";
-import { redresser, trouverFeuille } from "@/lib/visu/redresser";
+import { effetScanner, redresser, trouverFeuille, type Quadrilatere } from "@/lib/visu/redresser";
 import {
   ECLAT_MAX, ECLAT_MIN, OUTIL_DEPART, PROJECTEUR_DEPART, REGLAGES_DEPART, deplacementImage, deplacer, limiterVue, nouveauCode, tourner, zoomer,
   type Ouvert, type Outil as OutilDessin, type Projecteur, type Reglages, type Trace,
@@ -61,6 +62,7 @@ const PageProfesseur = () => {
   const [fenetre, setFenetre] = useState<Window | null>(null);
   const [lecture, setLecture] = useState<{ etat: "en cours" | "fini"; texte: string } | null>(null);
   const [occupe, setOccupe] = useState("");
+  const [ajuster, setAjuster] = useState<{ photoId: number; coins: Quadrilatere | null } | null>(null);
   const scene = useRef<HTMLDivElement>(null);
   const zone = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -146,6 +148,14 @@ const PageProfesseur = () => {
     return () => window.clearInterval(veille);
   }, [fenetre]);
   useEffect(() => () => fenetre?.close(), [fenetre]);
+
+  // raccourcis : espace = photo, flèches = changer de photo, R = rideau, P = projecteur, Échap = sortir du plein écran
+  const raccourcis = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => raccourcis.current(e);
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, []);
 
   const photoVue = vue.genre === "photo" ? photos.find((p) => p.id === vue.id) : undefined;
   const cleTraces = photoVue ? photoVue.id : CLE_DIRECT;
@@ -281,17 +291,23 @@ const PageProfesseur = () => {
     return { toile, pixels: g.getImageData(0, 0, toile.width, toile.height) };
   };
 
+  // 1. la détection propose les quatre coins, 2. le professeur les ajuste, 3. la feuille est remise à plat
   const redresserPhoto = () =>
     photoVue &&
     tout(async () => {
       setInfo("");
       const { pixels } = await pixelsDe(photoVue);
-      const coins = trouverFeuille(pixels);
-      if (!coins) {
-        setInfo("Je n'ai pas trouvé de feuille nette. Pose-la sur un fond plus sombre, en gardant ses quatre coins dans l'image.");
-        return;
-      }
-      const plat = redresser(pixels, coins);
+      setAjuster({ photoId: photoVue.id, coins: trouverFeuille(pixels) });
+    }, "Recherche de la feuille…");
+
+  const validerRedressement = (coins: Quadrilatere, scanner: boolean) => {
+    const photo = photos.find((p) => p.id === ajuster?.photoId);
+    if (!photo) return;
+    setAjuster(null);
+    void tout(async () => {
+      const { pixels } = await pixelsDe(photo);
+      let plat = redresser(pixels, coins);
+      if (scanner) plat = effetScanner(plat);
       const toile = document.createElement("canvas");
       toile.width = plat.width;
       toile.height = plat.height;
@@ -300,6 +316,7 @@ const PageProfesseur = () => {
       ajouter(blob);
       setInfo("Feuille redressée : elle est ajoutée comme nouvelle photo.");
     }, "Redressement…");
+  };
 
   const lireTexte = () =>
     photoVue &&
@@ -336,9 +353,22 @@ const PageProfesseur = () => {
     setFenetre(f);
   };
 
+  raccourcis.current = (e) => {
+    const cible = e.target as HTMLElement | null;
+    if (e.ctrlKey || e.metaKey || e.altKey || cible?.closest("input, textarea, select, button, [contenteditable]")) return;
+    if (e.key === " " && etat === "connecte") {
+      e.preventDefault();
+      declencherPhoto();
+    } else if (e.key === "ArrowLeft" && photoVue) aller(indexPhoto - 1);
+    else if (e.key === "ArrowRight" && photoVue) aller(indexPhoto + 1);
+    else if (e.key.toLowerCase() === "r") setRideau((x) => !x);
+    else if (e.key.toLowerCase() === "p") setProjecteur((p) => (p ? null : PROJECTEUR_DEPART));
+  };
+
   const lien = `${window.location.origin}/visu?code=${code}`;
   const hauteurPhoto = pleinEcran ? "max-h-[calc(100vh-9rem)]" : grand ? "max-h-[78vh]" : "max-h-[62vh]";
   const message = etat === "connecte" ? "Prends une photo avec le téléphone, ou passe en Direct : l'image s'affiche ici." : "Scanne le QR code avec le téléphone pour commencer.";
+  const declencherPhoto = () => liaison.current?.commande({ photo: true });
   const annotable = vue.genre === "direct" ? !!flux : !!photoVue;
   const peutComparer = photos.length > (photoVue ? 1 : 0);
 
@@ -360,6 +390,7 @@ const PageProfesseur = () => {
         </div>
 
         <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Outils d'affichage">
+          <Outil titre="Photo" disabled={etat !== "connecte"} onClick={declencherPhoto}><Camera className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Zoom +" onClick={() => zoomerVue(1, true)}><ZoomIn className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Zoom −" onClick={() => zoomerVue(-1, true)}><ZoomOut className="h-4 w-4" aria-hidden="true" /></Outil>
           <Outil titre="Tourner" onClick={() => setReglages(tourner)}><RotateCw className="h-4 w-4" aria-hidden="true" /></Outil>
@@ -381,6 +412,11 @@ const PageProfesseur = () => {
           <Outil titre={pleinEcran ? "Quitter le plein écran" : "Plein écran"} onClick={basculerPleinEcran}><Maximize className="h-4 w-4" aria-hidden="true" /></Outil>
           {flux && vue.genre !== "direct" && <Outil titre="Retour au direct" onClick={() => setVue({ genre: "direct" })}><Radio className="h-4 w-4" aria-hidden="true" /></Outil>}
         </div>
+
+        {ajuster && (() => {
+          const p = photos.find((x) => x.id === ajuster.photoId);
+          return p ? <Redressement photo={p} coinsDepart={ajuster.coins} onValider={validerRedressement} onAnnuler={() => setAjuster(null)} /> : null;
+        })()}
 
         {lumiere && (
           <div className="grid gap-3 rounded-2xl border-2 border-border bg-card p-3 sm:grid-cols-2" role="group" aria-label="Réglages de la lumière">
@@ -488,6 +524,7 @@ const PageProfesseur = () => {
             </Button>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">Raccourcis : espace pour prendre une photo à distance, flèches pour changer de photo, R pour le rideau, P pour le projecteur.</p>
         <p className="text-xs text-muted-foreground">Rien n'est envoyé ni enregistré sur un serveur : les photos restent dans cette page et disparaissent quand tu la fermes, sauf celles que tu enregistres toi-même sur ton appareil.</p>
       </aside>
 
