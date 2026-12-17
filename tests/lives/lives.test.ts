@@ -62,3 +62,14 @@ test("le champ date et heure aller-retour", () => {
   assert.equal(depuisSaisie("23/12/2026 15:00"), null);
   assert.equal(depuisSaisie("2026-13-45T99:00"), null);
 });
+
+test("le replay n'est proposé qu'une fois le live terminé, et seulement avec un lien https valide", async () => {
+  const { replayDisponible } = await import("../../src/lib/lives/lives.ts");
+  const l = { ...live("2026-12-23T15:00:00Z", 60), replay_link: "https://youtube.com/watch?v=abc" };
+  assert.equal(replayDisponible(l, new Date("2026-12-23T15:30:00Z")), null);
+  assert.equal(replayDisponible(l, new Date("2026-12-23T16:00:01Z")), "https://youtube.com/watch?v=abc");
+  assert.equal(replayDisponible({ ...l, replay_link: null }, new Date("2026-12-24T10:00:00Z")), null);
+  assert.equal(replayDisponible({ ...l, replay_link: undefined }, new Date("2026-12-24T10:00:00Z")), null);
+  assert.equal(replayDisponible({ ...l, replay_link: "javascript:alert(1)" }, new Date("2026-12-24T10:00:00Z")), null);
+  assert.equal(replayDisponible({ ...l, replay_link: "http://exemple.org/x" }, new Date("2026-12-24T10:00:00Z")), null);
+});

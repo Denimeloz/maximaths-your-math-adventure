@@ -9,7 +9,7 @@ import { LEVEL_IDS, LEVEL_LABELS, levelLabel } from "@/lib/levels";
 import { enregistrerLive, livesAdmin, supprimerLive } from "@/lib/lives/api";
 import { dateLongue, depuisSaisie, dureeCourte, lienValide, versSaisie, type Live } from "@/lib/lives/lives";
 
-const VIDE = { level: "3eme", title: "", description: "", saisie: "", duree: 60, link: "", publie: true };
+const VIDE = { level: "3eme", title: "", description: "", saisie: "", duree: 60, link: "", replay: "", publie: true };
 
 /** Les classes qui ont une page de cours : « Première » seule est remplacée par ses trois parcours. */
 const CLASSES = LEVEL_IDS.filter((id) => id !== "premiere");
@@ -31,7 +31,7 @@ export const LivesManager = () => {
 
   const ouvrir = (l?: Live) => {
     setEdition({ id: l?.id ?? null });
-    setForm(l ? { level: l.level, title: l.title, description: l.description ?? "", saisie: versSaisie(l.starts_at), duree: l.duration_minutes, link: l.link, publie: l.is_published } : VIDE);
+    setForm(l ? { level: l.level, title: l.title, description: l.description ?? "", saisie: versSaisie(l.starts_at), duree: l.duration_minutes, link: l.link, replay: l.replay_link ?? "", publie: l.is_published } : VIDE);
   };
 
   const valider = async () => {
@@ -39,10 +39,14 @@ export const LivesManager = () => {
     if (!form.title.trim()) return toast({ title: "Il manque le titre", variant: "destructive" });
     if (!debut) return toast({ title: "Il manque la date et l'heure", variant: "destructive" });
     if (!lienValide(form.link)) return toast({ title: "Le lien doit commencer par https://", variant: "destructive" });
+    if (form.replay.trim() && !lienValide(form.replay)) return toast({ title: "Le lien du replay doit commencer par https://", variant: "destructive" });
+    // Le replay n'est envoyé que s'il est rempli ou s'il faut l'effacer : tant que la base n'a pas la colonne, rien ne casse
+    const replay = form.replay.trim() || null;
+    const aEffacer = !replay && !!lives.find((x) => x.id === edition?.id)?.replay_link;
     try {
       await enregistrerLive(edition?.id ?? null, {
         level: form.level, title: form.title.trim(), description: form.description.trim() || null, starts_at: debut,
-        duration_minutes: Math.min(360, Math.max(5, Math.round(form.duree) || 60)), link: form.link.trim(), is_published: form.publie,
+        duration_minutes: Math.min(360, Math.max(5, Math.round(form.duree) || 60)), link: form.link.trim(), is_published: form.publie, ...(replay || aEffacer ? { replay_link: replay } : {}),
       });
       toast({ title: "Live enregistré" });
       setEdition(null);
@@ -89,6 +93,9 @@ export const LivesManager = () => {
           </div>
           <label className="block text-sm font-semibold">Lien de la séance (https)
             <Input value={form.link} maxLength={500} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://meet.google.com/..." className="mt-1" />
+          </label>
+          <label className="block text-sm font-semibold">Lien du replay, à ajouter après la séance (https, facultatif)
+            <Input value={form.replay} maxLength={500} onChange={(e) => setForm({ ...form, replay: e.target.value })} placeholder="https://youtube.com/..." className="mt-1" />
           </label>
           <label className="block text-sm font-semibold">Description (facultatif)
             <Textarea value={form.description} maxLength={600} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1" />

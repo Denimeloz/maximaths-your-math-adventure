@@ -1,19 +1,20 @@
 // Les lives : les séances en direct annoncées par le professeur, classe par classe. Le lien s'ouvre un quart d'heure avant.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarClock, ExternalLink, Loader2, Video } from "lucide-react";
+import { CalendarClock, ExternalLink, Loader2, PlayCircle, Video } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PageTheme from "@/components/PageTheme";
 import OngletsClasses from "@/components/classes/OngletsClasses";
 import { Button } from "@/components/ui/button";
 import { livesDeLaClasse } from "@/lib/lives/api";
-import { AVANT_MINUTES, dateLongue, dureeCourte, ranger, rejoignable, statutLive, type Live } from "@/lib/lives/lives";
+import { AVANT_MINUTES, dateLongue, dureeCourte, ranger, rejoignable, replayDisponible, statutLive, type Live } from "@/lib/lives/lives";
 import { NIVEAUX_JEU, niveauJeuDepuis, type NiveauJeu } from "@/lib/jeux/enquetes";
 import { cn } from "@/lib/utils";
 
 const Carte = ({ live, maintenant }: { live: Live; maintenant: Date }) => {
   const statut = statutLive(live, maintenant);
+  const replay = replayDisponible(live, maintenant);
   return (
     <li className={cn("card-sticker flex flex-col gap-2 bg-card p-5", statut === "en-cours" && "ring-4 ring-primary", statut === "termine" && "opacity-70")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -31,6 +32,13 @@ const Carte = ({ live, maintenant }: { live: Live; maintenant: Date }) => {
         </Button>
       ) : statut === "a-venir" ? (
         <p className="text-sm text-muted-foreground">Le lien s'ouvre {AVANT_MINUTES} minutes avant le début.</p>
+      ) : replay ? (
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted-foreground">Ce live est terminé.</p>
+          <Button asChild size="lg" variant="outline" className="w-fit gap-2">
+            <a href={replay} target="_blank" rel="noopener noreferrer"><PlayCircle className="h-5 w-5" aria-hidden="true" /> Revoir le live <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
+          </Button>
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground">Ce live est terminé.</p>
       )}

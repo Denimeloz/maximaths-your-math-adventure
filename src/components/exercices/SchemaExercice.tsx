@@ -19,8 +19,14 @@ const DECALAGES: Record<string, [number, number, "start" | "middle" | "end"]> = 
 };
 
 const DessinGeo = ({ d }: { d: Dessin }) => {
-  const xs = [...d.points.map((p) => p.x), ...d.segments.flatMap((s) => [s.de[0], s.vers[0]])];
-  const ys = [...d.points.map((p) => p.y), ...d.segments.flatMap((s) => [s.de[1], s.vers[1]])];
+  const xs = [
+    ...d.points.map((p) => p.x), ...d.segments.flatMap((s) => [s.de[0], s.vers[0]]),
+    ...(d.cercles ?? []).flatMap((c) => [c.cx - c.r, c.cx + c.r]), ...(d.ellipses ?? []).flatMap((e) => [e.cx - e.rx, e.cx + e.rx]),
+  ];
+  const ys = [
+    ...d.points.map((p) => p.y), ...d.segments.flatMap((s) => [s.de[1], s.vers[1]]),
+    ...(d.cercles ?? []).flatMap((c) => [c.cy - c.r, c.cy + c.r]), ...(d.ellipses ?? []).flatMap((e) => [e.cy - e.ry, e.cy + e.ry]),
+  ];
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
   const y0 = Math.min(...ys);
@@ -38,6 +44,18 @@ const DessinGeo = ({ d }: { d: Dessin }) => {
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[460px] select-none rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" role="img" aria-label="Figure de l’exercice">
+      {(d.cercles ?? []).map((c, i) => <circle key={`c${i}`} cx={X(c.cx)} cy={Y(c.cy)} r={c.r * u} fill="none" stroke={COULEURS.noir} strokeWidth={2.6} />)}
+      {(d.ellipses ?? []).map((e, i) => {
+        const g = `${X(e.cx - e.rx)},${Y(e.cy)}`;
+        const dr = `${X(e.cx + e.rx)},${Y(e.cy)}`;
+        if (!e.fond) return <ellipse key={`e${i}`} cx={X(e.cx)} cy={Y(e.cy)} rx={e.rx * u} ry={e.ry * u} fill="none" stroke={COULEURS.noir} strokeWidth={2.6} />;
+        return (
+          <g key={`e${i}`} fill="none" stroke={COULEURS.noir} strokeWidth={2.6}>
+            <path d={`M${g} A${e.rx * u},${e.ry * u} 0 0 0 ${dr}`} />
+            <path d={`M${g} A${e.rx * u},${e.ry * u} 0 0 1 ${dr}`} strokeDasharray="7 6" />
+          </g>
+        );
+      })}
       {d.segments.map((s, i) => {
         const couleur = COULEURS[s.couleur ?? "noir"];
         return <line key={i} x1={X(s.de[0])} y1={Y(s.de[1])} x2={X(s.vers[0])} y2={Y(s.vers[1])} stroke={couleur} strokeWidth={2.6} strokeLinecap="round" strokeDasharray={s.pointille ? "7 6" : undefined} />;
@@ -52,6 +70,26 @@ const DessinGeo = ({ d }: { d: Dessin }) => {
         const p2: [number, number] = [X(a.sommet[0]) + (v2[0] / n2) * taille, Y(a.sommet[1]) + (v2[1] / n2) * taille];
         const coin: [number, number] = [p1[0] + p2[0] - X(a.sommet[0]), p1[1] + p2[1] - Y(a.sommet[1])];
         return <polyline key={i} points={`${p1[0]},${p1[1]} ${coin[0]},${coin[1]} ${p2[0]},${p2[1]}`} fill="none" stroke={COULEURS.noir} strokeWidth={1.8} />;
+      })}
+      {(d.arcsAngle ?? []).map((a, i) => {
+        const sx = X(a.sommet[0]);
+        const sy = Y(a.sommet[1]);
+        const ta = Math.atan2(Y(a.a[1]) - sy, X(a.a[0]) - sx);
+        const tb = Math.atan2(Y(a.b[1]) - sy, X(a.b[0]) - sx);
+        let ecart = tb - ta;
+        while (ecart > Math.PI) ecart -= 2 * Math.PI;
+        while (ecart <= -Math.PI) ecart += 2 * Math.PI;
+        const r = 26;
+        const tm = ta + ecart / 2;
+        const interrogation = a.label === "?";
+        return (
+          <g key={`a${i}`}>
+            <path d={`M${sx + r * Math.cos(ta)},${sy + r * Math.sin(ta)} A${r},${r} 0 0 ${ecart > 0 ? 1 : 0} ${sx + r * Math.cos(tb)},${sy + r * Math.sin(tb)}`} fill="none" stroke={COULEURS.orange} strokeWidth={2.2} />
+            <text x={sx + (r + 16) * Math.cos(tm)} y={sy + (r + 16) * Math.sin(tm) + 5} textAnchor="middle" fontSize={interrogation ? 20 : 14} fontWeight={700} fill={interrogation ? COULEURS.orange : "#334155"} stroke="#fff" strokeWidth={4} paintOrder="stroke">
+              {a.label}
+            </text>
+          </g>
+        );
       })}
       {d.segments.map((s, i) => {
         if (!s.label) return null;
