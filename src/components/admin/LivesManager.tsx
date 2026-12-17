@@ -5,20 +5,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { LEVEL_IDS, LEVEL_LABELS, levelLabel } from "@/lib/levels";
 import { enregistrerLive, livesAdmin, supprimerLive } from "@/lib/lives/api";
 import { dateLongue, depuisSaisie, dureeCourte, lienValide, versSaisie, type Live } from "@/lib/lives/lives";
 
-const VIDE = { title: "", description: "", saisie: "", duree: 60, link: "", publie: true };
+const VIDE = { level: "3eme", title: "", description: "", saisie: "", duree: 60, link: "", publie: true };
 
-export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
+/** Les classes qui ont une page de cours : « Première » seule est remplacée par ses trois parcours. */
+const CLASSES = LEVEL_IDS.filter((id) => id !== "premiere");
+
+export const LivesManager = () => {
   const { toast } = useToast();
   const [lives, setLives] = useState<Live[]>([]);
   const [edition, setEdition] = useState<{ id: string | null } | null>(null);
   const [form, setForm] = useState(VIDE);
 
   const charger = useCallback(() => {
-    livesAdmin(filterLevel).then(setLives, (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }));
-  }, [filterLevel, toast]);
+    livesAdmin().then(setLives, (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }));
+  }, [toast]);
 
   useEffect(() => {
     setEdition(null);
@@ -27,7 +31,7 @@ export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
 
   const ouvrir = (l?: Live) => {
     setEdition({ id: l?.id ?? null });
-    setForm(l ? { title: l.title, description: l.description ?? "", saisie: versSaisie(l.starts_at), duree: l.duration_minutes, link: l.link, publie: l.is_published } : VIDE);
+    setForm(l ? { level: l.level, title: l.title, description: l.description ?? "", saisie: versSaisie(l.starts_at), duree: l.duration_minutes, link: l.link, publie: l.is_published } : VIDE);
   };
 
   const valider = async () => {
@@ -37,7 +41,7 @@ export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
     if (!lienValide(form.link)) return toast({ title: "Le lien doit commencer par https://", variant: "destructive" });
     try {
       await enregistrerLive(edition?.id ?? null, {
-        level: filterLevel, title: form.title.trim(), description: form.description.trim() || null, starts_at: debut,
+        level: form.level, title: form.title.trim(), description: form.description.trim() || null, starts_at: debut,
         duration_minutes: Math.min(360, Math.max(5, Math.round(form.duree) || 60)), link: form.link.trim(), is_published: form.publie,
       });
       toast({ title: "Live enregistré" });
@@ -67,6 +71,11 @@ export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
 
       {edition && (
         <div className="space-y-3 rounded-2xl border-2 border-border bg-card p-4">
+          <label className="block text-sm font-semibold">Classe
+            <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} className="mt-1 block h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+              {CLASSES.map((id) => <option key={id} value={id}>{LEVEL_LABELS[id]}</option>)}
+            </select>
+          </label>
           <label className="block text-sm font-semibold">Titre
             <Input value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Revoir les équations" className="mt-1" />
           </label>
@@ -102,7 +111,7 @@ export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
                 {l.is_published ? <Eye className="h-4 w-4 text-emerald-600" aria-label="Visible" /> : <EyeOff className="h-4 w-4 text-muted-foreground" aria-label="Masqué" />}
                 {l.title}
               </p>
-              <p className="text-sm text-muted-foreground">{dateLongue(l.starts_at)} · {dureeCourte(l.duration_minutes)}</p>
+              <p className="text-sm text-muted-foreground">{levelLabel(l.level)} · {dateLongue(l.starts_at)} · {dureeCourte(l.duration_minutes)}</p>
             </div>
             <div className="flex gap-1">
               <Button variant="outline" size="sm" onClick={() => ouvrir(l)} aria-label={`Modifier ${l.title}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>
@@ -110,7 +119,7 @@ export const LivesManager = ({ filterLevel }: { filterLevel: string }) => {
             </div>
           </li>
         ))}
-        {!lives.length && <li className="text-sm text-muted-foreground">Aucun live annoncé pour cette classe.</li>}
+        {!lives.length && <li className="text-sm text-muted-foreground">Aucun live annoncé pour le moment.</li>}
       </ul>
     </div>
   );
