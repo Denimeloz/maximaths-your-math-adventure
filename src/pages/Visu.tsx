@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PageProfesseur from "@/components/visu/Professeur";
 import PageTelephone from "@/components/visu/Telephone";
+import ChoixAppareil from "@/components/visu/ChoixAppareil";
+import { useModeLocal } from "@/components/visu/useModeLocal";
 import { LONGUEUR_CODE, lireCode } from "@/lib/visu/outils";
 
 const Visu = () => {
@@ -17,6 +19,7 @@ const Visu = () => {
   const code = lireCode(params.get("code"));
   const [saisie, setSaisie] = useState("");
   const aSaisi = params.has("code");
+  const mode = useModeLocal();
 
   if (code) return <PageTelephone code={code} />;
 
@@ -33,9 +36,10 @@ const Visu = () => {
           </p>
         </header>
 
-        <PageProfesseur />
+        {mode.peutChoisir && <div className="mb-3"><ChoixAppareil parQr={mode.parQr} onBasculer={mode.basculer} /></div>}
+        {mode.pret && <PageProfesseur key={mode.local ? "local" : "qr"} local={mode.local} />}
 
-        <form className="mt-8 flex max-w-md flex-wrap items-end gap-2 rounded-2xl border-2 border-border bg-card p-3"
+        {!mode.local && <form className="mt-8 flex max-w-md flex-wrap items-end gap-2 rounded-2xl border-2 border-border bg-card p-3"
           onSubmit={(e) => { e.preventDefault(); const c = lireCode(saisie); if (c) navigate(`/visu?code=${c}`); }}>
           <label className="min-w-0 flex-1 text-sm font-semibold">
             Sur le téléphone : tape le code affiché
@@ -43,7 +47,7 @@ const Visu = () => {
           </label>
           <Button type="submit" disabled={!lireCode(saisie)}>Connecter</Button>
           {aSaisi && <p role="alert" className="w-full text-sm text-destructive">Ce code n'est pas valide : il a six caractères.</p>}
-        </form>
+        </form>}
       </main>
       <Footer />
     </PageTheme>

@@ -11,11 +11,12 @@ import { BarreAnnotation } from "@/components/visu/Annotation";
 import Redressement from "@/components/visu/Redressement";
 import ContenuScene, { CLE_DIRECT, type Photo, type Vue } from "@/components/visu/ContenuScene";
 import { type Cadre } from "@/components/visu/useCadre";
-import { Professeur, type Capacites, type EtatLiaison } from "@/lib/visu/liaison";
+import { Professeur, appliquerCommande, capacitesDe, type Capacites, type Commande, type EtatLiaison } from "@/lib/visu/liaison";
+import { capturerPhoto } from "@/lib/visu/capture";
 import { enregistrerPdf, telechargerPhoto } from "@/lib/visu/export";
 import { effetScanner, redresser, trouverFeuille, type Quadrilatere } from "@/lib/visu/redresser";
 import {
-  ECLAT_MAX, ECLAT_MIN, OUTIL_DEPART, PROJECTEUR_DEPART, REGLAGES_DEPART, deplacementImage, deplacer, limiterVue, nouveauCode, tourner, zoomer,
+  ECLAT_MAX, ECLAT_MIN, OUTIL_DEPART, PROJECTEUR_DEPART, REGLAGES_DEPART, deplacementImage, deplacer, limiterVue, nouveauCode, tourner, transformerTraces, zoomer,
   type Ouvert, type Outil as OutilDessin, type Projecteur, type Reglages, type Trace,
 } from "@/lib/visu/outils";
 import { cn } from "@/lib/utils";
@@ -36,9 +37,18 @@ const Outil = ({ titre, actif, onClick, children, disabled }: { titre: string; a
   </Button>
 );
 
-const PageProfesseur = () => {
+/** Ce qui a été dessiné sur le direct, et la taille de l'image de la vidéo où cela a été dessiné. */
+interface Vives {
+  traces: Trace[];
+  sourceL: number;
+  sourceH: number;
+}
+
+/** `local` : le téléphone de l'admin sert de caméra à cette page même, sans QR code ni second appareil. */
+const PageProfesseur = ({ local = false }: { local?: boolean }) => {
   const [code, setCode] = useState(nouveauCode);
-  const [etat, setEtat] = useState<EtatLiaison>("attente");
+  const [etatLiaison, setEtat] = useState<EtatLiaison>("attente");
+  const etat: EtatLiaison = local ? "connecte" : etatLiaison;
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -75,7 +85,9 @@ const PageProfesseur = () => {
   const roue = useRef<(sens: 1 | -1, fort: boolean) => void>(() => undefined);
   const ouvertRef = useRef<() => Ouvert | undefined>(() => undefined);
 
-  const ajouter = useCallback((jpeg: Blob, pourAnnoter = false) => {
+  const enAttente = useRef<{ vives: Vives; quand: number } | null>(null);
+
+  const ajouter = useCallback((jpeg: Blob, pourAnnoter = false, vives?: Vives) => {
     const url = URL.createObjectURL(jpeg);
     urls.current.push(url);
     const image = new Image();
@@ -84,15 +96,25 @@ const PageProfesseur = () => {
       setPhotos((p) => [...p, { id, url, largeur: image.naturalWidth, hauteur: image.naturalHeight }]);
       setVue({ genre: "photo", id });
       setReglages((r) => ({ ...REGLAGES_DEPART, noirEtBlanc: r.noirEtBlanc, eclat: r.eclat }));
-      setAnnoter(pourAnnoter);
+      if (vives?.traces.length) {
+        // ce qui était dessiné sur le direct passe dans la photo, au même endroit : plus de double travail
+        const reporte = transformerTraces(vives.traces, { kx: image.naturalWidth / vives.sourceL, ky: image.naturalHeight / vives.sourceH });
+        setTraces((x) => ({ ...x, [id]: reporte, [CLE_DIRECT]: [] }));
+      }
+      setAnnoter(pourAnnoter || !!vives?.traces.length);
     };
     image.src = url;
   }, []);
 
   useEffect(() => {
+    if (local) return;
     const l = new Professeur(code, {
       onEtat: setEtat,
-      onPhoto: (jpeg) => ajouter(jpeg),
+      onPhoto: (jpeg) => {
+        const att = enAttente.current;
+        enAttente.current = null;
+        ajouter(jpeg, false, att && Date.now() - att.quand < 20_000 ? att.vives : undefined);
+      },
       onFlux: (f) => {
         setFlux(f);
         if (f) setVue({ genre: "direct" });
@@ -112,7 +134,32 @@ const PageProfesseur = () => {
     liaison.current = l;
     l.demarrer().catch((e) => setErreur(e instanceof Error ? e.message : "Connexion impossible."));
     return () => l.arreter();
-  }, [code, ajouter]);
+  }, [code, ajouter, local]);
+
+  // téléphone de l'admin : la caméra de cet appareil remplace le direct d'un autre téléphone
+  useEffect(() => {
+    if (!local) return;
+    let fini = false;
+    let camera: MediaStream | null = null;
+    (async () => {
+      try {
+        camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        if (fini) return camera.getTracks().forEach((t) => t.stop());
+        const c = capacitesDe(camera.getVideoTracks()[0] ?? null);
+        setCapacites(c);
+        zoomMat.current = c.zoom?.valeur ?? null;
+        setExposition(c.exposition?.valeur ?? 0);
+        setFlux(camera);
+      } catch (e) {
+        setErreur(e instanceof Error && e.name === "NotAllowedError" ? "Autorise l'appareil photo pour utiliser MaxiVisu." : e instanceof Error ? e.message : "L'appareil photo n'est pas disponible.");
+      }
+    })();
+    return () => {
+      fini = true;
+      camera?.getTracks().forEach((t) => t.stop());
+      setFlux(null);
+    };
+  }, [local]);
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -176,13 +223,19 @@ const PageProfesseur = () => {
       const facteur = fort ? 1.3 : 1.15;
       const z = Math.round(Math.min(cap.max, Math.max(cap.min, (zoomMat.current ?? cap.valeur) * (sens > 0 ? facteur : 1 / facteur))) * 100) / 100;
       zoomMat.current = z;
-      liaison.current?.commande({ zoom: z });
+      commander({ zoom: z });
       setReglages((r) => ({ ...r, ...limiterVue(1, 0, 0) }));
     } else {
       setReglages((r) => zoomer(r, sens * (fort ? 0.5 : 0.25), ouvertRef.current()));
     }
   };
   roue.current = zoomerVue;
+
+  // une commande à l'objectif : envoyée au téléphone, ou appliquée à la caméra de cet appareil
+  const commander = (c: Commande) => {
+    if (local) void appliquerCommande(flux?.getVideoTracks()[0] ?? null, c);
+    else liaison.current?.commande(c);
+  };
 
   const geler = () => {
     const v = video.current;
@@ -191,7 +244,8 @@ const PageProfesseur = () => {
     toile.width = v.videoWidth;
     toile.height = v.videoHeight;
     toile.getContext("2d")!.drawImage(v, 0, 0);
-    toile.toBlob((b) => b && ajouter(b), "image/jpeg", 0.9);
+    const vives = traces[CLE_DIRECT] ?? [];
+    toile.toBlob((b) => b && ajouter(b, false, vives.length ? { traces: vives, sourceL: v.videoWidth, sourceH: v.videoHeight } : undefined), "image/jpeg", 0.9);
   };
 
   const nouveauTelephone = () => {
@@ -367,8 +421,23 @@ const PageProfesseur = () => {
 
   const lien = `${window.location.origin}/visu?code=${code}`;
   const hauteurPhoto = pleinEcran ? "max-h-[calc(100vh-9rem)]" : grand ? "max-h-[78vh]" : "max-h-[62vh]";
-  const message = etat === "connecte" ? "Prends une photo avec le téléphone, ou passe en Direct : l'image s'affiche ici." : "Scanne le QR code avec le téléphone pour commencer.";
-  const declencherPhoto = () => liaison.current?.commande({ photo: true });
+  const message = local
+    ? "Autorise l'appareil photo : l'image s'affiche ici."
+    : etat === "connecte" ? "Prends une photo avec le téléphone, ou passe en Direct : l'image s'affiche ici." : "Scanne le QR code avec le téléphone pour commencer.";
+  // la photo reprend les annotations faites sur le direct : on demande alors l'image entière, qu'elles recouvrent exactement
+  const declencherPhoto = () => {
+    const traceesDirect = traces[CLE_DIRECT] ?? [];
+    const c = cadre.current;
+    const vives: Vives | null = vue.genre === "direct" && traceesDirect.length && c?.sourceL ? { traces: traceesDirect, sourceL: c.sourceL, sourceH: c.sourceH } : null;
+    if (local) {
+      const v = video.current;
+      if (!v) return;
+      void tout(async () => ajouter(await capturerPhoto({ video: v, piste: flux?.getVideoTracks()[0] ?? null, materiel: !!capacites.zoom, vue: { zoom: 1, x: 0, y: 0 }, plein: !!vives }), false, vives ?? undefined), "Photo…");
+      return;
+    }
+    enAttente.current = vives ? { vives, quand: Date.now() } : null;
+    commander(vives ? { photo: true, plein: true } : { photo: true });
+  };
   const annotable = vue.genre === "direct" ? !!flux : !!photoVue;
   const peutComparer = photos.length > (photoVue ? 1 : 0);
 
@@ -381,7 +450,7 @@ const PageProfesseur = () => {
   const surVideo = useCallback((v: HTMLVideoElement | null) => { video.current = v; }, []);
 
   return (
-    <div className={cn("grid gap-5", !grand && "lg:grid-cols-[1fr_16rem]")}>
+    <div className={cn("grid gap-5", !grand && !local && "lg:grid-cols-[1fr_16rem]")}>
       <section ref={zone} aria-label="L'image du téléphone" className={cn("min-w-0 space-y-3", pleinEcran && "flex h-screen flex-col space-y-0 gap-3 bg-background p-3")}>
         <div ref={scene} {...glisser}
           className={cn("relative overflow-hidden rounded-2xl bg-black", pleinEcran ? "min-h-0 flex-1" : grand ? "h-[78vh]" : "h-[62vh]", reglages.zoom > 1 && !annoter && "cursor-grab touch-none active:cursor-grabbing")}>
@@ -405,9 +474,9 @@ const PageProfesseur = () => {
           {photoVue && <Outil titre="Redresser" disabled={!!occupe} onClick={() => void redresserPhoto()}><Scan className="h-4 w-4" aria-hidden="true" /></Outil>}
           {photoVue && <Outil titre="Lire le texte" disabled={!!occupe} onClick={() => void lireTexte()}><ScanText className="h-4 w-4" aria-hidden="true" /></Outil>}
           {capacites.torche && (
-            <Outil titre="Torche" actif={torche} onClick={() => { liaison.current?.commande({ torche: !torche }); setTorche((t) => !t); }}><Sun className="h-4 w-4" aria-hidden="true" /></Outil>
+            <Outil titre="Torche" actif={torche} onClick={() => { commander({ torche: !torche }); setTorche((t) => !t); }}><Sun className="h-4 w-4" aria-hidden="true" /></Outil>
           )}
-          <Outil titre="Fenêtre élèves" actif={!!fenetre} onClick={ouvrirFenetre}><MonitorUp className="h-4 w-4" aria-hidden="true" /></Outil>
+          {!local && <Outil titre="Fenêtre élèves" actif={!!fenetre} onClick={ouvrirFenetre}><MonitorUp className="h-4 w-4" aria-hidden="true" /></Outil>}
           <Outil titre={grand ? "Réduire" : "Agrandir"} actif={grand} onClick={() => setGrand((g) => !g)}>{grand ? <Minimize2 className="h-4 w-4" aria-hidden="true" /> : <Maximize2 className="h-4 w-4" aria-hidden="true" />}</Outil>
           <Outil titre={pleinEcran ? "Quitter le plein écran" : "Plein écran"} onClick={basculerPleinEcran}><Maximize className="h-4 w-4" aria-hidden="true" /></Outil>
           {flux && vue.genre !== "direct" && <Outil titre="Retour au direct" onClick={() => setVue({ genre: "direct" })}><Radio className="h-4 w-4" aria-hidden="true" /></Outil>}
@@ -428,12 +497,12 @@ const PageProfesseur = () => {
               <label className="text-sm font-semibold">
                 Exposition de l'objectif : {exposition > 0 ? "+" : ""}{exposition.toFixed(1).replace(".", ",")}
                 <input type="range" min={capacites.exposition.min} max={capacites.exposition.max} step={capacites.exposition.pas} value={exposition} className="mt-1 w-full"
-                  onChange={(e) => { const v = Number(e.target.value); setExposition(v); liaison.current?.commande({ exposition: v }); }} />
+                  onChange={(e) => { const v = Number(e.target.value); setExposition(v); commander({ exposition: v }); }} />
               </label>
             )}
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setReglages((r) => ({ ...r, eclat: 1 }))} disabled={reglages.eclat === 1}>Luminosité normale</Button>
-              {capacites.focus && <Button type="button" variant="outline" size="sm" onClick={() => liaison.current?.commande({ focus: { x: 0.5, y: 0.5 } })}>Faire le point au centre</Button>}
+              {capacites.focus && <Button type="button" variant="outline" size="sm" onClick={() => commander({ focus: { x: 0.5, y: 0.5 } })}>Faire le point au centre</Button>}
               {flux && !capacites.exposition && <p className="text-xs text-muted-foreground">Ce téléphone ne laisse pas régler l'exposition de l'objectif : l'éclaircissement se fait sur l'image.</p>}
             </div>
           </div>
@@ -508,7 +577,7 @@ const PageProfesseur = () => {
         )}
       </section>
 
-      <aside className="space-y-3">
+      {!local && <aside className="space-y-3">
         <div className="card-sticker space-y-3 bg-card p-4 text-center">
           <div className="mx-auto w-fit rounded-xl bg-white p-2"><QRCodeSVG value={lien} size={176} level="M" /></div>
           <p className="text-sm text-muted-foreground">ou ouvre <strong>maximaths.com/visu</strong> sur le téléphone et tape le code</p>
@@ -526,7 +595,7 @@ const PageProfesseur = () => {
         </div>
         <p className="text-xs text-muted-foreground">Raccourcis : espace pour prendre une photo à distance, flèches pour changer de photo, R pour le rideau, P pour le projecteur.</p>
         <p className="text-xs text-muted-foreground">Rien n'est envoyé ni enregistré sur un serveur : les photos restent dans cette page et disparaissent quand tu la fermes, sauf celles que tu enregistres toi-même sur ton appareil.</p>
-      </aside>
+      </aside>}
 
       {fenetre && createPortal(
         <div className="h-screen w-screen">

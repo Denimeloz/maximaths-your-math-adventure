@@ -159,7 +159,7 @@ export const COULEURS_STYLO = [
 export const COULEUR_SURLIGNEUR = "#facc15";
 
 /** Pour valoriser un élève ou marquer une erreur. */
-export const EMOJIS = ["✅", "❌", "⭐", "👏", "😊", "❓", "💡", "🔁"] as const;
+export const EMOJIS = ["✅", "❌", "✔️", "⭐", "🏆", "👏", "😊", "❓", "💡", "🔁"] as const;
 
 /** Épaisseurs proportionnelles à la largeur de la photo, pour qu'un trait ait le même aspect sur toutes les photos. */
 export const epaisseur = (largeurPhoto: number, outil: "stylo" | "surligneur") => largeurPhoto * (outil === "stylo" ? 0.008 : 0.03);
@@ -196,6 +196,21 @@ export function traceTouchee(traces: Trace[], x: number, y: number, rayon: numbe
     }
   }
   return -1;
+}
+
+/**
+ * Les mêmes traces dans un autre repère : on décale (dx, dy) puis on met à l'échelle (kx, ky).
+ * Sert à reporter ce qui a été dessiné sur le direct vers la photo prise ensuite (même vue, autre taille),
+ * ou vers la zone zoomée d'une photo. Les épaisseurs et les émojis suivent l'échelle horizontale.
+ */
+export function transformerTraces(traces: Trace[], r: { dx?: number; dy?: number; kx: number; ky?: number }): Trace[] {
+  const { dx = 0, dy = 0, kx } = r;
+  const ky = r.ky ?? kx;
+  return traces.map((t) =>
+    t.genre === "trait"
+      ? { ...t, largeur: t.largeur * kx, points: t.points.map(([x, y]): [number, number] => [(x + dx) * kx, (y + dy) * ky]) }
+      : { ...t, x: (t.x + dx) * kx, y: (t.y + dy) * ky, taille: t.taille * kx },
+  );
 }
 
 export type Outil =

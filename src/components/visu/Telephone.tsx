@@ -1,10 +1,12 @@
 // MaxiVisu, côté téléphone : la caméra, un bouton pour envoyer une photo, un autre pour le direct.
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Minus, Plus, Radio, Wifi, WifiOff } from "lucide-react";
+import { Camera, Loader2, Minus, Pencil, Plus, Radio, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Telephone, appliquerCommande, capacitesDe, type EtatLiaison } from "@/lib/visu/liaison";
+import { BarreAnnotation, CalqueAnnotation } from "@/components/visu/Annotation";
 import { useCadre } from "@/components/visu/useCadre";
-import { REGLAGES_DEPART, limiterVue, styleImage, tailleReduite } from "@/lib/visu/outils";
+import { capturerPhoto } from "@/lib/visu/capture";
+import { OUTIL_DEPART, REGLAGES_DEPART, limiterVue, styleImage, type Outil, type Trace } from "@/lib/visu/outils";
 import { cn } from "@/lib/utils";
 
 const TELEPHONE: Record<EtatLiaison, string> = {
@@ -28,7 +30,11 @@ const PageTelephone = ({ code }: { code: string }) => {
   const cadre = useCadre(video, true);
   const pointeurs = useRef(new Map<number, { x: number; y: number }>());
   const geste = useRef<{ distance: number; zoom: number } | null>(null);
-  const declencher = useRef<() => void>(() => undefined);
+  const declencher = useRef<(plein?: boolean) => void>(() => undefined);
+  // dessiner sur l'image de la caméra avant la photo : les traces partent avec elle
+  const [annoter, setAnnoter] = useState(false);
+  const [outil, setOutil] = useState<Outil>(OUTIL_DEPART);
+  const [traces, setTraces] = useState<Trace[]>([]);
   const appui = useRef<{ x: number; y: number; bouge: boolean } | null>(null);
   const [anneau, setAnneau] = useState<{ x: number; y: number; cle: number } | null>(null);
 
@@ -53,7 +59,7 @@ const PageTelephone = ({ code }: { code: string }) => {
           onCommande: (c) => {
             // l'ordinateur commande l'objectif : le zoom demandé s'affiche aussi ici
             if (c.zoom !== undefined) setVue({ zoom: c.zoom, x: 0, y: 0 });
-            if (c.photo) declencher.current();
+            if (c.photo) declencher.current(c.plein);
             void appliquerCommande(camera.getVideoTracks()[0] ?? null, c);
           },
         });
@@ -70,44 +76,15 @@ const PageTelephone = ({ code }: { code: string }) => {
     };
   }, [code]);
 
-  const photographier = async () => {
+  const photographier = async (plein = false) => {
     const v = video.current;
     const l = liaison.current;
     if (!v || !l || !v.videoWidth) return;
     setEnvoi("en cours");
     try {
-      const toile = document.createElement("canvas");
-      // haute résolution : l'appareil photo complet du téléphone (quand le navigateur le permet et que le zoom n'est pas un recadrage)
-      const piste = flux.current?.getVideoTracks()[0];
-      const Capture = (window as unknown as { ImageCapture?: new (p: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } }).ImageCapture;
-      let fait = false;
-      if (piste && Capture && (materiel || vue.zoom === 1)) {
-        try {
-          const image = await createImageBitmap(await new Capture(piste).takePhoto());
-          const { largeur, hauteur } = tailleReduite(image.width, image.height, 2400);
-          toile.width = largeur;
-          toile.height = hauteur;
-          toile.getContext("2d")!.drawImage(image, 0, 0, largeur, hauteur);
-          image.close();
-          fait = true;
-        } catch {
-          // pas de photo haute résolution : on prend l'image de la vidéo
-        }
-      }
-      if (!fait) {
-        // zoom numérique : la photo est ce qu'on voit à l'écran (la zone recadrée) ; zoom matériel : l'image est déjà zoomée
-        const z = materiel ? 1 : vue.zoom;
-        const sl = v.videoWidth / z;
-        const sh = v.videoHeight / z;
-        const sx = (0.5 + (materiel ? 0 : vue.x)) * v.videoWidth - sl / 2;
-        const sy = (0.5 + (materiel ? 0 : vue.y)) * v.videoHeight - sh / 2;
-        const { largeur, hauteur } = tailleReduite(sl, sh, 2400);
-        toile.width = largeur;
-        toile.height = hauteur;
-        toile.getContext("2d")!.drawImage(v, sx, sy, sl, sh, 0, 0, largeur, hauteur);
-      }
-      const jpeg = await new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Photo impossible"))), "image/jpeg", 0.85));
+      const jpeg = await capturerPhoto({ video: v, piste: flux.current?.getVideoTracks()[0] ?? null, materiel: !!materiel, vue, plein, traces });
       await l.envoyerPhoto(jpeg);
+      setTraces([]); // les annotations sont parties avec la photo
       setEnvoi("envoyee");
       window.setTimeout(() => setEnvoi(""), 1500);
     } catch (e) {
@@ -116,7 +93,7 @@ const PageTelephone = ({ code }: { code: string }) => {
     }
   };
 
-  declencher.current = () => void photographier();
+  declencher.current = (plein) => void photographier(plein);
 
   const basculerDirect = async () => {
     const suite = !direct;
@@ -195,9 +172,13 @@ const PageTelephone = ({ code }: { code: string }) => {
   const connecte = etat === "connecte";
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
-      <div className="relative min-h-0 flex-1 touch-none select-none overflow-hidden" {...toucher}>
-        <video ref={video} autoPlay muted playsInline className="h-full w-full object-contain" aria-label="Ce que voit l'appareil photo"
-          style={materiel ? undefined : { transform: styleImage({ ...REGLAGES_DEPART, ...vue }, cadre).transform }} />
+      <div className="relative min-h-0 flex-1 touch-none select-none overflow-hidden" {...(annoter ? {} : toucher)}>
+        <div className="absolute inset-0" style={materiel ? undefined : { transform: styleImage({ ...REGLAGES_DEPART, ...vue }, cadre).transform }}>
+          <video ref={video} autoPlay muted playsInline className="h-full w-full object-contain" aria-label="Ce que voit l'appareil photo" />
+          {cadre && cadre.sourceL > 0 && (
+            <CalqueAnnotation largeur={cadre.sourceL} hauteur={cadre.sourceH} traces={traces} onTraces={setTraces} outil={outil} actif={annoter} />
+          )}
+        </div>
         {anneau && <span key={anneau.cle} className="pointer-events-none absolute h-16 w-16 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-yellow-300" style={{ left: anneau.x, top: anneau.y }} aria-hidden="true" />}
         <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-sm" aria-live="polite">×{vue.zoom.toFixed(1).replace(".", ",")}</p>
       </div>
@@ -212,9 +193,18 @@ const PageTelephone = ({ code }: { code: string }) => {
           <Button type="button" variant="secondary" size="sm" disabled={vue.zoom <= zoomMin} onClick={() => changer(zoomMin, 0, 0)}>Recentrer</Button>
           <Button type="button" variant="secondary" size="icon" aria-label="Zoom plus" disabled={vue.zoom >= (materiel?.max ?? 4)} onClick={() => changer(vue.zoom * 1.25, vue.x, vue.y)}><Plus className="h-5 w-5" aria-hidden="true" /></Button>
         </div>
-        <p className="text-center text-xs text-white/60">Pince avec deux doigts pour zoomer{materiel ? "" : ", glisse pour te déplacer"}, touche l'image pour faire le point : l'ordinateur suit.</p>
+        <div className="flex justify-center">
+          <Button type="button" variant={annoter ? "default" : "secondary"} size="sm" aria-pressed={annoter} className="gap-1.5" onClick={() => setAnnoter((a) => !a)}>
+            <Pencil className="h-4 w-4" aria-hidden="true" /> {annoter ? "Terminer l'annotation" : "Annoter avant la photo"}
+          </Button>
+        </div>
+        {annoter && (
+          <BarreAnnotation outil={outil} onOutil={setOutil} peutAnnuler={traces.length > 0}
+            onAnnuler={() => setTraces((t) => t.slice(0, -1))} onToutEffacer={() => setTraces([])} />
+        )}
+        <p className="text-center text-xs text-white/60">{annoter ? "Dessine ou pose un émoji sur l'image : la photo part avec tes annotations." : `Pince avec deux doigts pour zoomer${materiel ? "" : ", glisse pour te déplacer"}, touche l'image pour faire le point : l'ordinateur suit.`}</p>
         <div className="flex gap-3">
-          <Button size="lg" className="h-14 flex-1 gap-2 text-lg" disabled={!connecte || envoi === "en cours"} onClick={photographier}>
+          <Button size="lg" className="h-14 flex-1 gap-2 text-lg" disabled={!connecte || envoi === "en cours"} onClick={() => void photographier()}>
             <Camera className="h-6 w-6" aria-hidden="true" /> {envoi === "envoyee" ? "Envoyée !" : envoi === "en cours" ? "Envoi…" : "Envoyer la photo"}
           </Button>
           <Button size="lg" variant={direct ? "default" : "secondary"} aria-pressed={direct} disabled={!connecte}

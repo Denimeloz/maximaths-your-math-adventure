@@ -1,15 +1,8 @@
 // MaxiVisu : enregistrer une photo avec ses annotations (un fichier PNG sur l'appareil du professeur, rien sur un serveur).
 import type { Trace } from "./outils";
 
-export async function photoAnnotee(url: string, largeur: number, hauteur: number, traces: Trace[], format: "png" | "jpeg" = "png"): Promise<Blob> {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  const toile = document.createElement("canvas");
-  toile.width = largeur;
-  toile.height = hauteur;
-  const g = toile.getContext("2d")!;
-  g.drawImage(image, 0, 0, largeur, hauteur);
+/** Dessine les traces sur une image déjà posée dans le canevas (coordonnées en pixels du canevas). */
+export function dessinerTraces(g: CanvasRenderingContext2D, traces: Trace[]): void {
   g.lineCap = "round";
   g.lineJoin = "round";
   for (const t of traces) {
@@ -29,6 +22,19 @@ export async function photoAnnotee(url: string, largeur: number, hauteur: number
       g.fillText(t.emoji, t.x, t.y);
     }
   }
+  g.globalAlpha = 1;
+}
+
+export async function photoAnnotee(url: string, largeur: number, hauteur: number, traces: Trace[], format: "png" | "jpeg" = "png"): Promise<Blob> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const toile = document.createElement("canvas");
+  toile.width = largeur;
+  toile.height = hauteur;
+  const g = toile.getContext("2d")!;
+  g.drawImage(image, 0, 0, largeur, hauteur);
+  dessinerTraces(g, traces);
   return new Promise((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("Enregistrement impossible"))), `image/${format}`, 0.9));
 }
 
