@@ -181,6 +181,16 @@ const CercleTrigonometrique = ({ c }: { c: CercleTrigo }) => {
         <g>
           <line x1={X(c.verticale.x)} y1={Y(1.15)} x2={X(c.verticale.x)} y2={Y(-1.15)} stroke={COULEURS.orange} strokeWidth={2.2} strokeDasharray="7 6" />
           <text x={X(c.verticale.x)} y={Y(-1.15) + 14} textAnchor="middle" fontSize={13} fontWeight={700} fill={COULEURS.orange} stroke="#fff" strokeWidth={3.5} paintOrder="stroke">x = {c.verticale.label}</text>
+          {Math.abs(c.verticale.x) < 0.999 &&
+            [1, -1].map((signe) => {
+              const y = signe * Math.sqrt(1 - c.verticale!.x ** 2);
+              return (
+                <g key={signe}>
+                  <line x1={O} y1={O} x2={X(c.verticale!.x)} y2={Y(y)} stroke={COULEURS.rose} strokeWidth={2.2} />
+                  <circle cx={X(c.verticale!.x)} cy={Y(y)} r={4.6} fill={COULEURS.rose} stroke="#fff" strokeWidth={1.5} />
+                </g>
+              );
+            })}
         </g>
       )}
       {c.points.map((p, i) => {
@@ -194,6 +204,7 @@ const CercleTrigonometrique = ({ c }: { c: CercleTrigo }) => {
         const sur = (v: number) => Math.abs(v) < 0.02;
         return (
           <g key={i}>
+            <line x1={O} y1={O} x2={X(cx)} y2={Y(cy)} stroke={COULEURS.rose} strokeWidth={2.2} />
             {arc}
             {p.angleNom && p.angle !== 0 && (
               <text x={O + 0.6 * R * Math.cos(milieu)} y={O - 0.6 * R * Math.sin(milieu) + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={COULEURS.vert} stroke="#fff" strokeWidth={3.5} paintOrder="stroke">{p.angleNom}</text>
