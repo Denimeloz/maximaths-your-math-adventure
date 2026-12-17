@@ -48,7 +48,7 @@ import {
   Library,
   Flag,
   Radio,
-  Search,
+  Fingerprint,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -112,7 +112,6 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
       { id: 'cours', label: 'Cours et chapitres', icon: BookOpen },
       { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
       { id: 'lives', label: 'Lives', icon: Video },
-      { id: 'enquete', label: 'MaxiEnquête', icon: Search },
       { id: 'classe-activite', label: 'Classe en activité', icon: Camera },
       { id: 'exercices-entrainement', label: 'Devoirs de maison', icon: Dumbbell },
       { id: 'activites', label: "Espace d'approfondissement", icon: Lightbulb },
@@ -136,7 +135,6 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
     { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
     { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
       { id: 'lives', label: 'Lives', icon: Video },
-      { id: 'enquete', label: 'MaxiEnquête', icon: Search },
   ];
   if (level === '3eme') {
     base.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });
@@ -264,6 +262,15 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                 >
                   <Grid3x3 className="w-4 h-4 mr-2" />
                   <span>MaxiTables</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => onTabChange?.('enquete-bilan', null, null)}
+                  className={`cursor-pointer transition-colors ${activeTab === 'enquete-bilan' ? 'bg-rainbow-purple/10 text-rainbow-purple font-medium' : 'hover:bg-muted/50'}`}
+                >
+                  <Fingerprint className="w-4 h-4 mr-2" />
+                  <span>MaxiEnquête</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
