@@ -210,3 +210,15 @@ test("probabilités et statistiques : moyenne, médiane, étendue relues dans l'
     assert.equal(v(q), Math.max(...liste) - Math.min(...liste), q.enonce);
   }
 });
+
+test("trigonométrie : le cercle montre la bonne abscisse ou le bon angle", () => {
+  const chap = CHAPITRES.find((c) => c.id === "trigonometrie" && c.niveau === "premiere_spe")!;
+  for (let graine = 1; graine <= 40; graine++) {
+    for (const ex of ["valeur", "symetries", "equation"]) {
+      const q = genererSerieChapitre(chap, ex, graine)[0];
+      assert.ok(q.schema && q.schema.genre === "cercle", `${ex} sans cercle`);
+      if (ex === "equation") assert.ok(q.schema.verticale && Math.abs(q.schema.verticale.x) <= 1);
+      else assert.equal(q.schema.points.length, 1);
+    }
+  }
+});

@@ -1,5 +1,5 @@
 // Petits outils communs aux chapitres ajoutés ensuite (nombres, puissances, trigonométrie, Python...).
-import { entre, questionChoix, type Chapitre, type Hasard, type Niveau, type Question } from "./commun.ts";
+import { entre, questionChoix, type Chapitre, type Hasard, type Niveau, type Question, type Schema } from "./commun.ts";
 
 const MELANGE = { id: "melange", titre: "Série mixte", description: "Un peu de tout : cinq questions de types différents." };
 
@@ -44,7 +44,7 @@ export function ouiNon(h: Hasard, p: { type: string; enonce: string; oui: boolea
 /** Choix unique dont les propositions sont des formules ; les doublons avec la bonne réponse sont retirés. */
 export function choixFormules(
   h: Hasard,
-  p: { type: string; enonce: string; bonne: string; fausses: string[]; indice: string; explication: string },
+  p: { type: string; enonce: string; bonne: string; fausses: string[]; indice: string; explication: string; schema?: Schema },
 ): Question {
   const fausses = [...new Set(p.fausses.filter((f) => f !== p.bonne))].slice(0, 3);
   return questionChoix(h, { ...p, bonne: `$${p.bonne}$`, fausses: fausses.map((f) => `$${f}$`) });
