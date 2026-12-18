@@ -1,6 +1,6 @@
 # Examens blancs
 
-Rubrique des classes d'examen (**Première spé maths** et **Terminale**), comme la Prépa DNB l'est pour la 3ème : la liste des examens blancs, chacun avec son sujet et son corrigé en PDF. Seules les années 2026-2027 et suivantes y ont accès.
+Rubrique des classes d'examen (**toutes les Premières** : spé maths, tronc commun, STMG, et **Terminale**), comme la Prépa DNB l'est pour la 3ème : la liste des examens blancs, chacun avec son sujet et son corrigé en PDF. Seules les années 2026-2027 et suivantes y ont accès.
 
 ## Ce que l'administrateur voit
 

@@ -59,6 +59,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { useState, useEffect } from 'react';
 import { useAcademicYears } from '@/contexts/AcademicYearContext';
 import { compterSignalements } from '@/lib/quiz/signalements';
+import { aDesExamensBlancs } from '@/lib/levelMenus';
 
 export type AdminCourseLevel =
   | '6eme' | '5eme' | '4eme' | '3eme'
@@ -121,7 +122,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
       { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
     ];
     if (level === '3eme') items.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });
-    if (level === 'premiere_spe' || level === 'terminale') items.push({ id: 'examens-blancs', label: 'Examens blancs', icon: Award });
+    if (aDesExamensBlancs(level)) items.push({ id: 'examens-blancs', label: 'Examens blancs', icon: Award });
     items.push({ id: 'devoirs', label: 'Devoirs de niveaux', icon: ClipboardList });
     if (level === '3eme') items.push({ id: 'ressources-dnb', label: 'Ressources révision DNB', icon: GraduationCap });
     return items;
