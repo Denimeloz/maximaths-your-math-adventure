@@ -57,7 +57,7 @@ const GROUPES: { nom: string; tables: string[] }[] = [
   { nom: 'Cours', tables: ['courses', 'chapter_resources', 'course_files', 'lessons', 'chapter_podcasts', 'videos'] },
   { nom: 'Exercices', tables: ['exercises', 'training_exercises', 'activities', 'automatisms'] },
   { nom: 'Devoirs', tables: ['assignments'] },
-  { nom: 'Tests et évaluations', tables: ['training_tests', 'evaluations', 'dnb_content'] },
+  { nom: 'Tests et évaluations', tables: ['training_tests', 'evaluations', 'dnb_content', 'examens_blancs'] },
   {
     nom: 'Autres',
     tables: ['games_genially', 'class_info', 'revision_path_resources', 'revision_path_files', 'spiral_resources',

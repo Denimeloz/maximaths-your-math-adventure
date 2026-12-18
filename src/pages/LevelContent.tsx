@@ -21,6 +21,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Star,
+  Award,
   Lightbulb,
   Dumbbell,
   Target,
@@ -76,6 +77,11 @@ const contentConfig: Record<ContentType, { icon: React.ElementType; title: strin
     icon: Star,
     title: 'Prépa DNB',
     description: 'Préparation au Diplôme National du Brevet'
+  },
+  'examens-blancs': {
+    icon: Award,
+    title: 'Examens blancs',
+    description: 'Sujets et corrigés des examens blancs'
   },
   'classe-activite': {
     icon: Camera,
@@ -208,6 +214,16 @@ interface DnbContent {
   year: number | null;
 }
 
+interface ExamenBlancContent {
+  id: string;
+  title: string;
+  description: string | null;
+  session_label: string | null;
+  file_url: string | null;
+  correction_url: string | null;
+  resource_links?: any;
+}
+
 interface TrainingExercise {
   id: string;
   title: string;
@@ -273,6 +289,7 @@ const LevelContent = () => {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [dnbContent, setDnbContent] = useState<DnbContent[]>([]);
+  const [examensBlancs, setExamensBlancs] = useState<ExamenBlancContent[]>([]);
   const [trainingExercises, setTrainingExercises] = useState<TrainingExercise[]>([]);
   const [trainingTests, setTrainingTests] = useState<TrainingTest[]>([]);
   const [classPhotos, setClassPhotos] = useState<ClassPhoto[]>([]);
@@ -463,6 +480,17 @@ const LevelContent = () => {
         .order('order_index', { ascending: true });
       
       if (data) setDnbContent(data as DnbContent[]);
+    }
+    else if (type === 'examens-blancs') {
+      const { data } = await (supabase as any)
+        .from('examens_blancs')
+        .select('*')
+        .eq('level', level)
+        .or(`academic_year_id.eq.${resolvedYearId},academic_year_id.is.null`)
+        .eq('is_published', true)
+        .order('order_index', { ascending: true });
+
+      if (data) setExamensBlancs(data as ExamenBlancContent[]);
     }
     else if (type === 'classe-activite') {
       const { data } = await (supabase as any)
@@ -958,6 +986,40 @@ const LevelContent = () => {
     </div>
   );
 
+  const renderExamensBlancs = () => (
+    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {examensBlancs.map((item) => (
+        <div key={item.id} className={`card-sticker bg-card ${style.border} ${style.borderHover} p-6 group`}>
+          <div className="flex items-center gap-2 mb-3">
+            <Award className={`w-5 h-5 ${style.text}`} />
+            <span className="text-xs font-body text-muted-foreground">
+              Examen blanc{item.session_label && ` • ${item.session_label}`}
+            </span>
+          </div>
+          <h3 className="text-xl font-display text-foreground mb-2">{item.title}</h3>
+          {item.description && (
+            <p className="text-muted-foreground font-body text-sm line-clamp-3 mb-4">{item.description}</p>
+          )}
+          <ResourceLinks links={item.resource_links} className="mb-3" compact />
+          <div className="flex flex-wrap gap-3 pt-4 border-t border-border">
+            {item.file_url && (
+              <a href={item.file_url} target="_blank" rel="noopener noreferrer" className="text-sm text-rainbow-blue hover:underline flex items-center gap-1">
+                <FileText className="w-4 h-4" />
+                Sujet
+              </a>
+            )}
+            {item.correction_url && (
+              <a href={item.correction_url} target="_blank" rel="noopener noreferrer" className="text-sm text-rainbow-green hover:underline flex items-center gap-1">
+                <BookOpen className="w-4 h-4" />
+                Corrigé
+              </a>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   const renderClassPhotos = () => (
     <div className="space-y-8">
       {classPhotos.map((album) => (
@@ -1088,6 +1150,8 @@ const LevelContent = () => {
       return evaluations.length > 0 ? renderEvaluations() : renderEmptyState();
     } else if (type === 'prepa-dnb') {
       return dnbContent.length > 0 ? renderDnbContent() : renderEmptyState();
+    } else if (type === 'examens-blancs') {
+      return examensBlancs.length > 0 ? renderExamensBlancs() : renderEmptyState();
     } else if (type === 'classe-activite') {
       return classPhotos.length > 0 ? renderClassPhotos() : renderEmptyState();
     } else if (type === 'jeux-genially') {

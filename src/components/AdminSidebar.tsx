@@ -25,6 +25,7 @@ import {
   FileCheck,
   Home,
   Star,
+  Award,
   ChevronDown,
   Lightbulb,
   Dumbbell,
@@ -120,6 +121,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
       { id: 'evaluations', label: 'Évaluations', icon: FileCheck },
     ];
     if (level === '3eme') items.push({ id: 'prepa-dnb', label: 'Prépa DNB', icon: Star });
+    if (level === 'premiere_spe' || level === 'terminale') items.push({ id: 'examens-blancs', label: 'Examens blancs', icon: Award });
     items.push({ id: 'devoirs', label: 'Devoirs de niveaux', icon: ClipboardList });
     if (level === '3eme') items.push({ id: 'ressources-dnb', label: 'Ressources révision DNB', icon: GraduationCap });
     return items;

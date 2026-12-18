@@ -2,6 +2,7 @@
 // Avant, chaque composant avait sa propre copie et elles avaient divergé.
 import type { LucideIcon } from 'lucide-react';
 import {
+  Award,
   BookOpen,
   Camera,
   ClipboardList,
@@ -55,6 +56,7 @@ export const LEVEL_CONTENT_TYPES = [
   'devoirs',
   'evaluations',
   'prepa-dnb',
+  'examens-blancs',
   'classe-activite',
   'jeux-genially',
   ...Object.keys(CHAPTER_SECTIONS),
@@ -78,6 +80,17 @@ const prepaDnb: LevelMenuItem = {
   description: 'Préparation au brevet',
   icon: Star,
 };
+
+const examensBlancs: LevelMenuItem = {
+  id: 'examens-blancs',
+  label: 'Examens blancs',
+  description: 'Sujets et corrigés des examens blancs',
+  icon: Award,
+};
+
+/** Les classes d'examen ont leur rubrique d'examens blancs, comme la 3ème a la Prépa DNB. */
+export const aDesExamensBlancs = (levelId: string): boolean =>
+  levelId === 'premiere_spe' || levelId === 'terminale';
 
 const ressourcesDnb: LevelMenuItem = {
   id: 'ressources-dnb',
@@ -135,6 +148,7 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
     { id: 'parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route },
   ];
   if (is3eme) items.push(prepaDnb);
+  if (aDesExamensBlancs(levelId)) items.push(examensBlancs);
   items.push({ id: 'devoirs', label: 'Devoirs de niveaux', description: 'Devoirs de niveaux', icon: ClipboardList });
   if (is3eme) items.push(ressourcesDnb);
   return items;
