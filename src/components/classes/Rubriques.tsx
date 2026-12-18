@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const GROUPES: { titre: string; icone: LucideIcon; teinte: string; ids: string[] }[] = [
   { titre: "Apprendre", icone: BookOpen, teinte: "bg-sky-600", ids: ["chap-activite", "chap-cours", "cours", "chap-multimedia", "videos-et-conseils-pour-progresser", "activites"] },
   { titre: "S'entraîner", icone: Dumbbell, teinte: "bg-orange-600", ids: ["automatismes", "exercices-interactifs", "chap-exercices", "exercices-entrainement", "chap-accompagnement", "jeux-genially"] },
-  { titre: "Réviser et s'évaluer", icone: Target, teinte: "bg-violet-600", ids: ["parcours-revision", "tests-entrainement", "evaluations", "devoirs", "prepa-dnb", "ressources-dnb"] },
+  { titre: "Réviser et s'évaluer", icone: Target, teinte: "bg-violet-600", ids: ["parcours-revision", "tests-entrainement", "evaluations", "devoirs", "prepa-dnb", "examens-blancs", "ressources-dnb"] },
   { titre: "La vie de la classe", icone: Users, teinte: "bg-emerald-600", ids: ["infos", "classe-activite", "projets-eleves"] },
 ];
 

@@ -15,6 +15,7 @@ import { EvaluationManager } from '@/components/admin/EvaluationManager';
 import { FileVideoManager } from '@/components/admin/FileVideoManager';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { DnbManager } from '@/components/admin/DnbManager';
+import { ExamensBlancsManager } from '@/components/admin/ExamensBlancsManager';
 import ActivityManager from '@/components/admin/ActivityManager';
 import { TrainingExerciseManager } from '@/components/admin/TrainingExerciseManager';
 import { TrainingTestManager } from '@/components/admin/TrainingTestManager';
@@ -603,6 +604,7 @@ const AdminInner = () => {
                   activeTab === 'devoirs' ? 'Devoirs de niveaux' :
                   activeTab === 'evaluations' ? 'Évaluations' :
                   activeTab === 'prepa-dnb' ? 'Prépa DNB' :
+                  activeTab === 'examens-blancs' ? 'Examens blancs' :
                   activeTab === 'classe-activite' ? 'Classe en activité' :
                   activeTab === 'jeux-genially' ? 'Espace Game' :
                   activeTab === 'ressources-dnb' ? 'Ressources révision DNB' :
@@ -1140,6 +1142,11 @@ const AdminInner = () => {
           {/* DNB Tab - only for 3eme */}
           {activeTab === 'prepa-dnb' && activeLevel === '3eme' && (
             <DnbManager />
+          )}
+
+          {/* Examens blancs - classes d'examen (Première spé maths, Terminale) */}
+          {activeTab === 'examens-blancs' && (activeLevel === 'premiere_spe' || activeLevel === 'terminale') && (
+            <ExamensBlancsManager level={activeLevel} />
           )}
 
           {/* Classe en activité : toutes les classes depuis 2026-2027, 3ème et Seconde avant (comme dans le menu latéral) */}
