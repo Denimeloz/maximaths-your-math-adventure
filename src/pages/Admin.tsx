@@ -16,6 +16,7 @@ import { FileVideoManager } from '@/components/admin/FileVideoManager';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { DnbManager } from '@/components/admin/DnbManager';
 import { ExamensBlancsManager } from '@/components/admin/ExamensBlancsManager';
+import { aDesExamensBlancs } from '@/lib/levelMenus';
 import ActivityManager from '@/components/admin/ActivityManager';
 import { TrainingExerciseManager } from '@/components/admin/TrainingExerciseManager';
 import { TrainingTestManager } from '@/components/admin/TrainingTestManager';
@@ -1145,7 +1146,7 @@ const AdminInner = () => {
           )}
 
           {/* Examens blancs - classes d'examen (Première spé maths, Terminale) */}
-          {activeTab === 'examens-blancs' && (activeLevel === 'premiere_spe' || activeLevel === 'terminale') && (
+          {activeTab === 'examens-blancs' && activeLevel && aDesExamensBlancs(activeLevel) && (
             <ExamensBlancsManager level={activeLevel} />
           )}
 

@@ -88,9 +88,9 @@ const examensBlancs: LevelMenuItem = {
   icon: Award,
 };
 
-/** Les classes d'examen ont leur rubrique d'examens blancs, comme la 3ème a la Prépa DNB. */
+/** Toutes les Premières et la Terminale (classes d'examen) ont leur rubrique d'examens blancs, comme la 3ème a la Prépa DNB. */
 export const aDesExamensBlancs = (levelId: string): boolean =>
-  levelId === 'premiere_spe' || levelId === 'terminale';
+  levelId === 'premiere_spe' || levelId === 'premiere_tc' || levelId === 'premiere_stmg' || levelId === 'terminale';
 
 const ressourcesDnb: LevelMenuItem = {
   id: 'ressources-dnb',
