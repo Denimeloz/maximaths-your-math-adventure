@@ -139,7 +139,7 @@ const Accueil = () => {
   };
 
   return (
-    <Cadre titre="MaxiQuiz en direct" retour={{ vers: "/quiz", texte: "MaxiQuiz seul" }}>
+    <Cadre titre="MaxiQuiz en direct" retour={isAdmin ? { vers: "/admin", texte: "Administration" } : { vers: "/quiz", texte: "MaxiQuiz seul" }}>
       <form onSubmit={rejoindre} className={cn(CARTE, "mb-6 space-y-3")}>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="code" className="font-display text-lg">J'ai un code</label>
@@ -207,6 +207,7 @@ const Decompte = ({ etat, maintenant }: { etat: EtatDirect; maintenant: () => nu
 /** Une partie, du pseudo au podium. */
 const Partie = ({ code }: { code: string }) => {
   const { etat, probleme, rafraichir, maintenant } = useDirect(code);
+  const { isAdmin } = useAuth();
   const [pseudo, setPseudo] = useState(lirePseudoGarde);
   const [avatar, setAvatar] = useAvatar();
   const [message, setMessage] = useState("");
@@ -227,7 +228,7 @@ const Partie = ({ code }: { code: string }) => {
   const titre = etat ? `MaxiQuiz en direct · ${levelLabel(etat.level)}` : "MaxiQuiz en direct";
 
   return (
-    <Cadre titre={titre} retour={{ vers: "/quiz/direct", texte: "Quitter" }}>
+    <Cadre titre={titre} retour={isAdmin ? { vers: "/admin", texte: "Quitter, retour à l'administration" } : { vers: "/quiz/direct", texte: "Quitter" }}>
       <Alerte texte={message || probleme} />
       <section className={CARTE}>
         {!etat ? (
