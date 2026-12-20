@@ -7,7 +7,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Trash2, Upload, Loader2, BookOpen, Lightbulb, Dumbbell, HeartHandshake, Clapperboard, Pencil, Save, X, CheckCircle2 } from 'lucide-react';
+import { BulkUploadDialog } from './BulkUploadDialog';
+import { Plus, Trash2, Upload, UploadCloud, Loader2, BookOpen, Lightbulb, Dumbbell, HeartHandshake, Clapperboard, Pencil, Save, X, CheckCircle2 } from 'lucide-react';
 import { move, MoveButtons, PublishToggle, saveOrder } from './MoveButtons';
 import { SortableList } from './SortableList';
 import { useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
@@ -52,6 +53,8 @@ export const CoursChapterManager: React.FC<Props> = ({ selectedLevel }) => {
   const [chapterForm, setChapterForm] = useState({ title: '', description: '' });
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Rubrique du chapitre pour laquelle la fenêtre de dépôt en lot est ouverte
+  const [bulkSection, setBulkSection] = useState<string | null>(null);
   // Chapitre en cours de renommage
   const [editingChapter, setEditingChapter] = useState<{ id: string; title: string; description: string } | null>(null);
 
@@ -138,16 +141,17 @@ export const CoursChapterManager: React.FC<Props> = ({ selectedLevel }) => {
     } finally { setUploading(false); }
   };
 
-  const addResource = async (section: string, kind: string, title: string, url: string, description: string, correctionUrl: string) => {
+  const addResource = async (section: string, kind: string, title: string, url: string, description: string, correctionUrl: string, publier = true) => {
     if (!selectedChapter || !title.trim()) return;
     const { error } = await (supabase as any).from('chapter_resources').insert({
       chapter_id: selectedChapter, section, kind, title, url: url || null,
       correction_url: correctionUrl || null,
       description: description || null,
       display_order: resources.filter(r => r.section === section).length,
+      is_published: publier,
     });
     if (error) toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Ajouté' }); fetchResources(); }
+    else { toast({ title: publier ? 'Ajouté' : 'Ajouté sans publier', description: publier ? undefined : 'Invisible pour les élèves tant que tu ne le publies pas' }); fetchResources(); }
   };
 
   const updateResource = async (id: string, values: Partial<Resource>) => {
@@ -195,6 +199,24 @@ export const CoursChapterManager: React.FC<Props> = ({ selectedLevel }) => {
     setPodcasts(ordered.map((p, position) => ({ ...p, display_order: position })));
     reportOrderError(await saveOrder('chapter_podcasts', ordered), fetchResources);
   };
+
+  // Bouton + fenêtre de dépôt en lot d'une rubrique du chapitre
+  const bulkBar = (section: string, label: string) => (
+    <div className="flex justify-end">
+      <Button variant="outline" onClick={() => setBulkSection(section)} disabled={!selectedChapter}>
+        <UploadCloud className="w-4 h-4 mr-2" /> Dépôt en lot
+      </Button>
+      {selectedChapter && (
+        <BulkUploadDialog
+          open={bulkSection === section}
+          onOpenChange={o => !o && setBulkSection(null)}
+          rubrique={label}
+          destination={{ type: 'chapter', chapterId: selectedChapter, section, startOrder: resources.filter(r => r.section === section).length }}
+          onDone={fetchResources}
+        />
+      )}
+    </div>
+  );
 
   // Liste des ressources d'une rubrique du chapitre (les cinq rubriques partagent le même affichage)
   const resourceList = (section: string, showCorrection: boolean) => {
@@ -307,13 +329,15 @@ export const CoursChapterManager: React.FC<Props> = ({ selectedLevel }) => {
 
           {SUBSECTIONS.map(s => (
             <TabsContent key={s.id} value={s.id} className="space-y-4">
-              <ResourceForm onAdd={(kind, title, url, desc, correction) => addResource(s.id, kind, title, url, desc, correction)} onUpload={uploadFile} uploading={uploading} />
+              {bulkBar(s.id, s.label)}
+              <ResourceForm onAdd={(kind, title, url, desc, correction, publier) => addResource(s.id, kind, title, url, desc, correction, publier)} onUpload={uploadFile} uploading={uploading} />
               {resourceList(s.id, true)}
             </TabsContent>
           ))}
 
           <TabsContent value="multimedia" className="space-y-4">
-            <ResourceForm onAdd={(kind, title, url, desc) => addResource('multimedia', kind, title, url, desc, '')} onUpload={uploadFile} uploading={uploading} showCorrection={false} />
+            {bulkBar('multimedia', 'Vidéo, Podcast & autres')}
+            <ResourceForm onAdd={(kind, title, url, desc, _correction, publier) => addResource('multimedia', kind, title, url, desc, '', publier)} onUpload={uploadFile} uploading={uploading} showCorrection={false} />
             {resourceList('multimedia', false)}
             <SortableList
               items={podcasts}
@@ -387,7 +411,7 @@ const CorrectionField: React.FC<{
   );
 };
 
-const ResourceForm: React.FC<{ onAdd: (kind: string, title: string, url: string, desc: string, correction: string) => void; onUpload: (f: File) => Promise<string | null>; uploading: boolean; showCorrection?: boolean }> = ({ onAdd, onUpload, uploading, showCorrection = true }) => {
+const ResourceForm: React.FC<{ onAdd: (kind: string, title: string, url: string, desc: string, correction: string, publier: boolean) => void; onUpload: (f: File) => Promise<string | null>; uploading: boolean; showCorrection?: boolean }> = ({ onAdd, onUpload, uploading, showCorrection = true }) => {
   const [kind, setKind] = useState('pdf');
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -407,9 +431,9 @@ const ResourceForm: React.FC<{ onAdd: (kind: string, title: string, url: string,
     }
   };
 
-  const submit = () => {
+  const submit = (publier: boolean) => {
     if (!title.trim()) return; // sans titre rien n'est enregistré : on garde le formulaire tel quel
-    onAdd(kind, title, url, desc, correction);
+    onAdd(kind, title, url, desc, correction, publier);
     setTitle(''); setUrl(''); setDesc(''); setFileName(''); setCorrection('');
   };
 
@@ -432,7 +456,10 @@ const ResourceForm: React.FC<{ onAdd: (kind: string, title: string, url: string,
         {fileName && <span className="text-xs text-muted-foreground truncate max-w-[220px]">{fileName}</span>}
       </div>
       {showCorrection && <CorrectionField value={correction} onChange={setCorrection} onUpload={onUpload} uploading={uploading} />}
-      <Button onClick={submit} disabled={uploading || !title.trim()}><Plus className="w-4 h-4 mr-1" /> Ajouter</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => submit(true)} disabled={uploading || !title.trim()}><Plus className="w-4 h-4 mr-1" /> Ajouter et publier</Button>
+        <Button variant="outline" onClick={() => submit(false)} disabled={uploading || !title.trim()}>Ajouter sans publier</Button>
+      </div>
     </Card>
   );
 };

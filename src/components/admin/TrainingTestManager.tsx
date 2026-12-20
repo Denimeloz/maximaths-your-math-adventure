@@ -9,7 +9,10 @@ import { Plus, Trash2, Eye, EyeOff, Edit, Save, X, FlaskConical, Upload, FileTex
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableItem } from './SortableItem';
-import { useCurrentAcademicYearId } from '@/contexts/AcademicYearContext';
+import { useCurrentAcademicYearId, useAcademicYears } from '@/contexts/AcademicYearContext';
+import { BulkUploadDialog } from './BulkUploadDialog';
+import { CopierVers } from './CopierVers';
+import { UploadCloud } from 'lucide-react';
 
 interface TrainingTest {
   id: string;
@@ -33,8 +36,12 @@ interface TrainingTestManagerProps {
 export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filterLevel }) => {
   const { toast } = useToast();
   const academicYearId = useCurrentAcademicYearId();
+  const { years } = useAcademicYears();
+  const anneeCourante = years.find(y => y.id === academicYearId);
+  const isNewArchitecture = !!anneeCourante && anneeCourante.start_year >= 2026;
   const [items, setItems] = useState<TrainingTest[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [showBulk, setShowBulk] = useState(false);
   const [editingItem, setEditingItem] = useState<TrainingTest | null>(null);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [isUploadingCorrection, setIsUploadingCorrection] = useState(false);
@@ -127,7 +134,7 @@ export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filter
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (publier: boolean = true) => {
     if (!form.title.trim()) {
       toast({ title: "Erreur", description: "Le titre est requis", variant: "destructive" });
       return;
@@ -172,6 +179,7 @@ export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filter
           level: filterLevel,
           academic_year_id: academicYearId,
           order_index: items.length,
+          is_published: publier,
         });
 
       if (error) {
@@ -249,11 +257,26 @@ export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filter
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-display text-foreground">Tests (Évaluations formatives)</h2>
-        <Button onClick={() => setShowForm(true)} className="btn-3d bg-primary rounded-xl">
-          <Plus className="w-4 h-4 mr-2" />
-          Nouveau test
-        </Button>
+        <h2 className="text-2xl font-display text-foreground">{isNewArchitecture ? 'Tests' : 'Tests (Évaluations formatives)'}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => setShowBulk(true)} className="rounded-xl">
+            <UploadCloud className="w-4 h-4 mr-2" />
+            Dépôt en lot
+          </Button>
+          <Button onClick={() => setShowForm(true)} className="btn-3d bg-primary rounded-xl">
+            <Plus className="w-4 h-4 mr-2" />
+            Nouveau test
+          </Button>
+          {academicYearId && (
+            <BulkUploadDialog
+              open={showBulk}
+              onOpenChange={setShowBulk}
+              rubrique={isNewArchitecture ? 'Tests' : 'Tests (Évaluations formatives)'}
+              destination={{ type: 'table', table: 'training_tests', level: filterLevel, academicYearId, startOrder: items.length }}
+              onDone={fetchData}
+            />
+          )}
+        </div>
       </div>
 
       {showForm && (
@@ -344,10 +367,13 @@ export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filter
             <LinksEditor value={form.resource_links} onChange={links => setForm(prev => ({ ...prev, resource_links: links }))} />
 
             <div className="flex gap-3 pt-4">
-              <Button onClick={handleSave} className="btn-3d bg-primary rounded-xl">
+              <Button onClick={() => handleSave(true)} disabled={isUploadingFile || isUploadingCorrection} className="btn-3d bg-primary rounded-xl">
                 <Save className="w-4 h-4 mr-2" />
-                Enregistrer
+                {editingItem ? 'Enregistrer' : 'Enregistrer et publier'}
               </Button>
+              {!editingItem && (
+                <Button variant="outline" onClick={() => handleSave(false)} disabled={isUploadingFile || isUploadingCorrection} className="rounded-xl">Enregistrer sans publier</Button>
+              )}
               <Button onClick={resetForm} variant="outline" className="rounded-xl">
                 Annuler
               </Button>
@@ -392,6 +418,7 @@ export const TrainingTestManager: React.FC<TrainingTestManagerProps> = ({ filter
                       <Button variant="ghost" size="icon" onClick={() => handleEdit(item)} className="rounded-xl">
                         <Edit className="w-4 h-4" />
                       </Button>
+                      <CopierVers table="training_tests" row={item} />
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)} className="rounded-xl text-destructive">
                         <Trash2 className="w-4 h-4" />
                       </Button>
