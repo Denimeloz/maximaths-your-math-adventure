@@ -109,6 +109,11 @@ interface UserRole {
   role: 'admin' | 'user';
 }
 
+const CLE_RUBRIQUE = 'maximaths-admin-rubrique';
+const lireDerniereRubrique = (): { tab?: string; level?: string | null; year?: string | null } | null => {
+  try { return JSON.parse(sessionStorage.getItem(CLE_RUBRIQUE) || 'null'); } catch { return null; }
+};
+
 const AdminInner = () => {
   const { selectedYearId, setSelectedYearId, years, classes } = useAcademicYears();
   const selectedYear = years.find(y => y.id === selectedYearId);
@@ -127,11 +132,23 @@ const AdminInner = () => {
     if (path === '/admin/courses') return 'courses';
     if (path === '/admin/users') return 'users';
     if (path === '/admin/quiz-banque') return 'quiz-banque';
-    return 'dashboard';
+    // retour d'une autre page (MaxiQuiz en direct, profil...) : on retrouve la rubrique quittée
+    return lireDerniereRubrique()?.tab ?? 'dashboard';
   };
   
   const [activeTab, setActiveTab] = useState<string>(getActiveTabFromPath);
-  const [activeLevel, setActiveLevel] = useState<AdminCourseLevel | null>(null);
+  const [activeLevel, setActiveLevel] = useState<AdminCourseLevel | null>(() => (lireDerniereRubrique()?.level as AdminCourseLevel | null) ?? null);
+
+  // Mémorise la rubrique ouverte, pour la retrouver au retour d'une autre page
+  useEffect(() => {
+    try { sessionStorage.setItem(CLE_RUBRIQUE, JSON.stringify({ tab: activeTab, level: activeLevel, year: selectedYearId })); } catch { /* stockage indisponible */ }
+  }, [activeTab, activeLevel, selectedYearId]);
+  useEffect(() => {
+    const annee = lireDerniereRubrique()?.year;
+    if (annee) setSelectedYearId(annee);
+    // seulement à l'arrivée sur la page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<(Profile & { role?: string })[]>([]);
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
