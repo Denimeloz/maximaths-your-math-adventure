@@ -45,6 +45,7 @@ import { VideosConseilsManager } from '@/components/admin/VideosConseilsManager'
 import { RevisionPathManager } from '@/components/admin/RevisionPathManager';
 import { ParentResourcesManager } from '@/components/admin/ParentResourcesManager';
 import { CoursChapterManager } from '@/components/admin/CoursChapterManager';
+import { ClassOverview } from '@/components/admin/ClassOverview';
 import PDFViewer from '@/components/PDFViewer';
 import { SortableList } from '@/components/admin/SortableList';
 import { saveOrder } from '@/components/admin/MoveButtons';
@@ -597,11 +598,12 @@ const AdminInner = () => {
                   ? `Progression Spiralée — ${getLevelLabel(activeTab as CourseLevel)}`
                   : getLevelLabel(activeLevel as CourseLevel)
                 }{!['spiral-progression', 'ressources-parents', 'automatismes', 'videos-et-conseils-pour-progresser', 'projets-eleves', 'parcours-revision'].includes(activeLevel) && ` - ${
+                  activeTab === 'apercu' ? "Vue d'ensemble" :
                   activeTab === 'infos' ? 'Informations pour la classe' :
                   activeTab === 'cours' ? "Cours et chapitres" :
                   activeTab === 'activites' ? (isNewArchitecture ? "Espace d'approfondissement" : 'Activité de découverte') :
                   activeTab === 'exercices-entrainement' ? (isNewArchitecture ? 'Devoirs de maison' : "Exercices d'entraînement") :
-                  activeTab === 'tests-entrainement' ? "Tests (Évaluations formatives)" :
+                  activeTab === 'tests-entrainement' ? (isNewArchitecture ? (activeLevel === '3eme' ? 'Tests ou Mini DNB' : 'Tests') : "Tests (Évaluations formatives)") :
                   activeTab === 'devoirs' ? 'Devoirs de niveaux' :
                   activeTab === 'evaluations' ? 'Évaluations' :
                   activeTab === 'prepa-dnb' ? 'Prépa DNB' :
@@ -672,6 +674,15 @@ const AdminInner = () => {
           {activeTab === 'quiz-banque' && !activeLevel && <QuizBanque />}
 
           {/* Class Info Section */}
+          {activeTab === 'apercu' && activeLevel && selectedYearId && !['club-maths', 'spiral-progression', 'automatismes', 'videos-et-conseils-pour-progresser', 'projets-eleves', 'parcours-revision', 'ressources-parents'].includes(activeLevel) && (
+            <ClassOverview
+              level={activeLevel}
+              academicYearId={selectedYearId}
+              isNewArchitecture={isNewArchitecture}
+              onOpen={tab => setActiveTab(tab)}
+            />
+          )}
+
           {activeTab === 'infos' && activeLevel && activeLevel !== 'club-maths' && activeLevel !== 'spiral-progression' && (
             <ClassInfoManager selectedLevel={activeLevel as CourseLevel} />
           )}

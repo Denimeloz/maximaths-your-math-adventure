@@ -110,8 +110,9 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
     // Infos, Cours et chapitres, Espace Game, Classe en activité,
     // Devoirs de maison, Espace d'approfondissement,
     // Test ou mini-DNB (Test hors 3ème), Évaluations, [Prépa DNB], Devoirs de niveaux, [Ressources DNB]
-    const testLabel = level === '3eme' ? 'Tests ou Mini DNB' : 'Test';
+    const testLabel = level === '3eme' ? 'Tests ou Mini DNB' : 'Tests';
     const items: { id: string; label: string; icon: any }[] = [
+      { id: 'apercu', label: "Vue d'ensemble", icon: LayoutDashboard },
       { id: 'infos', label: 'Informations pour la classe', icon: Megaphone },
       { id: 'cours', label: 'Cours et chapitres', icon: BookOpen },
       { id: 'jeux-genially', label: 'Espace Game', icon: Gamepad2 },
@@ -130,6 +131,7 @@ const getSubSections = (level: AdminCourseLevel, isNewArchitecture: boolean = fa
 
   // Ancienne architecture (≤ 2025-2026) : inchangée
   const base = [
+    { id: 'apercu', label: "Vue d'ensemble", icon: LayoutDashboard },
     { id: 'infos', label: 'Informations pour la classe', icon: Megaphone },
     { id: 'activites', label: 'Activité de découverte', icon: Lightbulb },
     { id: 'cours', label: "Cours et chapitres", icon: BookOpen },
@@ -192,7 +194,16 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
   };
 
   const toggleYear = (id: string) => setOpenYears(p => ({ ...p, [id]: !p[id] }));
-  const toggleLevel = (id: string) => setOpenLevels(p => ({ ...p, [id]: !p[id] }));
+  // Une seule classe (ou un seul espace commun) ouverte à la fois : le menu reste court
+  const toggleLevel = (id: string) => setOpenLevels(p => ({ [id]: !p[id] }));
+
+  // La classe où l'on travaille s'ouvre toute seule (et referme les autres)
+  useEffect(() => {
+    if (!activeLevel) return;
+    const classe = classes.find(c => c.class_level === activeLevel && c.academic_year_id === selectedYearId);
+    const cle = classe ? `${selectedYearId}:${classe.id}` : activeLevel;
+    setOpenLevels(prev => (prev[cle] && Object.keys(prev).filter(k => prev[k]).length === 1 ? prev : { [cle]: true }));
+  }, [activeLevel, selectedYearId, classes]);
 
   const isActiveSection = (yearId: string | null, level: AdminCourseLevel, sectionId: string) =>
     activeLevel === level && activeTab === sectionId && (yearId === null || selectedYearId === yearId);
@@ -211,9 +222,10 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="overflow-y-auto">
-        {/* Dashboard */}
+      <SidebarContent className="overflow-y-auto overflow-x-hidden">
+        {/* Outils du site */}
         <SidebarGroup>
+          <SidebarGroupLabel className="font-display text-muted-foreground">Outils du site</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -341,7 +353,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
 
         {/* Années scolaires */}
         <SidebarGroup>
-          <SidebarGroupLabel className="font-display text-muted-foreground">Années scolaires</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-display text-muted-foreground">Contenu par année et par classe</SidebarGroupLabel>
           <SidebarGroupContent>
             {years.length === 0 && (
               <p className="px-3 py-2 text-xs text-muted-foreground italic">
@@ -404,7 +416,7 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
 
         {/* Espaces transverses */}
         <SidebarGroup>
-          <SidebarGroupLabel className="font-display text-muted-foreground">Espaces transverses</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-display text-muted-foreground">Espaces communs à plusieurs classes</SidebarGroupLabel>
           <SidebarGroupContent>
             {[
               { id: 'club-maths' as AdminCourseLevel, label: 'Club Jules Verne', icon: Puzzle },

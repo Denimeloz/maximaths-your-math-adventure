@@ -313,7 +313,7 @@ const LevelContent = () => {
     const config = { ...(contentConfig[type] || contentConfig.cours) };
     if (type === 'tests-entrainement') {
       if (level === '3eme') config.title = 'Tests ou Mini DNB';
-      else if (isNewArchitecture) config.title = 'Test';
+      else if (isNewArchitecture) config.title = 'Tests';
     }
     if (siteLabels[type]) {
       config.title = siteLabels[type];

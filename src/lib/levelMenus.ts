@@ -143,7 +143,7 @@ const newMenu = (levelId: string): LevelMenuItem[] => {
     classeActivite,
     { id: 'exercices-entrainement', label: 'Devoirs de maison', description: 'À réaliser à la maison', icon: ClipboardList },
     { id: 'activites', label: "Espace d'approfondissement", description: 'Pour aller plus loin', icon: Lightbulb },
-    { id: 'tests-entrainement', label: is3eme ? 'Tests ou Mini DNB' : 'Test', description: 'Tests', icon: Target },
+    { id: 'tests-entrainement', label: is3eme ? 'Tests ou Mini DNB' : 'Tests', description: 'Tests', icon: Target },
     { id: 'evaluations', label: 'Évaluations', description: 'Tests et examens', icon: FileCheck },
     { id: 'parcours-revision', label: 'Parcours de révision', description: 'Fiches et corrigés pour réviser', icon: Route },
   ];
