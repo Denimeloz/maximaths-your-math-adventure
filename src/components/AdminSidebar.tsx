@@ -426,8 +426,27 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
               { id: 'projets-eleves' as AdminCourseLevel, label: 'Projets des élèves', icon: Presentation },
               { id: 'parcours-revision' as AdminCourseLevel, label: 'Parcours de révision', icon: Route },
               { id: 'ressources-parents' as AdminCourseLevel, label: 'Ressources pour les parents', icon: Users },
-            ].map(item => (
-
+            ].map(item => {
+              // Un espace qui n'a qu'une seule rubrique (Automatismes, Vidéos et conseils...) est un simple bouton
+              const rubriques = getSubSections(item.id);
+              if (rubriques.length === 1) {
+                const rubrique = rubriques[0];
+                const parAnnee = item.id === 'automatismes' || item.id === 'videos-et-conseils-pour-progresser' || item.id === 'projets-eleves' || item.id === 'parcours-revision';
+                return (
+                  <SidebarMenu key={item.id}>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        onClick={() => { onTabChange?.(rubrique.id, item.id, parAnnee ? (selectedYearId || undefined) : null); setOpenLevels({}); }}
+                        className={`cursor-pointer transition-colors font-medium ${activeLevel === item.id ? 'bg-rainbow-purple/10 text-rainbow-purple' : 'hover:bg-muted/50'}`}
+                      >
+                        <item.icon className="w-4 h-4 mr-2" />
+                        <span className="truncate">{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                );
+              }
+              return (
               <Collapsible key={item.id} open={!!openLevels[item.id]} onOpenChange={() => toggleLevel(item.id)}>
                 <CollapsibleTrigger className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-muted/50 ${activeLevel === item.id ? 'text-rainbow-purple' : 'text-foreground'}`}>
                   <span className="flex items-center gap-2">
@@ -452,7 +471,8 @@ export function AdminSidebar({ activeTab, activeLevel, onTabChange: onTabChangeP
                   </SidebarMenu>
                 </CollapsibleContent>
               </Collapsible>
-            ))}
+              );
+            })}
           </SidebarGroupContent>
         </SidebarGroup>
 
