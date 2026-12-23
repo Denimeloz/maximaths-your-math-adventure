@@ -1,7 +1,8 @@
 // Espace Game : des jeux intégrés au site. Premier jeu : les enquêtes de maths (façon cluedo).
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Gem, Sunrise, Gamepad2, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, Flame, Gem, Sunrise, Gamepad2, Swords, Grid2x2, Lightbulb, Puzzle, Search, Star, Type, X, Zap } from "lucide-react";
 import Header from "@/components/Header";
 import PageTheme from "@/components/PageTheme";
 import Footer from "@/components/Footer";
@@ -360,6 +361,13 @@ const EspaceGame = () => {
     if (scenario && !graine) setParams({ classe: niveau, enquete: scenario.id, serie: String(nouvelleGraine()) }, { replace: true });
   }, [scenario, graine, niveau, setParams]);
 
+  // les classes qui ont des preuves pour le duel à deux (banque du serveur)
+  const [duelClasses, setDuelClasses] = useState<Record<string, number>>({});
+  useEffect(() => {
+    (supabase as any).rpc("duel_classes_disponibles").then(({ data }: { data: Record<string, number> | null }) => setDuelClasses(data ?? {}));
+  }, []);
+  const duelDispo = (duelClasses[niveauStocke(niveau)] ?? 0) > 0;
+
   const aller = (p: Record<string, string>) => setParams(p);
   const commencer = (id: string) => aller({ classe: niveau, enquete: id, serie: String(nouvelleGraine()) });
 
@@ -597,6 +605,28 @@ const EspaceGame = () => {
                 );
               })()}
             </div>
+
+            {duelDispo && (
+              <>
+                <h2 className="mb-1 font-display text-xl text-foreground">Duel à deux</h2>
+                <p className="mb-4 max-w-2xl text-muted-foreground">
+                  Chacun sur son appareil, avec un code de partie. Vous cherchez tous les deux l'erreur cachée dans une preuve, ou vous retrouvez les paires du memory chacun son tour.
+                </p>
+                <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <a
+                    href="/jeux/duel-de-preuves/"
+                    className="group flex flex-col rounded-3xl bg-white p-5 text-left shadow-sm outline-none ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Swords className="h-5 w-5" aria-hidden="true" /></span>
+                    <span className="block font-display text-lg font-semibold leading-snug text-foreground">Duel de preuves</span>
+                    <span className="mt-1 block flex-1 text-sm text-muted-foreground">Trouvez la ligne fausse avant l'autre. Un point par bonne réponse, et le duel de mémoire en prime.</span>
+                    <span className="mt-4 flex items-center justify-end text-sm">
+                      <span className="flex items-center gap-1 font-semibold">Jouer à deux <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                    </span>
+                  </a>
+                </div>
+              </>
+            )}
 
             <h2 className="mb-1 font-display text-xl text-foreground">Enquêtes de maths</h2>
             <p className="mb-5 max-w-2xl text-muted-foreground">
