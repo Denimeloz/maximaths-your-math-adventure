@@ -6,69 +6,97 @@
 <meta name="robots" content="noindex">
 <title>Duel de preuves (à deux, en ligne)</title>
 <style>
-  :root{--bleu:#1f4e8c;--bleu-clair:#e8f0fb;--vert:#1e8a4c;--vert-clair:#e3f6ea;--rouge:#c0392b;--rouge-clair:#fbe9e7;--or:#e0a100;--gris:#f4f5f7;--texte:#1d2330}
+  :root{--bleu:#1f4e8c;--bleu-clair:#e8f0fb;--vert:#1e8a4c;--vert-clair:#e3f6ea;--rouge:#c0392b;--rouge-clair:#fbe9e7;--or:#e0a100;--gris:#eef1f7;--texte:#1d2330;--j0:#16a085;--j0c:#e0f5f0;--j1:#7b4bd6;--j1c:#efe8fb}
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--texte);background:var(--gris);font-size:20px;line-height:1.5}
-  header{background:var(--bleu);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-  header h1{margin:0;font-size:1.25em;flex:1;min-width:220px}
-  #statut{font-size:.75em;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 14px}
-  main{max-width:980px;margin:0 auto;padding:18px}
-  .carte{background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:18px 22px;margin-bottom:16px}
-  h2{margin:.1em 0 .4em;color:var(--bleu);font-size:1.2em}
-  .score{display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap}
-  .score div{flex:1;min-width:180px;border-radius:14px;padding:10px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
-  .score .p0{background:var(--vert-clair);border:2px solid var(--vert)}
-  .score .p1{background:#e8f0fb;border:2px solid var(--bleu)}
-  .score .actifj{box-shadow:0 0 0 4px var(--or)}
-  .score b{font-size:1.5em}
-  .enonce{background:var(--bleu-clair);border-left:6px solid var(--bleu);padding:10px 16px;border-radius:8px;margin:10px 0;line-height:2}
-  .figure{float:right;margin:0 0 8px 14px;background:#fff;border:1px solid #cdd5e0;border-radius:10px}
-  .ligne{display:flex;align-items:center;gap:12px;border:2px solid #d5dbe5;border-radius:12px;padding:10px 14px;margin:9px 0;background:#fff;cursor:pointer;min-height:54px}
-  .ligne:hover{border-color:var(--bleu);background:#f7faff}
-  .ligne .num{background:var(--bleu);color:#fff;border-radius:50%;width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85em}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--texte);background:linear-gradient(180deg,#e4ebf7 0,var(--gris) 260px);font-size:20px;line-height:1.5;min-height:100vh}
+  header{background:linear-gradient(135deg,#17386a,#2f6fc4);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;box-shadow:0 4px 14px rgba(23,56,106,.35)}
+  header h1{margin:0;font-size:1.3em;flex:1;min-width:220px;letter-spacing:.01em}
+  #statut{font-size:.72em;background:rgba(255,255,255,.2);border-radius:999px;padding:5px 16px}
+  main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+  .carte{background:#fff;border-radius:20px;box-shadow:0 6px 22px rgba(31,78,140,.12);padding:22px 26px;margin-bottom:18px}
+  h2{margin:.1em 0 .5em;color:var(--bleu);font-size:1.25em}
+  .score{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .score>div{flex:1;min-width:190px;border-radius:18px;padding:10px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08);border-left:8px solid}
+  .score .p0{border-color:var(--j0);background:var(--j0c)}
+  .score .p1{border-color:var(--j1);background:var(--j1c)}
+  .score .actifj{box-shadow:0 0 0 4px var(--or),0 6px 18px rgba(224,161,0,.35);transform:scale(1.02)}
+  .score b{font-size:1.9em;line-height:1}
+  .prog{display:flex;gap:6px;margin:0 0 14px}
+  .prog i{flex:1;height:9px;border-radius:9px;background:#d9e0ec}
+  .prog i.fait{background:var(--vert)} .prog i.rate{background:var(--rouge)} .prog i.cour{background:var(--bleu)}
+  .quest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px}
+  .quest .grand{font-size:1.45em;font-weight:800;color:var(--bleu)}
+  .quest .petit{flex:1}
+  .enonce{background:var(--bleu-clair);border-left:6px solid var(--bleu);padding:10px 16px;border-radius:12px;margin:10px 0;line-height:2}
+  .figure{float:right;margin:0 0 8px 14px;background:#fff;border:1px solid #cdd5e0;border-radius:12px}
+  .ligne{display:flex;align-items:center;gap:14px;border:2px solid #d5dbe5;border-radius:16px;padding:10px 16px;margin:10px 0;background:#fff;cursor:pointer;min-height:58px;transition:transform .12s,box-shadow .12s,border-color .12s}
+  .ligne:hover{border-color:var(--bleu);background:#f7faff;transform:translateX(4px);box-shadow:0 4px 12px rgba(31,78,140,.15)}
+  .ligne .num{background:linear-gradient(135deg,var(--bleu),#4a86d4);color:#fff;border-radius:50%;width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9em}
   .ligne .txt{flex:1;font-size:1.05em;line-height:2}
-  .ligne.choisie{border-color:var(--bleu);background:#eaf1fc}
+  .ligne.choisie{border-color:var(--bleu);background:#eaf1fc;box-shadow:0 0 0 3px rgba(31,78,140,.25)}
   .ligne.bonne{border-color:var(--vert);background:var(--vert-clair)}
   .ligne.fausse{border-color:var(--rouge);background:var(--rouge-clair)}
   .ligne.heritee{border-color:var(--or);background:#fff6d6}
   .ligne.verrou{cursor:default}
+  .ligne.verrou:hover{transform:none;box-shadow:none;border-color:#d5dbe5;background:#fff}
+  .ligne.verrou.choisie:hover{background:#eaf1fc;border-color:var(--bleu)}
+  .ligne.verrou.bonne:hover{background:var(--vert-clair);border-color:var(--vert)}
+  .ligne.verrou.fausse:hover{background:var(--rouge-clair);border-color:var(--rouge)}
+  .ligne.verrou.heritee:hover{background:#fff6d6;border-color:var(--or)}
   .ligne .raison{display:block;font-size:.8em;color:#4a5568;margin-top:3px;line-height:1.5}
-  .puces{display:flex;gap:6px;flex:none}
-  .puce{font-size:.7em;font-weight:700;border-radius:999px;padding:2px 10px;color:#fff}
-  .puce.p0{background:var(--vert)} .puce.p1{background:var(--bleu)}
-  .btn{font-size:.9em;padding:10px 20px;border-radius:12px;border:none;background:var(--bleu);color:#fff;cursor:pointer;margin:4px 6px 4px 0;font-weight:600}
-  .btn.sec{background:#fff;color:var(--bleu);border:2px solid var(--bleu)}
-  .btn.or{background:var(--or);color:#2b2000}
+  .puces{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+  .puce{font-size:.7em;font-weight:700;border-radius:999px;padding:3px 12px;color:#fff}
+  .puce.p0{background:var(--j0)} .puce.p1{background:var(--j1)}
+  .btn{font-size:.9em;padding:11px 22px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--bleu),#2f6fc4);color:#fff;cursor:pointer;margin:4px 8px 4px 0;font-weight:700;box-shadow:0 3px 8px rgba(31,78,140,.3);transition:transform .1s}
+  .btn:hover:not(:disabled){transform:translateY(-1px)}
+  .btn.sec{background:#fff;color:var(--bleu);border:2px solid var(--bleu);box-shadow:none}
+  .btn.or{background:linear-gradient(135deg,#f0b400,#e0a100);color:#2b2000}
   .btn:disabled{opacity:.4;cursor:default}
-  input[type=text]{font-size:1em;padding:8px 12px;border:2px solid #b8c2d1;border-radius:10px;width:100%;max-width:320px}
-  .retour{border-radius:12px;padding:12px 16px;margin:12px 0}
+  input[type=text]{font-size:1em;padding:9px 14px;border:2px solid #b8c2d1;border-radius:12px;width:100%;max-width:320px}
+  .retour{border-radius:16px;padding:14px 18px;margin:14px 0}
   .retour.vert{background:var(--vert-clair);border:2px solid var(--vert)}
   .retour.rouge{background:var(--rouge-clair);border:2px solid var(--rouge)}
   .retour.jaune{background:#fff6d6;border:2px solid var(--or)}
   .retour.bleu{background:var(--bleu-clair);border:2px solid var(--bleu)}
-  .code{font-size:2.4em;letter-spacing:.25em;font-weight:800;color:var(--bleu);background:var(--bleu-clair);border-radius:14px;display:inline-block;padding:4px 22px;margin:6px 0}
+  .code{font-size:2.6em;letter-spacing:.25em;font-weight:800;color:var(--bleu);background:var(--bleu-clair);border-radius:16px;display:inline-block;padding:4px 24px;margin:6px 0}
   .v{position:relative;display:inline-block;padding-top:.05em}
   .v::before{content:"\2192";position:absolute;left:0;right:0;top:-.66em;text-align:center;font-size:.8em;line-height:1}
   .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.05;margin:0 .15em}
   .fr span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
   .petit{font-size:.8em;color:#4a5568}
-  .grille{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .grille{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .cc{perspective:600px;height:112px;cursor:pointer}
   .cc .in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
   .cc.ret .in{transform:rotateY(180deg)}
-  .cc .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:1em;font-weight:600}
-  .cc .dos{background:linear-gradient(135deg,var(--bleu),#4a86d4);color:#fff;font-size:2em}
+  .cc .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:1em;font-weight:600;box-shadow:0 3px 9px rgba(0,0,0,.14)}
+  .cc .dos{background:linear-gradient(135deg,#17386a,#4a86d4);color:#fff;font-size:2.2em}
   .cc .recto{background:#fff;border:3px solid var(--bleu);transform:rotateY(180deg)}
-  .cc.j0 .recto{background:var(--vert-clair);border-color:var(--vert)}
-  .cc.j1 .recto{background:var(--bleu-clair);border-color:var(--bleu)}
-  ul.cons li{margin:5px 0}
-  @media (max-width:640px){body{font-size:18px}.grille{grid-template-columns:repeat(3,1fr)}.figure{float:none;display:block;margin:0 auto 10px}}
+  .cc.j0 .recto{background:var(--j0c);border-color:var(--j0)}
+  .cc.j1 .recto{background:var(--j1c);border-color:var(--j1)}
+  .cc.j0,.cc.j1{cursor:default}
+  ul.cons{padding-left:1.2em} ul.cons li{margin:7px 0}
+  /* résultats */
+  .final{text-align:center}
+  .final .coupe{font-size:3.4em;line-height:1}
+  .final .verdict{font-size:1.7em;font-weight:800;color:var(--bleu);margin:.2em 0 .6em}
+  .podium{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:10px 0 18px}
+  .podium>div{flex:1;min-width:200px;max-width:300px;border-radius:20px;padding:16px 12px;border:3px solid}
+  .podium .p0{background:var(--j0c);border-color:var(--j0)} .podium .p1{background:var(--j1c);border-color:var(--j1)}
+  .podium .gagnant{box-shadow:0 0 0 5px var(--or),0 8px 22px rgba(224,161,0,.4)}
+  .podium .nom{font-weight:700;font-size:1.05em}
+  .podium .pts{font-size:3em;font-weight:800;line-height:1.1}
+  .podium .sur{font-size:.75em;color:#4a5568}
+  table.recap{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:.85em;text-align:left}
+  table.recap th{color:#4a5568;font-weight:600;padding:6px 10px;border-bottom:2px solid #d5dbe5}
+  table.recap td{padding:6px 10px;border-bottom:1px solid #e6eaf1}
+  table.recap td.c{text-align:center;font-size:1.15em}
+  @media (max-width:640px){body{font-size:18px}.grille{grid-template-columns:repeat(3,1fr)}.figure{float:none;display:block;margin:0 auto 10px}.carte{padding:16px 14px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Duel de preuves, à deux, chacun sur son écran</h1>
+  <h1>⚔️ Duel de preuves</h1>
   <span id="statut" hidden></span>
 </header>
 <main>
@@ -78,10 +106,10 @@
   <div class="carte">
     <h2>Comment ça marche</h2>
     <ul class="cons">
-      <li>Chacun joue <b>sur son propre appareil</b> (PC, tablette ou téléphone). Vous ne voyez pas ce que l'autre choisit.</li>
-      <li>Un joueur <b>crée la partie</b> et donne le <b>code à 4 lettres</b> à l'autre, qui <b>la rejoint</b>.</li>
-      <li><b>Duel de preuves :</b> un élève imaginaire a écrit une preuve sur les vecteurs. Vous êtes <b>tous les deux correcteurs</b> : trouvez la ligne fausse, ou dites qu'il n'y a aucune erreur. La réponse de chacun ne se dévoile que quand vous avez <b>répondu tous les deux</b>. Une bonne réponse rapporte 1 point à celui qui l'a trouvée.</li>
-      <li><b>Duel de mémoire :</b> mêmes cartes pour les deux, chacun son tour.</li>
+      <li>Chacun joue <b>sur son appareil</b>. Vous ne voyez pas le choix de l'autre avant d'avoir répondu tous les deux.</li>
+      <li>Un joueur <b>crée la partie</b> et donne le <b>code à 4 lettres</b> ; l'autre <b>la rejoint</b>.</li>
+      <li><b>Preuves :</b> trouvez la ligne fausse (ou « aucune erreur »). 1 point par bonne réponse.</li>
+      <li><b>Mémoire :</b> mêmes cartes, chacun son tour.</li>
     </ul>
   </div>
   <div class="carte">
@@ -130,7 +158,7 @@
   <div class="carte">
     <p class="petit" id="info-m"></p>
     <div class="grille" id="grille-m"></div>
-    <div class="retour vert" id="fin-m" hidden></div>
+    <div id="fin-m" hidden></div>
     <p><button class="btn sec" id="b-retour-m" hidden>Retour à la salle d'attente</button></p>
   </div>
 </section>
@@ -416,11 +444,14 @@ function tableauScore(el){
 function lancerPreuves(){Q=0;rep=PROCES.map(()=>({}));pts=[0,0];ecran('preuves');afficherQ()}
 function estJuste(P,c){return (P.erreur===null&&c===0)||(P.erreur!==null&&c===P.erreur)}
 
+function barre(){
+  return '<div class="prog">'+PROCES.map((p,q)=>{const r=rep[q];const cl=q===Q?'cour':(r&&r.fini?(estJuste(p,r.c[moi.idx])?'fait':'rate'):'');return '<i class="'+cl+'"></i>'}).join('')+'</div>';
+}
 function afficherQ(){
   const P=PROCES[Q];tableauScore($('score-p'));
-  let h='<h2>Preuve '+(Q+1)+' sur '+PROCES.length+' : '+P.titre+'</h2>';
+  let h=barre()+'<h2>Preuve '+(Q+1)+' sur '+PROCES.length+' : '+P.titre+'</h2>';
   h+='<div class="enonce">'+P.fig+fmt(P.enonce)+'<div style="clear:both"></div></div>';
-  h+='<p>Alex, un élève imaginaire, a écrit cette preuve. Vous êtes tous les deux correcteurs : où est l\'erreur ? <span class="petit">(Vous répondez chacun de votre côté.)</span></p>';
+  h+='<div class="quest"><span class="grand">Où est l\'erreur ?</span><span class="petit">Touche la ligne fausse.</span></div>';
   P.lignes.forEach((l,i)=>{h+='<div class="ligne" data-i="'+(i+1)+'"><span class="num">'+(i+1)+'</span><span class="txt">'+fmt(l[0])+'</span><span class="puces"></span></div>'});
   h+='<div style="margin-top:10px"><button class="btn sec" id="b-indice">Un indice</button><button class="btn or" id="b-aucune">Il n\'y a aucune erreur</button></div>';
   h+='<div id="msg-p"></div><div><button class="btn" id="b-suivant" hidden>Preuve suivante</button></div>';
@@ -472,20 +503,32 @@ function verifier(){
   else h+='<br><b>L\'erreur était à la ligne '+P.erreur+'.</b> '+fmt(P.corrige);
   h+='<br><span class="petit"><b>À retenir :</b> '+fmt(P.astuce)+'</span></div>';
   $('msg-p').innerHTML=h;
-  const s=$('b-suivant');s.hidden=false;s.textContent=(Q===PROCES.length-1)?'Voir le résultat':'Preuve suivante';
+  const s=$('b-suivant'),dernier=(Q===PROCES.length-1);
+  s.textContent=dernier?'Voir le résultat':'Preuve suivante';
+  const maitre=moi.idx===0||!presents.some(j=>j.idx===0);
+  s.hidden=!maitre;
+  if(!maitre)$('msg-p').insertAdjacentHTML('beforeend','<div class="retour bleu">Prends ton temps pour lire la correction. <b>'+nomDe(0)+'</b> passera '+(dernier?'au résultat':'à la preuve suivante')+' quand vous aurez fini.</div>');
 }
 function avancer(){
   Q++;
   if(Q>=PROCES.length)finPreuves();else afficherQ();
 }
+function podium(noms2,scores,sur){
+  const max=Math.max(scores[0],scores[1]),egal=scores[0]===scores[1];
+  return '<div class="podium">'+[0,1].map(i=>'<div class="p'+i+(!egal&&scores[i]===max?' gagnant':'')+'"><div class="nom">'+noms2[i]+(i===moi.idx?' (toi)':'')+'</div><div class="pts">'+scores[i]+'</div><div class="sur">'+sur+'</div></div>').join('')+'</div>';
+}
+function verdictDe(a,b){return a>b?['🏆','Tu gagnes !']:(a<b?['🏆',nomDe(1-moi.idx)+' gagne cette fois']:['🤝','Égalité parfaite'])}
 function finPreuves(){
   tableauScore($('score-p'));
-  const a=pts[moi.idx],b=pts[1-moi.idx];
-  const verdict=a>b?'Tu gagnes !':(a<b?nomDe(1-moi.idx)+' gagne cette fois.':'Égalité parfaite.');
-  $('zone-p').innerHTML='<h2>Résultat : '+nomDe(0)+' '+pts[0]+' / '+nomDe(1)+' '+pts[1]+'</h2><p style="font-size:1.2em"><b>'+verdict+'</b></p>'
-   +'<div class="enonce"><b>Dernière manche, sur papier : piégez-vous l\'un l\'autre !</b><br>Chacun écrit une preuve de 4 ou 5 lignes sur les vecteurs avec <b>une</b> erreur cachée (ou aucune), puis la donne à l\'autre. Types d\'erreurs : un opposé oublié, un Chasles qui ne s\'enchaîne pas, une soustraction à l\'envers, une factorisation avec un signe perdu, une conclusion trop rapide.</div>'
+  const v=verdictDe(pts[moi.idx],pts[1-moi.idx]);
+  let t='<table class="recap"><tr><th>Preuve</th><th class="c" style="text-align:center">'+nomDe(0)+'</th><th class="c" style="text-align:center">'+nomDe(1)+'</th></tr>';
+  PROCES.forEach((P,q)=>{const r=rep[q];t+='<tr><td>'+(q+1)+'. '+P.titre+'</td>'+[0,1].map(j=>'<td class="c">'+(r&&r.c?(estJuste(P,r.c[j])?'✅':'❌'):'–')+'</td>').join('')+'</tr>'});
+  t+='</table>';
+  $('zone-p').innerHTML='<div class="final"><div class="coupe">'+v[0]+'</div><div class="verdict">'+v[1]+'</div>'
+   +podium([nomDe(0),nomDe(1)],pts,'sur '+PROCES.length+' preuves')+'</div>'+t
    +'<button class="btn" id="b-rejouer">Retour à la salle d\'attente</button>';
   $('b-rejouer').addEventListener('click',retourSalle);
+  window.scrollTo(0,0);
 }
 
 /* ---------- DUEL DE MÉMOIRE ---------- */
@@ -495,6 +538,7 @@ function lancerMemoire(p){
   const tab=[];paires.forEach((q,i)=>{tab.push({id:i,t:q[0]});tab.push({id:i,t:q[1]})});
   cartes=melange(tab,p.seed);choisies=[];tour=0;ptsM=[0,0];bloque=false;fileFlips=[];
   ecran('memoire');$('fin-m').hidden=true;$('b-retour-m').hidden=true;
+  $('info-m').hidden=false;
   $('grille-m').innerHTML=cartes.map((c,i)=>'<div class="cc" data-i="'+i+'"><div class="in"><div class="face dos">?</div><div class="face recto"><div>'+fmt(c.t)+'</div></div></div></div>').join('');
   $('grille-m').querySelectorAll('.cc').forEach(el=>el.addEventListener('click',()=>clicCarte(+el.dataset.i)));
   majMem();
@@ -525,8 +569,9 @@ function appliquer(i){
       else{els[a].classList.remove('ret');els[b].classList.remove('ret');tour=1-tour}
       choisies=[];bloque=false;majMem();
       if(ptsM[0]+ptsM[1]===cartes.length/2){
-        const f=$('fin-m');f.hidden=false;
-        f.innerHTML='<b>Fini !</b> '+(ptsM[0]>ptsM[1]?nomDe(0)+' gagne':ptsM[0]<ptsM[1]?nomDe(1)+' gagne':'Égalité')+' ('+ptsM[0]+' à '+ptsM[1]+'). Pour chaque paire trouvée, explique à voix haute pourquoi les deux cartes sont égales.';
+        const f=$('fin-m'),v=verdictDe(ptsM[moi.idx],ptsM[1-moi.idx]);f.hidden=false;f.className='';
+        f.innerHTML='<div class="final"><div class="coupe">'+v[0]+'</div><div class="verdict">'+v[1]+'</div>'+podium([nomDe(0),nomDe(1)],ptsM,'sur '+(cartes.length/2)+' paires')+'</div>';
+        $('info-m').hidden=true;
         $('b-retour-m').hidden=false;
       } else if(fileFlips.length){const n=fileFlips.shift();appliquer(n)}
     },950);
