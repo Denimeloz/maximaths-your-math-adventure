@@ -133,6 +133,7 @@
     <p>Code de la partie : <span class="code" id="code-aff"></span></p>
     <p id="joueurs"></p>
     <div id="choix-hote" hidden>
+      <p id="zone-niv" hidden>Classe : <select id="niv"></select></p>
       <p><b>Choisis le jeu :</b></p>
       <p>
         <button class="btn" id="b-preuves">Duel de preuves (10 preuves)</button>
@@ -142,6 +143,7 @@
         <button class="btn sec" id="b-mem-mix">Duel de mémoire : tout mélangé</button>
       </p>
     </div>
+    <div class="retour rouge" id="msg-lobby" hidden></div>
     <p id="attente-hote" hidden class="petit">L'autre joueur choisit le jeu et le lance...</p>
   </div>
 </section>
@@ -176,200 +178,7 @@ function fmt(s){
     .replace(/\[(\d+)\|(\d+)\]/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
 }
 
-/* ---------- figures (SVG) ---------- */
-function figure(pts, segs, pointilles){
-  const W=330,H=190;
-  const noms=Object.keys(pts);
-  let cx=0,cy=0;noms.forEach(n=>{cx+=pts[n][0];cy+=pts[n][1]});cx/=noms.length;cy/=noms.length;
-  let s='<svg class="figure" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
-  segs.forEach(g=>{const a=pts[g[0]],b=pts[g[1]];s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#1f4e8c" stroke-width="2.2"/>'});
-  (pointilles||[]).forEach(g=>{const a=pts[g[0]],b=pts[g[1]];s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/>'});
-  noms.forEach(n=>{
-    const p=pts[n];
-    let dx=p[0]-cx,dy=p[1]-cy;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
-    s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#1f4e8c"/>';
-    s+='<text x="'+(p[0]+dx*17)+'" y="'+(p[1]+dy*17+6)+'" font-size="18" font-weight="700" text-anchor="middle" fill="#1d2330">'+n+'</text>';
-  });
-  return s+'</svg>';
-}
-const F_AB=figure({A:[45,95],E:[131,95],B:[290,95]},[["A","B"]]);
-const F_CM=figure({A:[55,150],M:[222,150],B:[290,150],C:[120,35]},[["A","B"],["A","C"],["B","C"]],[["C","M"]]);
-const tri={A:[160,30],B:[50,155],C:[285,155]};
-const F_MN=figure({A:tri.A,M:[160-110/4,30+125/4],N:[160+125/4,30+125/4],B:tri.B,C:tri.C},[["A","B"],["A","C"],["B","C"]],[["M","N"]]);
-const F_PAR=figure({A:[55,155],B:[250,155],C:[305,50],D:[110,50]},[["A","B"],["B","C"],["C","D"],["D","A"]],[["A","C"]]);
-const F_PARB=figure({A:[55,155],B:[250,155],C:[305,50],D:[110,50]},[["A","B"],["B","C"],["C","D"],["D","A"]],[["D","B"]]);
-const F_MN2=figure({A:tri.A,M:[160-110/4,30+125/4],N:[160+125/3,30+125/3],B:tri.B,C:tri.C},[["A","B"],["A","C"],["B","C"]],[["M","N"]]);
-
-/* ---------- les six procès ---------- */
-const PR=[
- {
-  titre:"Le point E",type:"Un vecteur à retourner (l'opposé)",fig:F_AB,
-  enonce:"E est le point de [AB] tel que {AE} = [1|3]{AB}.<br>Exprimer {EB} en fonction de {AB}.",
-  lignes:[
-   ["{EB} = {EA} + {AB}","Chasles bien enchaîné : E vers A, puis A vers B."],
-   ["{EA} = [1|3]{AB}",""],
-   ["{EB} = [1|3]{AB} + {AB}","Le calcul est juste, mais il part de la ligne 2."],
-   ["{EB} = [4|3]{AB}","Calcul juste à partir de la ligne 3."]],
-  erreur:2,
-  indice:"Regarde la figure : E est entre A et B. {EA} va-t-il dans le même sens que {AB} ?",
-  explication:"{EA} va de E vers A : c'est le sens <b>contraire</b> de {AB}. Donc {EA} = −{AE} = −[1|3]{AB}. Les lignes 3 et 4 héritent de l'erreur.",
-  corrige:"{EA} = −[1|3]{AB}, donc {EB} = −[1|3]{AB} + {AB} = [2|3]{AB}.",
-  astuce:"Test du dessin : E est sur [AB], donc {EB} ne peut pas être plus long que {AB}. Or [4|3]{AB} l'est : le résultat ne colle pas avec la figure."
- },
- {
-  titre:"Le point M",type:"Chasles qui ne s'enchaîne pas",fig:F_CM,
-  enonce:"M est le point tel que {AM} = [2|3]{AB}.<br>Exprimer {CM} en fonction de {AB} et {AC}.",
-  lignes:[
-   ["{CM} = {CB} + {AM}",""],
-   ["{CB} = {AB} − {AC}","Vrai : {CB} = {CA} + {AB} = −{AC} + {AB}."],
-   ["{CM} = {AB} − {AC} + [2|3]{AB}","Le calcul est juste, mais il part de la ligne 1."],
-   ["{CM} = [5|3]{AB} − {AC}","Calcul juste à partir de la ligne 3."]],
-  erreur:1,
-  indice:"Dans la relation de Chasles, la fin du premier vecteur est le début du second. Vérifie la ligne 1 lettre par lettre.",
-  explication:"{CB} finit en B, mais {AM} commence en A : ils ne s'enchaînent pas. Pour aller de C à M en passant par A, il faut {CA} puis {AM}.",
-  corrige:"{CM} = {CA} + {AM} = −{AC} + [2|3]{AB} = [2|3]{AB} − {AC}.",
-  astuce:"Méthode : écris le chemin C → ? → M avec des flèches, et vérifie que chaque flèche repart d'où la précédente s'arrête."
- },
- {
-  titre:"Les points M et N",type:"Une différence de vecteurs à l'envers",fig:F_MN,
-  enonce:"M est sur [AB] et N est sur [AC] avec {AM} = [1|4]{AB} et {AN} = [1|4]{AC}.<br>Exprimer {MN} en fonction de {BC}.",
-  lignes:[
-   ["{MN} = {MA} + {AN}","Chasles : M vers A, puis A vers N."],
-   ["{MN} = −[1|4]{AB} + [1|4]{AC}","{MA} est l'opposé de {AM}, et {AN} = [1|4]{AC}."],
-   ["{MN} = [1|4]({AC} − {AB})","On a factorisé par [1|4] : c'est bon."],
-   ["{AC} − {AB} = {CB}",""],
-   ["{MN} = [1|4]{CB}","Conséquence de la ligne 4."]],
-  erreur:4,
-  indice:"Transforme −{AB} en un vecteur qui part de B, puis utilise Chasles pour {AC} − {AB} = ? + {AC}.",
-  explication:"−{AB} = {BA}. Donc {AC} − {AB} = {BA} + {AC} = {BC} : on part de B et on arrive en C. La ligne 4 donne {CB}, qui est l'<b>opposé</b>.",
-  corrige:"{AC} − {AB} = {BA} + {AC} = {BC}, donc {MN} = [1|4]{BC}.",
-  astuce:"Retiens : {AC} − {AB} = {BC} (le « vers C » moins le « vers B » donne B vers C)."
- },
- {
-  titre:"Le parallélogramme",type:"Mauvaise lecture d'un parallélogramme",fig:F_PAR,
-  enonce:"ABCD est un parallélogramme.<br>Exprimer {AC} en fonction de {AB} et {AD}.",
-  lignes:[
-   ["{AC} = {AB} + {BC}","Chasles : A vers B, puis B vers C."],
-   ["ABCD est un parallélogramme donc {BC} = {DA}",""],
-   ["{AC} = {AB} + {DA}","Le calcul est juste, mais il part de la ligne 2."],
-   ["{DA} = −{AD}, donc {AC} = {AB} − {AD}","Conséquence des lignes précédentes."]],
-  erreur:2,
-  indice:"Sur la figure, regarde le côté [BC] et le côté [AD] : les deux vecteurs vont-ils dans le même sens ?",
-  explication:"Dans ABCD, les côtés opposés donnent {AB} = {DC} et {AD} = {BC}. Les lettres sont dans le même ordre. {DA} est dans le sens contraire de {BC}.",
-  corrige:"{BC} = {AD}, donc {AC} = {AB} + {AD}.",
-  astuce:"Pour un parallélogramme ABCD, on lit les lettres en parallèle : A→B et D→C ; A→D et B→C."
- },
- {
-  titre:"Le contrôle de la prof",type:"Cette preuve est juste",fig:F_PARB,
-  enonce:"ABCD est un parallélogramme.<br>Montrer que {DB} = {AB} − {AD}.",
-  lignes:[
-   ["{DB} = {DA} + {AB}","Chasles : D vers A, puis A vers B, ils s'enchaînent."],
-   ["{DA} = −{AD}","{DA} est l'opposé de {AD}."],
-   ["{DB} = −{AD} + {AB}","On remplace {DA} et on garde {AB}."],
-   ["{DB} = {AB} − {AD}","On réordonne les termes."]],
-  erreur:null,
-  indice:"Vérifie chaque Chasles lettre par lettre, puis chaque opposé.",
-  explication:"Tout est juste : Chasles est bien enchaîné, {DA} est bien remplacé par −{AD}. On remarque même que le parallélogramme n'a pas servi.",
-  corrige:"",
-  astuce:"Quand une preuve est juste, il faut aussi savoir le dire. C'est ce que fait un bon correcteur."
- },
- {
-  titre:"La conclusion trop vite",type:"Une conclusion qui oublie la condition",fig:F_MN2,
-  enonce:"M est sur [AB] avec {AM} = [1|4]{AB}. N est sur [AC] avec {AN} = [1|3]{AC}.<br>Les droites (MN) et (BC) sont-elles parallèles ?",
-  lignes:[
-   ["{MN} = {MA} + {AN}","Chasles : M vers A, puis A vers N."],
-   ["{MN} = −[1|4]{AB} + [1|3]{AC}","{MA} = −[1|4]{AB} et {AN} = [1|3]{AC}."],
-   ["Il y a un coefficient devant {AB} et un devant {AC}, donc {MN} est colinéaire à {AC} − {AB}, c'est-à-dire à {BC}.",""],
-   ["Donc (MN) // (BC).","Conséquence de la ligne 3."]],
-  erreur:3,
-  indice:"{BC} = −{AB} + {AC}. Pour que {MN} soit un multiple de {BC}, comment doivent être les deux coefficients ?",
-  explication:"{BC} = −1×{AB} + 1×{AC} : les coefficients de {AB} et {AC} sont <b>opposés</b>. Ici −[1|4] et [1|3] ne le sont pas, donc {MN} n'est pas un multiple de {BC} : les droites ne sont pas parallèles. C'est le cas k ≠ k'.",
-  corrige:"−[1|4] et [1|3] ne sont pas opposés, donc {MN} n'est pas colinéaire à {BC} : (MN) et (BC) ne sont pas parallèles.",
-  astuce:"Pour que (MN) // (BC), il faut que {AM} = k{AB} et {AN} = k{AC} avec <b>le même</b> k."
- }
-];
-
-/* ---------- quatre preuves de plus + ordre de jeu ---------- */
-const F_BM=figure({A:tri.A,M:[(160+285)/2,(30+155)/2],B:tri.B,C:tri.C},[["A","B"],["A","C"],["B","C"]],[["B","M"]]);
-const F_DE=figure({A:[150,38],B:[120,80],C:[180,80],D:[60,158],E:[240,158]},[["A","B"],["A","C"],["B","C"],["B","D"],["C","E"],["D","E"]]);
-const F_MN25=figure({A:tri.A,M:[160-110*0.4,30+125*0.4],N:[160+125*0.4,30+125*0.4],B:tri.B,C:tri.C},[["A","B"],["A","C"],["B","C"]],[["M","N"]]);
-const F_PARD=figure({A:[55,155],B:[250,155],C:[305,50],D:[110,50]},[["A","B"],["B","C"],["C","D"],["D","A"]],[["A","C"],["B","D"]]);
-
-PR.push(
- {
-  titre:"Le point M sur [AC]",type:"Un vecteur à retourner (l'opposé)",fig:F_BM,
-  enonce:"M est le point de [AC] tel que {AM} = [1|2]{AC}.<br>Exprimer {BM} en fonction de {AB} et {AC}.",
-  lignes:[
-   ["{BM} = {BA} + {AM}","Chasles : B vers A, puis A vers M."],
-   ["{BA} = {AB}",""],
-   ["{BM} = {AB} + [1|2]{AC}","Le calcul est juste, mais il part de la ligne 2."]],
-  erreur:2,
-  indice:"{BA} part de B et arrive en A. {AB} part de A et arrive en B. Sont-ils dans le même sens ?",
-  explication:"{BA} et {AB} sont de sens <b>contraires</b> : {BA} = −{AB}. Quand on inverse les deux lettres d'un vecteur, on met un signe moins.",
-  corrige:"{BA} = −{AB}, donc {BM} = −{AB} + [1|2]{AC}.",
-  astuce:"Inverser les deux lettres d'un vecteur, c'est mettre un signe moins devant."
- },
- {
-  titre:"Les points D et E",type:"Une factorisation avec un signe oublié",fig:F_DE,
-  enonce:"D et E sont les points tels que {AD} = 3{AB} et {AE} = 3{AC}.<br>Exprimer {DE} en fonction de {BC}.",
-  lignes:[
-   ["{DE} = {DA} + {AE}","Chasles : D vers A, puis A vers E."],
-   ["{DE} = −3{AB} + 3{AC}","{DA} = −{AD} = −3{AB}, et {AE} = 3{AC}."],
-   ["{DE} = 3({AB} + {AC})",""],
-   ["{DE} = 3{BC}","La conclusion est juste, mais elle ne découle pas de la ligne 3."]],
-  erreur:3,
-  indice:"Redéveloppe la ligne 3 dans ta tête : retrouves-tu −3{AB} + 3{AC} ?",
-  explication:"En factorisant −3{AB} + 3{AC} par 3, il reste 3(−{AB} + {AC}) : le signe moins devant {AB} ne disparaît pas. Et −{AB} + {AC} = {AC} − {AB} = {BC}.",
-  corrige:"{DE} = 3(−{AB} + {AC}) = 3({AC} − {AB}) = 3{BC}.",
-  astuce:"Après avoir factorisé, redéveloppe pour vérifier que tu retombes sur la ligne d'avant."
- },
- {
-  titre:"La preuve en deux cinquièmes",type:"Cette preuve est juste",fig:F_MN25,
-  enonce:"M est sur [AB] et N est sur [AC] avec {AM} = [2|5]{AB} et {AN} = [2|5]{AC}.<br>Montrer que {MN} = [2|5]{BC}.",
-  lignes:[
-   ["{MN} = {MA} + {AN}","Chasles : M vers A, puis A vers N."],
-   ["{MN} = −[2|5]{AB} + [2|5]{AC}","{MA} est l'opposé de {AM}."],
-   ["{MN} = [2|5]({AC} − {AB})","Factorisation juste : le signe moins reste devant {AB}."],
-   ["{AC} − {AB} = {BA} + {AC} = {BC}","Chasles : B vers A, puis A vers C."],
-   ["{MN} = [2|5]{BC}","On remplace {AC} − {AB} par {BC}."]],
-  erreur:null,
-  indice:"Vérifie le signe de chaque opposé, puis le Chasles de la ligne 4.",
-  explication:"Tout est juste : l'opposé de {AM}, la factorisation avec le signe moins, puis {AC} − {AB} = {BC}. Comme {AM} = [2|5]{AB} et {AN} = [2|5]{AC} avec le <b>même</b> coefficient, {MN} est un multiple de {BC}.",
-  corrige:"",
-  astuce:"C'est la preuve de Thalès avec des vecteurs. Elle marche parce que les deux coefficients sont les mêmes."
- },
- {
-  titre:"Les diagonales",type:"Un chemin qui ne part pas du bon endroit",fig:F_PARD,
-  enonce:"ABCD est un parallélogramme.<br>A-t-on {AC} = {BD} ?",
-  lignes:[
-   ["{AC} = {AB} + {BC}","Chasles : A vers B, puis B vers C."],
-   ["{BC} = {AD}","Dans un parallélogramme, {BC} et {AD} ont le même sens."],
-   ["{AC} = {AB} + {AD}","On remplace {BC} par {AD}."],
-   ["{BD} = {AB} + {AD}",""],
-   ["Donc {AC} = {BD}.","Conséquence de la ligne 4."]],
-  erreur:4,
-  indice:"Pour aller de B à D en passant par A, quel est le premier vecteur ? Il doit partir de B.",
-  explication:"De B à D en passant par A : d'abord {BA}, puis {AD}. Donc {BD} = {BA} + {AD} = −{AB} + {AD}, qui n'est pas {AC}.",
-  corrige:"{BD} = {BA} + {AD} = −{AB} + {AD}. Comme {AC} = {AB} + {AD}, on a {AC} ≠ {BD} : les deux diagonales n'ont même pas la même direction.",
-  astuce:"Dans un parallélogramme, {AC} = {AB} + {AD} mais {BD} = {AD} − {AB}. Ne les confonds pas."
- }
-);
-
-// Ordre de jeu : les deux preuves justes sont placées au milieu et vers la fin
-const ORDRE=[0,6,2,4,1,7,3,9,8,5];
-const PROCES=ORDRE.map(i=>PR[i]);
-
-
-/* ---------- paires du duel de mémoire ---------- */
-const PAIRES_VEC=[
- ["{BA}","−{AB}"],["{AB} + {BC}","{AC}"],["{AC} − {AB}","{BC}"],["{CA} + {AB}","{CB}"],
- ["ABCD parallélogramme","{AB} = {DC}"],["{AM} = [1|3]{AB}, alors {MB} =","[2|3]{AB}"]
-];
-const PAIRES_MIX=[
- ["(x + 3)²","x² + 6x + 9"],["(2x − 3)(x + 4)","2x² + 5x − 12"],["4x² − 9","(2x − 3)(2x + 3)"],
- ["−30 % puis +20 %","−16 %"],["(3²)³","3⁶"],["10³ × 10⁴","10⁷"],
- ["Augmenter de 20 %","× 1,2"],["5(x − 2) = 3x + 4","x = 7"]
-];
+const NIVEAUX={seconde:'Seconde',premiere:'Première',terminale:'Terminale','3eme':'3e','4eme':'4e'};
 
 /* ---------- connexion ---------- */
 const $=id=>document.getElementById(id);
@@ -396,12 +205,22 @@ function rejoindre(c,hote){
   chan.subscribe(async st=>{
     if(st==='SUBSCRIBED'){
       await chan.track({nom:moi.nom,idx:moi.idx});
-      $('code-aff').textContent=code;ecran('lobby');majPresence();
+      $('code-aff').textContent=code;ecran('lobby');majPresence();if(hote)chargerNiveaux();
       if(!hote){setTimeout(()=>{if(!presents.some(j=>j.idx===0)){ecran('accueil');erreur('Aucune partie avec ce code. Vérifie le code ou demande à l\'autre joueur de créer la partie.');chan.unsubscribe();chan=null}},2500)}
     } else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
       ecran('accueil');erreur('Connexion impossible. Vérifie internet et recommence.');
     }
   });
+}
+
+async function chargerNiveaux(){
+  const sel=$('niv');
+  try{
+    const {data}=await sb.rpc('duel_classes_disponibles');
+    const ks=Object.keys(data||{});
+    sel.innerHTML=(ks.length?ks:['seconde']).map(k=>'<option value="'+k+'">'+(NIVEAUX[k]||k)+'</option>').join('');
+    $('zone-niv').hidden=ks.length<2;
+  }catch(e){sel.innerHTML='<option value="seconde">Seconde</option>'}
 }
 
 function majPresence(){
@@ -426,33 +245,46 @@ function recu(p){
   else if(p.t==='flip')flipRecu(p.i);
   else if(p.t==='lobby'){jeuEnCours=null;$('statut').hidden=true;ecran('lobby');majPresence()}
 }
-function lancerJeu(jeu,manche){
-  const p={t:'start',jeu,manche,seed:Math.floor(Math.random()*1e9)};
-  envoyer(p);demarrer(p);
+async function lancerJeu(jeu,manche){
+  const niveau=$('niv').value||'seconde';
+  $('msg-lobby').hidden=true;
+  try{
+    const p={t:'start',jeu,manche,seed:Math.floor(Math.random()*1e9)};
+    if(jeu==='preuves'){
+      const {data,error}=await sb.rpc('duel_tirer_preuves',{p_level:niveau,p_n:10});
+      if(error||!data||!data.length)throw error||new Error('vide');
+      p.liste=data;
+    }else{
+      const {data,error}=await sb.rpc('duel_paires_manche',{p_level:niveau,p_manche:manche});
+      if(error||!data||!data.length)throw error||new Error('vide');
+      p.paires=data;
+    }
+    envoyer(p);demarrer(p);
+  }catch(e){const m=$('msg-lobby');m.textContent='Impossible de charger ce jeu pour le moment. Vérifie internet et réessaie.';m.hidden=false}
 }
 function demarrer(p){
   jeuEnCours=p.jeu;$('statut').hidden=false;majPresence();
-  if(p.jeu==='preuves')lancerPreuves();else lancerMemoire(p);
+  if(p.jeu==='preuves')lancerPreuves(p.liste);else lancerMemoire(p);
 }
 function retourSalle(){envoyer({t:'lobby'});jeuEnCours=null;$('statut').hidden=true;ecran('lobby');majPresence()}
 
 /* ---------- DUEL DE PREUVES ---------- */
-let Q=0,rep=[],pts=[0,0];
+let Q=0,rep=[],pts=[0,0],PROCES=[];
 function tableauScore(el){
   el.innerHTML=[0,1].map(i=>'<div class="p'+i+'"><span>'+nomDe(i)+(i===moi.idx?' (toi)':'')+'</span><b>'+pts[i]+'</b></div>').join('');
 }
-function lancerPreuves(){Q=0;rep=PROCES.map(()=>({}));pts=[0,0];ecran('preuves');afficherQ()}
-function estJuste(P,c){return (P.erreur===null&&c===0)||(P.erreur!==null&&c===P.erreur)}
+function lancerPreuves(liste){PROCES=liste;Q=0;rep=PROCES.map(()=>({}));pts=[0,0];ecran('preuves');afficherQ()}
+function juste(q,c){const k=rep[q]&&rep[q].corr;if(!k)return false;return (k.erreur===null&&c===0)||(k.erreur!==null&&c===k.erreur)}
 
 function barre(){
-  return '<div class="prog">'+PROCES.map((p,q)=>{const r=rep[q];const cl=q===Q?'cour':(r&&r.fini?(estJuste(p,r.c[moi.idx])?'fait':'rate'):'');return '<i class="'+cl+'"></i>'}).join('')+'</div>';
+  return '<div class="prog">'+PROCES.map((p,q)=>{const r=rep[q];const cl=q===Q?'cour':(r&&r.fini?(juste(q,r.c[moi.idx])?'fait':'rate'):'');return '<i class="'+cl+'"></i>'}).join('')+'</div>';
 }
 function afficherQ(){
   const P=PROCES[Q];tableauScore($('score-p'));
   let h=barre()+'<h2>Preuve '+(Q+1)+' sur '+PROCES.length+' : '+P.titre+'</h2>';
-  h+='<div class="enonce">'+P.fig+fmt(P.enonce)+'<div style="clear:both"></div></div>';
+  h+='<div class="enonce">'+P.figure+fmt(P.enonce)+'<div style="clear:both"></div></div>';
   h+='<div class="quest"><span class="grand">Où est l\'erreur ?</span><span class="petit">Touche la ligne fausse.</span></div>';
-  P.lignes.forEach((l,i)=>{h+='<div class="ligne" data-i="'+(i+1)+'"><span class="num">'+(i+1)+'</span><span class="txt">'+fmt(l[0])+'</span><span class="puces"></span></div>'});
+  P.lignes.forEach((l,i)=>{h+='<div class="ligne" data-i="'+(i+1)+'"><span class="num">'+(i+1)+'</span><span class="txt">'+fmt(l)+'</span><span class="puces"></span></div>'});
   h+='<div style="margin-top:10px"><button class="btn sec" id="b-indice">Un indice</button><button class="btn or" id="b-aucune">Il n\'y a aucune erreur</button></div>';
   h+='<div id="msg-p"></div><div><button class="btn" id="b-suivant" hidden>Preuve suivante</button></div>';
   $('zone-p').innerHTML=h;
@@ -480,28 +312,43 @@ function verifier(){
     $('msg-p').innerHTML='<div class="retour bleu">Ta réponse est enregistrée'+(r.moi===0?' (« aucune erreur »)':' (ligne '+r.moi+')')+'. <b>On attend '+nomDe(1-moi.idx)+'...</b></div>';
     return;
   }
-  // les deux ont répondu : on dévoile
+  // les deux ont répondu : on demande la correction au serveur, puis on dévoile
+  if(!r.corr){
+    if(!r.attente){
+      r.attente=true;
+      $('msg-p').innerHTML='<div class="retour bleu">Vous avez répondu tous les deux. <b>Correction en cours...</b></div>';
+      sb.rpc('duel_corriger',{p_id:P.id}).then(({data,error})=>{
+        r.attente=false;
+        if(error||!data){$('msg-p').innerHTML='<div class="retour rouge">Impossible de charger la correction. <button class="btn sec" id="b-reessai">Réessayer</button></div>';$('b-reessai').addEventListener('click',()=>verifier());return}
+        r.corr=data;if(rep[Q]===r)verifier();
+      });
+    }
+    return;
+  }
+  const K=r.corr;
   if(!r.fini){
     r.fini=true;
     const c=[0,0];c[moi.idx]=r.moi;c[1-moi.idx]=r.autre;r.c=c;
-    [0,1].forEach(i=>{if(estJuste(P,c[i]))pts[i]++});
+    [0,1].forEach(i=>{if(juste(Q,c[i]))pts[i]++});
   }
   tableauScore($('score-p'));
   lignes.forEach((el,i)=>{
-    const num=i+1,raison=P.lignes[i][1];
+    const num=i+1,raison=(K.remarques&&K.remarques[i])||'';
     el.classList.remove('choisie');
     const txt=el.querySelector('.txt');
-    if(P.erreur!==null&&num===P.erreur){el.classList.add('fausse');txt.insertAdjacentHTML('beforeend','<span class="raison"><b>Ligne fausse.</b> '+fmt(P.explication)+'</span>')}
-    else if(raison&&P.erreur!==null&&num>P.erreur){el.classList.add('heritee');txt.insertAdjacentHTML('beforeend','<span class="raison">'+fmt(raison)+'</span>')}
-    else if(raison){el.classList.add('bonne');txt.insertAdjacentHTML('beforeend','<span class="raison">'+fmt(raison)+'</span>')}
+    if(!txt.querySelector('.raison')){
+      if(K.erreur!==null&&num===K.erreur){el.classList.add('fausse');txt.insertAdjacentHTML('beforeend','<span class="raison"><b>Ligne fausse.</b> '+fmt(K.explication)+'</span>')}
+      else if(raison&&K.erreur!==null&&num>K.erreur){el.classList.add('heritee');txt.insertAdjacentHTML('beforeend','<span class="raison">'+fmt(raison)+'</span>')}
+      else if(raison){el.classList.add('bonne');txt.insertAdjacentHTML('beforeend','<span class="raison">'+fmt(raison)+'</span>')}
+    }
     el.querySelector('.puces').innerHTML=[0,1].filter(j=>r.c[j]===num).map(j=>'<span class="puce p'+j+'">'+nomDe(j)+'</span>').join('');
   });
   const dit=c=>c===0?'« aucune erreur »':'la ligne '+c;
-  let h='<div class="retour '+(estJuste(P,r.c[moi.idx])?'vert':'rouge')+'">';
-  [moi.idx,1-moi.idx].forEach(j=>{h+=(estJuste(P,r.c[j])?'✅ ':'❌ ')+'<b>'+nomDe(j)+'</b> : '+dit(r.c[j])+(estJuste(P,r.c[j])?' (+1 point)':'')+'<br>'});
-  if(P.erreur===null)h+='<br><b>Cette preuve était juste.</b> '+fmt(P.explication);
-  else h+='<br><b>L\'erreur était à la ligne '+P.erreur+'.</b> '+fmt(P.corrige);
-  h+='<br><span class="petit"><b>À retenir :</b> '+fmt(P.astuce)+'</span></div>';
+  let h='<div class="retour '+(juste(Q,r.c[moi.idx])?'vert':'rouge')+'">';
+  [moi.idx,1-moi.idx].forEach(j=>{h+=(juste(Q,r.c[j])?'✅ ':'❌ ')+'<b>'+nomDe(j)+'</b> : '+dit(r.c[j])+(juste(Q,r.c[j])?' (+1 point)':'')+'<br>'});
+  if(K.erreur===null)h+='<br><b>Cette preuve était juste.</b> '+fmt(K.explication);
+  else h+='<br><b>L\'erreur était à la ligne '+K.erreur+'.</b> '+fmt(K.corrige);
+  h+='<br><span class="petit"><b>À retenir :</b> '+fmt(K.astuce)+'</span></div>';
   $('msg-p').innerHTML=h;
   const s=$('b-suivant'),dernier=(Q===PROCES.length-1);
   s.textContent=dernier?'Voir le résultat':'Preuve suivante';
@@ -522,7 +369,7 @@ function finPreuves(){
   tableauScore($('score-p'));
   const v=verdictDe(pts[moi.idx],pts[1-moi.idx]);
   let t='<table class="recap"><tr><th>Preuve</th><th class="c" style="text-align:center">'+nomDe(0)+'</th><th class="c" style="text-align:center">'+nomDe(1)+'</th></tr>';
-  PROCES.forEach((P,q)=>{const r=rep[q];t+='<tr><td>'+(q+1)+'. '+P.titre+'</td>'+[0,1].map(j=>'<td class="c">'+(r&&r.c?(estJuste(P,r.c[j])?'✅':'❌'):'–')+'</td>').join('')+'</tr>'});
+  PROCES.forEach((P,q)=>{const r=rep[q];t+='<tr><td>'+(q+1)+'. '+P.titre+'</td>'+[0,1].map(j=>'<td class="c">'+(r&&r.c?(juste(q,r.c[j])?'✅':'❌'):'–')+'</td>').join('')+'</tr>'});
   t+='</table>';
   $('zone-p').innerHTML='<div class="final"><div class="coupe">'+v[0]+'</div><div class="verdict">'+v[1]+'</div>'
    +podium([nomDe(0),nomDe(1)],pts,'sur '+PROCES.length+' preuves')+'</div>'+t
@@ -534,7 +381,7 @@ function finPreuves(){
 /* ---------- DUEL DE MÉMOIRE ---------- */
 let cartes=[],choisies=[],tour=0,ptsM=[0,0],bloque=false,fileFlips=[];
 function lancerMemoire(p){
-  const paires=p.manche==='vec'?PAIRES_VEC:PAIRES_MIX;
+  const paires=p.paires;
   const tab=[];paires.forEach((q,i)=>{tab.push({id:i,t:q[0]});tab.push({id:i,t:q[1]})});
   cartes=melange(tab,p.seed);choisies=[];tour=0;ptsM=[0,0];bloque=false;fileFlips=[];
   ecran('memoire');$('fin-m').hidden=true;$('b-retour-m').hidden=true;
