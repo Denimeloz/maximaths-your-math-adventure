@@ -1,7 +1,16 @@
 # En-têtes HTTP servis par Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/)
 
+# HSTS : le navigateur n'ouvre plus jamais le site en http pendant un an (sans les sous-domaines, sans liste de préchargement)
+# CSP en mode observation (Report-Only) : le navigateur signale dans la console ce qu'il bloquerait, sans rien bloquer.
+# Une fois la console vide sur toutes les pages, on remplace par Content-Security-Policy pour que ce soit appliqué.
 /*
   X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://aqztamfuvtiidsevjawr.supabase.co wss://aqztamfuvtiidsevjawr.supabase.co https://cloudflareinsights.com; frame-src 'self' blob: https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# La page de jeu autonome (script en ligne, module chargé depuis jsDelivr) n'est pas couverte par cette politique
+/jeux/*
+  ! Content-Security-Policy-Report-Only
 
 # Fichiers générés par Vite : leur nom contient un hash qui change à chaque version, on peut les garder un an
 /assets/*

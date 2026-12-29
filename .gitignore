@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Fichiers temporaires de la CLI Supabase (identifiant du projet, adresse du serveur) : à garder en local
+supabase/.temp/
