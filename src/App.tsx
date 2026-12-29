@@ -10,6 +10,7 @@ import ScrollManager from "@/components/ScrollManager";
 import { InstallAppBanner } from "@/components/InstallApp";
 import NotificationInvite from "@/components/NotificationInvite";
 import BandeauHorsConnexion from "@/components/BandeauHorsConnexion";
+import VoeuxNouvelAn from "@/components/VoeuxNouvelAn";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
@@ -66,6 +67,7 @@ const App = () => (
             <NotificationInvite />
             <InstallAppBanner />
             <BandeauHorsConnexion />
+            <VoeuxNouvelAn />
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<Index />} />
