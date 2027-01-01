@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import logo from '@/assets/new-logo.png';
 import FeuDArtifice from '@/components/quiz/direct/FeuDArtifice';
 import { VOEUX_ANNEE, VOEUX_CLE_SESSION, voeuxAAfficher, voeuxForces } from '@/lib/voeux';
 
@@ -75,17 +75,23 @@ const VoeuxNouvelAn = () => {
         aria-modal="true"
         aria-label={`Bonne et heureuse année ${VOEUX_ANNEE}`}
         onClick={fermer}
-        className={`fixed inset-0 z-[55] flex h-[100dvh] cursor-pointer flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-800 px-6 text-center text-white transition-opacity ease-out ${
+        className={`fixed inset-0 z-[55] flex h-[100dvh] cursor-pointer flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#071a3d] via-[#0B2E6A] to-[#123f8f] px-6 text-center text-white transition-opacity ease-out ${
           sortie ? 'opacity-0' : 'opacity-100'
         }`}
         style={{ transitionDuration: `${FONDU_MS}ms` }}
       >
-        <Sparkles className={`mb-5 h-12 w-12 text-yellow-300 ${calme ? '' : 'animate-float'}`} aria-hidden="true" />
+        <img
+          src={logo}
+          alt=""
+          width={112}
+          height={112}
+          className={`mb-5 h-24 w-24 drop-shadow-[0_0_24px_rgba(245,180,0,0.45)] sm:h-28 sm:w-28 ${calme ? '' : 'animate-float'}`}
+        />
         <p className={`font-display text-3xl font-bold leading-tight sm:text-5xl ${calme ? '' : 'animate-slide-up'}`}>
           Bonne et heureuse année
         </p>
         <p
-          className={`mt-1 bg-gradient-to-r from-yellow-200 via-yellow-400 to-orange-400 bg-clip-text font-display text-7xl font-extrabold leading-none text-transparent sm:text-9xl ${
+          className={`mt-1 bg-gradient-to-r from-[#FFD34D] via-[#F5B400] to-[#F5B400] bg-clip-text font-display text-7xl font-extrabold leading-none text-transparent sm:text-9xl ${
             calme ? '' : 'animate-bounce-in'
           }`}
         >
@@ -101,13 +107,13 @@ const VoeuxNouvelAn = () => {
             e.stopPropagation();
             fermer();
           }}
-          className="mt-8 inline-flex min-h-12 items-center rounded-full bg-yellow-400 px-8 font-body text-base font-bold text-indigo-950 shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="mt-8 inline-flex min-h-12 items-center rounded-full bg-[#F5B400] px-8 font-body text-base font-bold text-[#092453] shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Entrer sur Maximaths
         </button>
         <div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/15" aria-hidden="true">
           <div
-            className="h-full origin-left bg-yellow-300"
+            className="h-full origin-left bg-[#F5B400]"
             style={calme ? { width: '100%' } : { animation: `voeux-compte ${DUREE_MS}ms linear forwards` }}
           />
         </div>
