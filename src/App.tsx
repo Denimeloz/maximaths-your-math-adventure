@@ -42,6 +42,9 @@ const ParcoursRevision = lazy(() => import("./pages/ParcoursRevision"));
 const ParentResources = lazy(() => import("./pages/ParentResources"));
 const Nouveautes = lazy(() => import("./pages/Nouveautes"));
 const Profil = lazy(() => import("./pages/Profil"));
+const Espace = lazy(() => import("./pages/Espace"));
+const EspaceResultats = lazy(() => import("./pages/EspaceResultats"));
+const EspaceDocuments = lazy(() => import("./pages/EspaceDocuments"));
 const Activer = lazy(() => import("./pages/Activer"));
 const Rejoindre = lazy(() => import("./pages/Rejoindre"));
 const Confidentialite = lazy(() => import("./pages/Confidentialite"));
@@ -109,6 +112,9 @@ const App = () => (
                 <Route path="/ressources-parents" element={<ParentResources />} />
                 <Route path="/nouveautes" element={<Nouveautes />} />
                 <Route path="/profil" element={<Profil />} />
+                <Route path="/espace" element={<Espace />} />
+                <Route path="/espace/resultats" element={<EspaceResultats />} />
+                <Route path="/espace/documents" element={<EspaceDocuments />} />
                 <Route path="/activer" element={<Activer />} />
                 <Route path="/rejoindre/:code" element={<Rejoindre />} />
                 <Route path="/confidentialite" element={<Confidentialite />} />
