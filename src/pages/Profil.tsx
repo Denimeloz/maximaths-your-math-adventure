@@ -394,7 +394,7 @@ const Profil: React.FC = () => {
                 écris-nous, on vérifie avec toi (et avec tes parents si besoin) avant de la faire.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" className="gap-2 text-destructive">
+                <Button asChild variant="outline" className="h-auto min-h-10 gap-2 whitespace-normal py-2 text-left text-destructive">
                   <a href={lienDemande('suppression', identifiant)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Demander la suppression sur WhatsApp</a>
                 </Button>
                 <Button asChild variant="ghost"><a href={lienDemandeMail('suppression', identifiant)}>Ou par e-mail</a></Button>
