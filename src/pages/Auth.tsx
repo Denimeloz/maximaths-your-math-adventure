@@ -46,8 +46,8 @@ const Auth = () => {
   useEffect(() => {
     // On attend de savoir si le compte est admin avant de rediriger (authLoading reste vrai jusque-là)
     if (!authLoading && user) {
-      // Un administrateur va à l'administration, les autres comptes à leur profil
-      navigate(isAdmin ? '/admin' : '/profil', { replace: true });
+      // Un administrateur va à l'administration, les autres comptes à leur espace (tableau de bord)
+      navigate(isAdmin ? '/admin' : '/espace', { replace: true });
     }
   }, [user, isAdmin, authLoading, navigate]);
 

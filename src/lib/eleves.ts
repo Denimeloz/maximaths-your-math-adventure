@@ -40,6 +40,42 @@ export const lienOubli = (identifiant: string) => {
 export const lienOubliMail = (identifiant: string) =>
   `mailto:${EMAIL_ASSISTANCE}?subject=${encodeURIComponent('MAXIMATHS : code oublié')}&body=${encodeURIComponent(texteOubli(identifiant))}`;
 
+/** Ce que l'élève peut demander à l'administration depuis son profil (01/01/2027) : les champs grisés ne se changent pas seul. */
+export type Sujet = 'nom' | 'classe' | 'suppression' | 'code' | 'aide';
+
+const SUJETS: Record<Sujet, { objet: string; texte: (id: string) => string }> = {
+  nom: {
+    objet: 'correction de mon nom',
+    texte: (id) => `Bonjour, je voudrais corriger mon prénom ou mon nom sur MAXIMATHS.${id} Mon prénom et mon nom écrits correctement : `,
+  },
+  classe: {
+    objet: 'changement de classe',
+    texte: (id) => `Bonjour, ma classe n'est pas la bonne sur MAXIMATHS.${id} Ma vraie classe : `,
+  },
+  suppression: {
+    objet: 'suppression de mon compte',
+    texte: (id) => `Bonjour, je voudrais supprimer mon compte MAXIMATHS.${id} Mon prénom, mon nom et ma classe : `,
+  },
+  aide: {
+    objet: 'besoin d\'aide',
+    texte: (id) => `Bonjour, j'ai besoin d'aide sur MAXIMATHS.${id} Ma question : `,
+  },
+  code: {
+    objet: 'code oublié',
+    texte: (id) => `Bonjour, j'ai oublié mon code (ou mot de passe) MAXIMATHS.${id} Mon prénom, mon nom et ma classe : `,
+  },
+};
+
+const identifiantDe = (identifiant: string) => (identifiant.trim() ? ` Mon identifiant : ${identifiant.trim()}.` : '');
+
+/** Lien WhatsApp « écris-nous » pour une demande précise, message déjà écrit */
+export const lienDemande = (sujet: Sujet, identifiant: string) =>
+  `https://wa.me/${WHATSAPP_ASSISTANCE}?text=${encodeURIComponent(SUJETS[sujet].texte(identifiantDe(identifiant)))}`;
+
+/** Même demande par e-mail, pour qui n'a pas WhatsApp */
+export const lienDemandeMail = (sujet: Sujet, identifiant: string) =>
+  `mailto:${EMAIL_ASSISTANCE}?subject=${encodeURIComponent(`MAXIMATHS : ${SUJETS[sujet].objet}`)}&body=${encodeURIComponent(SUJETS[sujet].texte(identifiantDe(identifiant)))}`;
+
 const TEXTE_DEMANDE = 'Bonjour, je voudrais un compte MAXIMATHS pour continuer les MaxiQuiz. Mon prénom, mon nom et ma classe : ';
 
 /** Demander un compte (l'inscription publique est fermée) : par WhatsApp ou par e-mail */

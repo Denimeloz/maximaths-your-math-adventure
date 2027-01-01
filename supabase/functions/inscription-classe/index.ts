@@ -2,11 +2,12 @@
 // ouverte depuis le QR code projeté en classe ou le lien posté dans le groupe WhatsApp.
 // Corps : { action, code, ... }
 // - info { code } : la classe et le type de compte du lien, s'il est encore valable
-// - join { code, first_name, last_name } : crée le compte déjà rangé (classe, type, Jules Verne) avec un pseudo
-//   prenom.nom et un code de 6 chiffres, et les renvoie ; la page connecte l'élève aussitôt.
+// - propose { code, first_name, last_name } : trois pseudos libres (complet, court, très court), sans rien créer
+// - join { code, first_name, last_name, choix } : crée le compte déjà rangé (classe, type, Jules Verne) avec le pseudo
+//   choisi (numéro de la proposition, recalculé ici) et un code de 6 chiffres, et les renvoie ; la page connecte l'élève.
 // Le lien porte sa date limite et son nombre de places ; une place est réservée avant la création du compte.
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
-import { adresseTechnique, nomValide, nouveauCode, pseudoLibre } from "../_shared/eleves.ts";
+import { adresseTechnique, nomValide, nouveauCode, pseudoChoisi, pseudosProposes } from "../_shared/eleves.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -34,16 +35,29 @@ Deno.serve(async (req) => {
   if (!/^[A-Za-z0-9]{6,16}$/.test(code)) return json({ erreur: INVALIDE }, 400);
 
   try {
-    if (corps.action === "info") {
+    const lienValable = async () => {
       const { data: lien } = await supabaseAdmin
         .from("signup_links")
         .select("label, classe, account_type, expires_at, max_uses, uses, active")
         .eq("code", code)
         .maybeSingle();
-      if (!lien || !lien.active || new Date(lien.expires_at) <= new Date() || lien.uses >= lien.max_uses) {
-        return json({ erreur: INVALIDE }, 404);
-      }
+      return lien && lien.active && new Date(lien.expires_at) > new Date() && lien.uses < lien.max_uses ? lien : null;
+    };
+
+    if (corps.action === "info") {
+      const lien = await lienValable();
+      if (!lien) return json({ erreur: INVALIDE }, 404);
       return json({ label: lien.label, classe: lien.classe, account_type: lien.account_type, expires_at: lien.expires_at });
+    }
+
+    if (corps.action === "propose") {
+      const prenom = String(corps.first_name ?? "").trim().replace(/\s+/g, " ");
+      const nom = String(corps.last_name ?? "").trim().replace(/\s+/g, " ");
+      if (!nomValide(prenom) || !nomValide(nom)) {
+        return json({ erreur: "Écris ton vrai prénom et ton vrai nom (lettres seulement)." }, 400);
+      }
+      if (!(await lienValable())) return json({ erreur: INVALIDE }, 404);
+      return json({ ok: true, propositions: await pseudosProposes(supabaseAdmin, prenom, nom) });
     }
 
     if (corps.action === "join") {
@@ -58,7 +72,7 @@ Deno.serve(async (req) => {
       const lien = places?.[0];
       if (!lien) return json({ erreur: INVALIDE }, 404);
 
-      const pseudo = await pseudoLibre(supabaseAdmin, prenom, nom);
+      const pseudo = await pseudoChoisi(supabaseAdmin, prenom, nom, corps.choix);
       const secret = nouveauCode();
       const { data: cree, error } = await supabaseAdmin.auth.admin.createUser({
         email: adresseTechnique(pseudo),

@@ -85,7 +85,7 @@ const Groupe = ({ titre, icone: Icone, couleur, barre, notions, entrainer }: {
   );
 };
 
-async function lire(userId: string, moi: boolean): Promise<Notion[]> {
+export async function lireNotions(userId: string, moi: boolean): Promise<Notion[]> {
   // une source illisible n'empêche pas les autres de s'afficher
   const [chapitres, suivi, series] = await Promise.all([
     lireChapitres(userId).catch(() => []),
@@ -107,7 +107,7 @@ const BilanGlobal = ({ userId, vide, entrainer }: { userId: string; vide: string
   useEffect(() => {
     let actuel = true;
     setNotions(undefined);
-    lire(userId, !!entrainer)
+    lireNotions(userId, !!entrainer)
       .then((n) => actuel && setNotions(n))
       .catch(() => actuel && setNotions([]));
     return () => {
